@@ -38,7 +38,7 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Open                |
 | At least 90% of the requests right, no brief to a locked mission     | 93.2%, none (`docs/evidence/phase-1/1r.md`)                        | -                   |
 
-The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public. The user's own engineer installs it.
+The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public, and version 0.1.0 has published images for amd64 and arm64. The user's own engineer installs it.
 
 What only the user can do: have it installed, install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
 
