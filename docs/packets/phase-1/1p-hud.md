@@ -28,7 +28,7 @@ Goal: the live map shows my missions, the one current objective, and a moment wo
 - `frontend/tests/journeys/hud.spec.ts`
 
 ## Build
-1. `WorldLayer.tsx`: `useWorld()`, then `MissionMarkers` with the missions whose kind is not in `hiddenKindsAtom`, `selectedId` from the route, and `onSelect` that goes to `/missions/$missionId`. `NavLayer` gets the `active` mission with the latest `starts_at`, or null. It also calls `useIdle()`.
+1. `WorldLayer.tsx`: `useWorld()`. Nothing until `ready`, or every marker would drop in at the start. Then `MissionMarkers` with the missions whose kind is not in `hiddenKindsAtom`, `selectedId` from the route, and `onSelect` that goes to `/missions/$missionId`. `NavLayer` gets the `active` mission with the latest `starts_at`, or null. It also calls `useIdle()`.
 2. `ObjectiveTag.tsx`, in the `top` area, a `div` with class `objective`:
    - The mission is `briefNextAtom` if it is in the world and is `active`, `overdue`, `available` or `upcoming`, or else `plainNext(world)`.
    - A `Link` to its card with class `obj-tag`: `MissionIcon` (`size-10.5`), the title (class `t disp`, and `long` over 21 characters), then a line with class `m`: `hud:now` when `active`; the time of `starts_at` when `upcoming`; `hud:overdue`; `hud:until` with `endText(ends_at)` when it has an end; else `hud:open`. Then the distance, and an arrow (class `arrow`, `Navigation2Icon`, which points straight up).

@@ -21,7 +21,7 @@ Goal: every mission with a place stands on the map as a marker that says its kin
 
 ## Build
 1. `layout.ts`, pure functions:
-   - `drawn(missions, selectedId): WorldMission[]`: those with a `place_read`. Leave out `dormant`, unless it is the selected one. Sort so that the most important is last and so on top: `skipped`, `missed`, `done`, `dormant`, `locked`, `upcoming`, `available`, `overdue`, `active`, then the selected one.
+   - `drawn(missions, selectedId): WorldMission[]`: those with a `place_read`. Leave out a repeating mission that is `dormant`, unless it is the selected one: it has nothing to do today. A `once` mission that is `dormant` is drawn: it is still to come, and a mission made for tomorrow must land on the map. Sort so that the most important is last and so on top: `skipped`, `missed`, `done`, `dormant`, `locked`, `upcoming`, `available`, `overdue`, `active`, then the selected one.
    - `shifts(missions): Map<string, number>`: missions at the same place stand side by side. For `n` of them, number `i` (by `id`, sorted) is moved right by `(i - (n - 1) / 2) * 34` pixels. One alone gets 0.
    - `changes(before, after): { landed: string[]; unlocked: string[] }`. `landed`: IDs that are only in `after`. `unlocked`: IDs whose status was `locked` and is now `available`, `upcoming` or `active`. When `before` is null (first draw) both are empty.
 2. `MissionMarker.tsx`: one mission. Markup: a `button` with `type="button"`, `tabIndex={-1}` and class `mk-wrap`, holding `<span className="mk-pin"><MissionIcon kind status title /></span>`. Give the icon `className="size-14"`. Add class `sel` when selected, `drop` when it landed, `unlock` when it unlocked. Remove `drop` and `unlock` on `animationend`.
@@ -29,7 +29,7 @@ Goal: every mission with a place stands on the map as a marker that says its kin
    - Render `drawn(...)` with a `MapMarker` like the one in `PlacePins.tsx`, anchor `center`, offset `[shift, 0]`. Copy that component into `MapMarker.tsx` here. `PlacePins.tsx` stays as it is.
    - A tap calls `onSelect(id)`.
    - When `selectedId` changes to a mission with a place, call `frameMap(map, insets, place)`.
-   - When `showOnMapAtom` holds IDs: one with a place, `frameMap` to it; several, `map.fitBounds` around them with 80 px of padding added to the insets and `maxZoom: 16`. Then set the atom to null. IDs that are not drawn yet stay in the atom until they are.
+   - When `showOnMapAtom` holds IDs: one with a place, `frameMap` to it; several, `map.fitBounds` around them with 80 px of padding added to the insets and `maxZoom: 16`. Then set the atom to null. Use the places of all `missions`, drawn or not. IDs that are not in `missions` yet stay in the atom until they are.
    - With `prefers-reduced-motion`, `fitBounds` gets `duration: 0`.
 
 ## Acceptance

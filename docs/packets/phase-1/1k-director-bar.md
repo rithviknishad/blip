@@ -35,7 +35,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
 
      | Outcome | On the screen |
      |---|---|
-     | `done` with a batch | The field empties. `line` is `reply`. `showOnMapAtom` gets the IDs of all created and changed missions. One notice with Undo: `director:days_set` when the batch is one `set_days`, `director:added_one` when it made one mission, `director:added_many` when it made several, otherwise the `reply` |
+     | `done` with a batch | The field empties. `line` is `reply`. `showOnMapAtom` gets the IDs of all created and changed missions, and a kind of theirs that is hidden is shown again (`hiddenKindsAtom`). One notice with Undo: `director:days_set` when the batch is one `set_days`, `director:added_one` when it made one mission, `director:added_many` when it made several, otherwise the `reply` |
      | `done` without a batch | The field empties. `line` is `reply`. With a `mission_id`, go to its card |
      | `question` | `phase` is `question`, `line` is the question, `answers` are shown. The field keeps nothing, and `earlier` grows by `{ text, question }`, at most 3 |
      | `list` | Go to `/missions`. With a kind, hide the other two in `hiddenKindsAtom` |
