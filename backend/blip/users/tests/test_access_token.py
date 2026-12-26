@@ -1,5 +1,6 @@
 from datetime import timedelta
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import transaction
@@ -150,7 +151,9 @@ class UseTest(AccessTokenTestBase):
         ):
             with self.subTest(method=method, url=url):
                 response = self.ask(key, method, url, {})
-                self.assert_error(response, 403, "permission_denied")
+                self.assertEqual(response.status_code, 403)
+                error = response.json()["errors"][0]
+                self.assertEqual(error["type"], "permission_denied")
         self.assertEqual(Place.objects.count(), 1)
 
     def test_a_key_cant_sign_in_sign_out_or_manage_keys(self):
@@ -188,11 +191,30 @@ class UseTest(AccessTokenTestBase):
         used = []
         for seconds in (0, 59, 61, 90):
             now = start + timedelta(seconds=seconds)
-            with patch("config.authentication.timezone.now", return_value=now):
+            with patch("blip.users.models.timezone.now", return_value=now):
                 self.ask(key)
             used.append(AccessToken.objects.get().last_used_at)
         later = start + timedelta(seconds=61)
         self.assertEqual(used, [start, start, later, later])
+
+    def test_a_use_that_failed_is_noted_too(self):
+        for read_only, method, url, status in (
+            (False, "get", reverse("mission-detail", args=[uuid4()]), 404),
+            (True, "post", reverse("mission-list"), 403),
+        ):
+            with self.subTest(status):
+                made = self.make(read_only=read_only)
+                response = self.ask(made["token"], method, url, {})
+                self.assertEqual(response.status_code, status)
+                token = AccessToken.objects.get(external_id=made["id"])
+                self.assertIsNotNone(token.last_used_at)
+
+    def test_a_changed_password_does_not_end_a_key(self):
+        """As the ADR says. Ending one is a tap in the settings."""
+        key = self.make()["token"]
+        self.user.set_password(PASSWORD)
+        self.user.save()
+        self.assertEqual(self.ask(key).status_code, 200)
 
     def test_a_refused_key_is_in_no_log(self):
         key = f"blip_abcdefgh_{'s' * 43}"

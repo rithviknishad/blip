@@ -1,7 +1,3 @@
-from datetime import timedelta
-
-from django.db.models import Q
-from django.utils import timezone
 from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.plumbing import build_bearer_security_scheme_object
@@ -14,8 +10,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from blip.users.models import AccessToken
 
 TOKEN_VERSION_CLAIM = "token_version"
-# `last_used_at` is written at most this often.
-USED_EVERY = timedelta(minutes=1)
 
 
 class BlipRefreshToken(RefreshToken):
@@ -49,19 +43,14 @@ class AgentKeyAuthentication(BaseAuthentication):
     """Comes before the one for sessions, which refuses every token it can't read."""
 
     def authenticate(self, request):
-        key = AccessToken.sent_with(request)
-        if key is None:
+        if AccessToken.sent_with(request) is None:
             return None
-        token = AccessToken.find(key)
+        token = request.agent_key  # found by AgentGate
         if token is None or not token.owner.is_active:
             raise AuthenticationFailed("This key is wrong, or it was ended.")
         if token.read_only and request.method != "GET":
             raise PermissionDenied("This key may only read.")
-        now = timezone.now()
-        # The condition is in the query, so requests at the same moment write once.
-        AccessToken.objects.filter(
-            Q(last_used_at=None) | Q(last_used_at__lt=now - USED_EVERY), pk=token.pk
-        ).update(last_used_at=now)
+        token.owner.agent_key = token
         return token.owner, token
 
     def authenticate_header(self, request):
@@ -73,6 +62,11 @@ class AgentKeyScheme(OpenApiAuthenticationExtension):
     name = "agentKey"
 
     def get_security_definition(self, auto_schema):
-        return build_bearer_security_scheme_object(
+        scheme = build_bearer_security_scheme_object(
             "Authorization", "Bearer", "blip_..."
         )
+        about = (
+            "An agent's key. It opens only some routes, and null stands for what it may "
+            "not see: docs/contracts/README.md, Access token."
+        )
+        return scheme | {"description": about}

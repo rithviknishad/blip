@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from statistics import median_low
 
 from django.conf import settings
 from django.core.cache import cache
@@ -10,6 +11,7 @@ from rest_framework.views import APIView
 
 from blip.place_search.providers import get_place_search_provider
 from blip.place_search.spec import PlaceSearchReadSpec
+from blip.security.authorization import AuthorizationController
 from blip.utils.exceptions import InvalidFieldError
 
 NEAR = re.compile(r"-?\d+(\.\d)?,-?\d+(\.\d)?")
@@ -26,7 +28,8 @@ class PlaceSearchView(APIView):
             OpenApiParameter(
                 "near",
                 str,
-                description="Centre of the map as `latitude,longitude`, one decimal each",
+                description="Centre of the map as `latitude,longitude`, one decimal "
+                "each. For an agent's key that sends none, it is the middle of the places.",
             ),
         ],
         responses=PlaceSearchReadSpec,
@@ -35,6 +38,8 @@ class PlaceSearchView(APIView):
         """Search public places. Call it on submit, never on each key press."""
         query = parse_query(request.query_params.get("q", ""))
         near = parse_near(request.query_params.get("near"))
+        if near is None and request.user.agent_key:
+            near = middle_of_places(request.user)
         provider_name = settings.BLIP_SEARCH_PROVIDER
 
         key = cache_key(query, near, provider_name)
@@ -71,6 +76,18 @@ def parse_near(raw):
             "Send the centre of the map, with one decimal.", loc=["near"]
         )
     return latitude, longitude
+
+
+def middle_of_places(user):
+    """
+    Where to look when an agent asks: it has no map to take the middle of, and it never
+    sees a position. Rounded like `near`, to about 10 km.
+    """
+    places = AuthorizationController.call("get_places", user)
+    spots = list(places.values_list("latitude", "longitude"))
+    if not spots:
+        return None
+    return tuple(round(median_low(values), 1) for values in zip(*spots, strict=True))
 
 
 def cache_key(query, near, provider_name):

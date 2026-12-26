@@ -1,5 +1,6 @@
 import re
 import secrets
+from datetime import timedelta
 from hashlib import sha256
 from hmac import compare_digest
 from string import ascii_lowercase
@@ -8,6 +9,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 def default_timezone():
@@ -20,8 +22,12 @@ class User(AbstractUser):
     timezone = models.CharField(max_length=64, default=default_timezone)
     # Part of every token. Raising it ends all sessions.
     token_version = models.PositiveIntegerField(default=0)
+    # The AccessToken of an agent that acts for this user, during one request.
+    agent_key = None
 
 
+# `last_used_at` is written at most this often.
+USED_EVERY = timedelta(minutes=1)
 KEY = re.compile(r"(blip_[a-z]{8})_[A-Za-z0-9_-]{43}")
 
 
@@ -79,3 +85,11 @@ class AccessToken(models.Model):
         if token is None or not compare_digest(token.digest, digest_of(key)):
             return None
         return token
+
+    def note_use(self):
+        """The condition is in the query, so requests at the same moment write once."""
+        now = timezone.now()
+        AccessToken.objects.filter(
+            models.Q(last_used_at=None) | models.Q(last_used_at__lt=now - USED_EVERY),
+            pk=self.pk,
+        ).update(last_used_at=now)

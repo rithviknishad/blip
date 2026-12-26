@@ -11,6 +11,7 @@ To support a new kind of target, add a function to RESTORE.
 
 from django.utils import timezone
 
+from blip.security.agents import check_unseen_undo
 from blip.utils.exceptions import CycleError
 from blip.world.models import Mission, Place
 from blip.world.resources.event.spec import EventVerb
@@ -47,9 +48,9 @@ def restore_place(event, user):
         clear_place_of_missions(place, user)
         place.delete()
     elif event.verb == EventVerb.updated:
-        PlaceUpdateSpec.model_validate(
-            changed_fields(event, "place", PlaceUpdateSpec)
-        ).de_serialize(place)
+        changed = changed_fields(event, "place", PlaceUpdateSpec)
+        check_unseen_undo(user, event, place, changed)
+        PlaceUpdateSpec.model_validate(changed).de_serialize(place)
         place.save()
     else:
         place.deleted = False
@@ -110,16 +111,17 @@ def restore_mission(event, user):
             mission.place = None
         mission.save()
     else:
-        restore_mission_fields(event, mission)
+        restore_mission_fields(event, mission, user)
     # The links may have changed since, so two missions could now wait for each other.
     if waits_for_itself(mission.after.all(), mission.external_id):
         raise CycleError
 
 
-def restore_mission_fields(event, mission):
+def restore_mission_fields(event, mission, user):
     """Puts back only what this update changed. Times for single days come last."""
     before, owner = event.before["mission"], mission.owner
     changed = changed_fields(event, "mission", MissionUpdateSpec)
+    check_unseen_undo(user, event, mission, changed)
     fields = {
         name: value for name, value in changed.items() if name not in ("after", "place")
     }
