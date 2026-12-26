@@ -60,6 +60,23 @@ function silence() {
   return view.buffer;
 }
 
+/**
+ * The next answer a test has queued, under `key` in sessionStorage, as a JSON
+ * list of `{ status, body }`. It is taken off the list. Without the key, or
+ * with an empty list, the canned answer is used.
+ */
+function nextQueued(key: string): { status: number; body: unknown } | null {
+  if (typeof sessionStorage === "undefined") return null;
+  const raw = sessionStorage.getItem(key);
+  if (!raw) return null;
+  const [first, ...rest] = JSON.parse(raw) as {
+    status: number;
+    body: unknown;
+  }[];
+  sessionStorage.setItem(key, JSON.stringify(rest));
+  return first ?? null;
+}
+
 export function createHandlers(db: MockDb): HttpHandler[] {
   /** What `for_status` keeps: recent events, and all of missions that happen once. */
   const countsNow = ({ occurred_at, mission }: EventRead) =>
@@ -433,6 +450,8 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     /* AI and voice: canned, and the same for every sentence */
     route("post", "ai/command/", async ({ request }) => {
       const { text } = await read(request, bodies.aiCommand);
+      const queued = nextQueued("blip.mock.ai.command");
+      if (queued) return queued;
       const reply: DirectorReply = {
         commands: [
           {
@@ -449,6 +468,8 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     }),
     route("post", "ai/brief/", async ({ request }) => {
       const { snapshot } = await read(request, bodies.aiBrief);
+      const queued = nextQueued("blip.mock.ai.brief");
+      if (queued) return queued;
       const order = snapshot.missions.map(({ id }) => id);
       const brief: Brief = {
         headline: `${order.length} missions on the map.`,
