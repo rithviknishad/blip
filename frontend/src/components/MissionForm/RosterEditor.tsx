@@ -1,0 +1,123 @@
+import {
+  dayBefore,
+  isoWeekday,
+  type DayValue,
+  type MissionFormValues,
+} from "@/components/MissionForm/missionFormSchema";
+import { weekdayName } from "@/components/Place/hours";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import type { MissionRead } from "@/types/mission/mission";
+import { useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+
+const SHORT = "short" as const;
+
+/** Adds days to an ISO date. Works in UTC, so no zone can shift it. */
+export function addDays(date: string, days: number) {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+/** Seven rows of the week that holds `today`, moved a week at a time. */
+export function RosterEditor({
+  mission,
+  today,
+}: {
+  mission?: MissionRead;
+  today: string;
+}) {
+  const { t, i18n } = useTranslation("mission");
+  const { control, getValues, setValue } = useFormContext<MissionFormValues>();
+  const edited = useWatch({ control, name: "days" });
+  const [weeks, setWeeks] = useState(0);
+  const monday = addDays(today, 1 - isoWeekday(today) + weeks * 7);
+
+  const dayText = (date: string) => {
+    const day = new Date(`${date}T00:00:00Z`);
+    return new Intl.DateTimeFormat(i18n.language, {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(day);
+  };
+
+  const setDay = (date: string, value: DayValue) =>
+    setValue(
+      "days",
+      { ...getValues("days"), [date]: value },
+      { shouldDirty: true },
+    );
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex gap-2">
+        <Button
+          variant="quiet"
+          className="flex-1"
+          onClick={() => setWeeks((value) => value - 1)}
+        >
+          {t("roster_earlier")}
+        </Button>
+        <Button
+          variant="quiet"
+          className="flex-1"
+          onClick={() => setWeeks((value) => value + 1)}
+        >
+          {t("roster_later")}
+        </Button>
+      </div>
+      {Array.from({ length: 7 }, (_, index) => {
+        const date = addDays(monday, index);
+        const row = edited[date] ?? dayBefore(mission, date);
+        const day = weekdayName(isoWeekday(date), i18n.language, SHORT);
+        return (
+          <div
+            key={date}
+            className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-md border border-hud-line p-3"
+          >
+            <p className="text-sm font-semibold">{`${day} ${dayText(date)}`}</p>
+            <Switch
+              aria-label={t("roster_on", { day })}
+              checked={row.on}
+              onCheckedChange={(on) =>
+                setDay(
+                  date,
+                  on
+                    ? { ...row, on }
+                    : { on: false, window_start: "", window_end: "" },
+                )
+              }
+            />
+            <div className="col-span-2 grid grid-cols-2 gap-2">
+              <Input
+                type="time"
+                aria-label={t("roster_from", { day })}
+                className="appearance-none"
+                disabled={!row.on}
+                value={row.window_start}
+                onChange={(event) =>
+                  setDay(date, { ...row, window_start: event.target.value })
+                }
+              />
+              <Input
+                type="time"
+                aria-label={t("roster_to", { day })}
+                className="appearance-none"
+                disabled={!row.on}
+                value={row.window_end}
+                onChange={(event) =>
+                  setDay(date, { ...row, window_end: event.target.value })
+                }
+              />
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-sm text-ink-soft">{t("roster_hint")}</p>
+    </div>
+  );
+}
