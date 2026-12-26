@@ -206,7 +206,8 @@
   "events": [],
   "extra_missions": [],
   "next": [
-   "parcel"
+   "parcel",
+   "stall"
   ]
  },
  {

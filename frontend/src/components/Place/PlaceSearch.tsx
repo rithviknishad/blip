@@ -39,6 +39,15 @@ export function PlaceSearch() {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // False once the user has left the search. A slow save must not pull them back.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   // The sheet header takes focus when it mounts. This runs after it, so the
   // field keeps the focus on arrival.
   useEffect(() => input.current?.focus(), []);
@@ -71,6 +80,7 @@ export function PlaceSearch() {
     });
     if (result.ok) {
       toastWithUndo(t("saved", { name: result.data.name }), result.undo);
+      if (!here.current) return;
       void navigate({
         to: "/places/$placeId",
         params: { placeId: result.data.id },

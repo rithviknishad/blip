@@ -1,4 +1,4 @@
-import { mapInsetsAtom } from "@/atoms/map";
+import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { Legend } from "@/components/Hud/Legend";
 import { MissionList } from "@/components/MissionList/MissionList";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +19,7 @@ export function Board() {
   const { t, i18n } = useTranslation(["mission", "settings"]);
   const world = useWorld();
   const insets = useAtomValue(mapInsetsAtom);
+  const picking = useAtomValue(pickingAtom);
   const missionId = useParams({ strict: false }).missionId ?? null;
   const { pathname } = useLocation();
   const ref = useRef<HTMLElement>(null);
@@ -32,7 +33,9 @@ export function Board() {
     );
   }, [pathname]);
 
-  if (insets.left > 0) return null;
+  // While a spot is picked the form is only out of sight: a tap on a mission
+  // here would throw away what was typed.
+  if (picking || insets.left > 0) return null;
 
   const day = world.local_now.slice(0, 10);
   const weekday = new Intl.DateTimeFormat(i18n.language, {

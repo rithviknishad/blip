@@ -154,7 +154,7 @@ describe("daySlots", () => {
     expect(daySlots(world, []).map(({ id }) => id)).toEqual(["3"]);
   });
 
-  it("still shows the day before until 02:00, when the track ends", () => {
+  it("shows the day ahead right after midnight, as the engine does", () => {
     const night = missionOf(
       "1",
       "Night run",
@@ -172,13 +172,11 @@ describe("daySlots", () => {
         starts_at: at("06:40", "2026-12-29"),
       }),
     );
-    const titles = (local_now: string) =>
-      daySlots({ ...worldOf([night, morning]), local_now }, []).map(
-        ({ title }) => title,
-      );
-    expect(titles("2026-12-29T00:30")).toEqual(["Night run"]);
-    expect(titles("2026-12-29T01:59")).toEqual(["Night run"]);
-    expect(titles("2026-12-29T02:00")).toEqual(["Ferry"]);
+    const world = {
+      ...worldOf([night, morning]),
+      local_now: "2026-12-29T00:30",
+    };
+    expect(daySlots(world, []).map(({ title }) => title)).toEqual(["Ferry"]);
   });
 
   it("dims a mission that is done, skipped or missed", () => {
@@ -202,11 +200,12 @@ describe("daySlots", () => {
 });
 
 describe("nowLeft", () => {
-  it("is null before 05:00 and at 02:00, and on the track otherwise", () => {
+  it("is null before 05:00, and on the track until midnight", () => {
+    expect(nowLeft(withNow(at("00:00")))).toBeNull();
+    expect(nowLeft(withNow(at("01:59")))).toBeNull();
     expect(nowLeft(withNow(at("04:59")))).toBeNull();
     expect(nowLeft(withNow(at("05:00")))).toBe(0);
     expect(nowLeft(withNow(at("06:20")))).toBeCloseTo(onTrack(380));
-    expect(nowLeft(withNow(at("01:59")))).toBeCloseTo(onTrack(1559));
-    expect(nowLeft(withNow(at("02:00")))).toBeNull();
+    expect(nowLeft(withNow(at("23:59")))).toBeCloseTo(onTrack(1439));
   });
 });

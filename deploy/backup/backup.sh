@@ -21,6 +21,17 @@ trap 'rm -rf "$work"' EXIT
 stamp=$(date -u +%Y-%m-%dT%H%M%SZ)
 name="blip-$stamp"
 
+# A new pod may start before the cluster lets it through to the database.
+tries=0
+until pg_isready -q -t 3; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 40 ]; then
+    echo "backup: the database at $PGHOST does not answer after 2 minutes" >&2
+    exit 1
+  fi
+  sleep 3
+done
+
 # The dump in the custom format, so restore.sh can pick tables.
 pg_dump --format=custom --no-owner --file="$work/blip.dump"
 
@@ -32,16 +43,18 @@ psql -X -A -t -v ON_ERROR_STOP=1 -c "
   where table_schema = 'public' and table_type = 'BASE TABLE'" > "$work/counts.sql"
 psql -X -A -F "$(printf '\t')" -t -v ON_ERROR_STOP=1 -f "$work/counts.sql" > "$work/counts.tsv"
 
+# Checked before packing: an archive is never small, whatever is in it.
+size=$(wc -c < "$work/blip.dump" | tr -d ' ')
+if [ "$size" -lt "$MIN_BYTES" ] || [ ! -s "$work/counts.tsv" ]; then
+  echo "backup: the dump has $size bytes and $(wc -l < "$work/counts.tsv" | tr -d ' ') tables. Not copied." >&2
+  exit 1
+fi
+
 tar -C "$work" -cf "$work/$name.tar" blip.dump counts.tsv
 age -r "$BLIP_AGE_RECIPIENT" -o "$work/$name.tar.age" "$work/$name.tar"
 rm -f "$work/$name.tar"
 
 size=$(wc -c < "$work/$name.tar.age" | tr -d ' ')
-if [ "$size" -lt "$MIN_BYTES" ]; then
-  echo "backup: $name.tar.age is $size bytes, under $MIN_BYTES. Not copied." >&2
-  exit 1
-fi
-
 rclone copyto "$work/$name.tar.age" "$BLIP_BACKUP_REMOTE/daily/$name.tar.age"
 if [ "$(date -u +%u)" = "7" ]; then
   rclone copyto "$work/$name.tar.age" "$BLIP_BACKUP_REMOTE/weekly/$name.tar.age"

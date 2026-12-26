@@ -135,6 +135,38 @@ describe("PlaceSearch", () => {
     expect(router.state.location.pathname).toBe(`/places/${saved.id}`);
   });
 
+  it("does not pull the user back who leaves while a place is saved", async () => {
+    let answer = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    let asked = false;
+    server.use(
+      http.post("*/api/v1/place/", async () => {
+        asked = true;
+        await waiting;
+        // Nothing returned: the mock's own handler answers.
+      }),
+    );
+    const router = renderSearch();
+    const user = userEvent.setup();
+    await user.type(await field(), "gallery");
+    await user.click(searchButton());
+    const before = db.state.places.length;
+    await user.click(
+      await screen.findByRole("button", { name: /Harbour gallery/ }),
+    );
+    await waitFor(() => expect(asked).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByText("the place list");
+    answer();
+    await waitFor(() => expect(db.state.places).toHaveLength(before + 1));
+    // Time for the answer to reach the page.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(router.state.location.pathname).toBe("/places");
+  });
+
   it("says so when nothing is found, and offers a pin", async () => {
     renderSearch();
     const user = userEvent.setup();

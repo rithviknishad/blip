@@ -81,12 +81,32 @@ describe("Shortcuts", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("does nothing while a field has the focus, so the key is typed", () => {
+  it("passes over a button that is disabled", () => {
+    const first = vi.fn();
+    mounted(`
+      <button data-key="s" id="a">A</button>
+      <button data-key="s" disabled>B</button>
+      <button data-key="d" disabled>C</button>
+    `);
+    document.getElementById("a")!.addEventListener("click", first);
+
+    expect(fireEvent.keyDown(document, { key: "s" })).toBe(false);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(fireEvent.keyDown(document, { key: "d" })).toBe(true);
+  });
+
+  it.each([
+    '<input id="field" />',
+    '<textarea id="field"></textarea>',
+    '<select id="field"><option>One</option></select>',
+    '<div id="field" contenteditable="true" tabindex="0">Text</div>',
+  ])("does nothing while %s has the focus, so the key is typed", (markup) => {
     const onClick = vi.fn();
-    mounted('<button data-key="m" id="m">Map</button><input id="field" />');
+    mounted(`<button data-key="m" id="m">Map</button>${markup}`);
     document.getElementById("m")!.addEventListener("click", onClick);
-    const field = document.getElementById("field") as HTMLInputElement;
+    const field = document.getElementById("field")!;
     field.focus();
+    expect(document.activeElement).toBe(field);
 
     expect(fireEvent.keyDown(field, { key: "m" })).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
@@ -103,16 +123,19 @@ describe("Shortcuts", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
-  it("does nothing while a dialog is open", () => {
-    const onClick = vi.fn();
-    mounted(
-      '<button data-key="d" id="d">Done</button><div role="dialog">Open</div>',
-    );
-    document.getElementById("d")!.addEventListener("click", onClick);
+  it.each(["dialog", "alertdialog"])(
+    "does nothing while a %s is open",
+    (role) => {
+      const onClick = vi.fn();
+      mounted(
+        `<button data-key="d" id="d">Done</button><div role="${role}">Open</div>`,
+      );
+      document.getElementById("d")!.addEventListener("click", onClick);
 
-    expect(fireEvent.keyDown(document, { key: "d" })).toBe(true);
-    expect(onClick).not.toHaveBeenCalled();
-  });
+      expect(fireEvent.keyDown(document, { key: "d" })).toBe(true);
+      expect(onClick).not.toHaveBeenCalled();
+    },
+  );
 
   it("prevents the default only when something was pressed", () => {
     mounted('<button data-key="m">Map</button>');

@@ -1,5 +1,6 @@
 import { dispatchBatch, type CommandError } from "@/commands";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
+import { DiscardQuestion } from "@/components/Common/DiscardQuestion";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { AfterField } from "@/components/MissionForm/AfterField";
 import {
@@ -14,13 +15,6 @@ import {
   type MissionFormValues,
 } from "@/components/MissionForm/missionFormSchema";
 import { RepeatFields } from "@/components/MissionForm/RepeatFields";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -44,7 +38,6 @@ import { queries } from "@/Utils/request/queries";
 import { useWorld } from "@/world/useWorld";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -94,11 +87,6 @@ export function MissionForm({
   const [savedId, setSavedId] = useState<string | null>(null);
   const mustAsk = () =>
     mustAskBeforeLeaving({ changed, saved: savedId !== null });
-  const blocker = useBlocker({
-    shouldBlockFn: mustAsk,
-    enableBeforeUnload: mustAsk,
-    withResolver: true,
-  });
   const leaveAfterSave = useEffectEvent(onSaved);
   useEffect(() => {
     if (savedId !== null) leaveAfterSave(savedId);
@@ -291,19 +279,7 @@ export function MissionForm({
           {t(isSubmitting ? "saving" : "save")}
         </Button>
       </SheetFooter>
-      {blocker.status === "blocked" && (
-        <AlertDialog open onOpenChange={(open) => !open && blocker.reset()}>
-          <AlertDialogContent>
-            <AlertDialogTitle>{t("discard")}</AlertDialogTitle>
-            <AlertDialogFooter>
-              <Button variant="danger" onClick={blocker.proceed}>
-                {t("discard_yes")}
-              </Button>
-              <AlertDialogCancel>{t("discard_no")}</AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      <DiscardQuestion unsaved={mustAsk} />
     </Form>
   );
 }
