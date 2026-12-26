@@ -42,4 +42,8 @@ Open http://localhost:8080. [deploy/README.md](deploy/README.md) says how to rea
 
 Before you hand in a change, run `make check`. It needs Docker, [uv](https://docs.astral.sh/uv/) and Node 24 or later.
 
+## Licence
+
+Blip is under the [MIT licence](LICENSE).
+
 The architecture follows [Care](https://github.com/ohcnetwork/care) and [care_fe](https://github.com/ohcnetwork/care_fe), both MIT licensed. The files adapted from them say so, and the licence texts are in [LICENSES](LICENSES). Map data © OpenStreetMap contributors.
