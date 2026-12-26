@@ -500,7 +500,7 @@
     },
     "set_days": {
       "description": "Set, move or cancel single dates of a repeating mission, for example when the user reads out this week's roster or says that one day is different. Not possible for a one-time mission.",
-      "x-blip": { "confirm": "never", "read_only": false },
+      "x-blip": { "confirm": "if_many", "read_only": false },
       "type": "object",
       "properties": {
         "mission_id": {

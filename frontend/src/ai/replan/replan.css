@@ -1,0 +1,4 @@
+/* Only one large thing is open at a time. The card of a mission waits behind the question. */
+body:has(.replan) main > .card {
+  display: none;
+}

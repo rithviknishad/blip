@@ -1,8 +1,8 @@
 /**
  * Which commands need a yes before they run.
  *
- * Deleting always asks, whoever calls it. `update_mission` asks when the AI
- * changes more than one mission in the same batch.
+ * Deleting always asks, whoever calls it. `update_mission` and `set_days` ask
+ * when the AI changes more than one mission in the same batch.
  */
 import type { CommandName, ValidCommand } from "@/commands/schemas";
 import type { EventSource } from "@/types/event/event";
@@ -12,7 +12,7 @@ export type ConfirmRule = "never" | "always" | "if_many";
 export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
   create_mission: "never",
   update_mission: "if_many",
-  set_days: "never",
+  set_days: "if_many",
   delete_mission: "always",
   save_place: "never",
   delete_place: "always",
@@ -52,9 +52,11 @@ export function commandsNeedingYes(
   commands: readonly ValidCommand[],
   source: EventSource,
 ): ValidCommand[] {
-  const updated = new Set(
+  const changed = new Set(
     commands.flatMap((command) =>
-      command.name === "update_mission" ? [command.args.mission_id] : [],
+      command.name === "update_mission" || command.name === "set_days"
+        ? [command.args.mission_id]
+        : [],
     ),
   );
   return commands.filter((command) => {
@@ -62,7 +64,7 @@ export function commandsNeedingYes(
       case "always":
         return true;
       case "if_many":
-        return isAiSource(source) && updated.size > 1;
+        return isAiSource(source) && changed.size > 1;
       default:
         return false;
     }
