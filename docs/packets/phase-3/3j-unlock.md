@@ -18,10 +18,10 @@ Goal: I look at locked ground, tap "Unlock this area", watch it clear, and have 
 
 ## You own
 - `frontend/src/components/Area/`, `frontend/src/lib/keptAreas.ts`, `frontend/src/routes/_app/settings/areas.tsx`
-- `keptFile` in `frontend/src/map/`, one row in `frontend/src/components/Settings/SettingsSheet.tsx`, one line in `frontend/src/components/Hud/AppLayout.tsx`
+- `frontend/src/map/keptFile.ts`, one line in `frontend/src/components/Hud/AppLayout.tsx`
 - `frontend/src/commands/`, except `frontend/src/commands/outbox/`, for three commands: `unlock_area`, `remove_area`, `set_home_area`
-- `docs/contracts/commands.schema.json` and the table "Commands" in `docs/contracts/README.md`
-- `frontend/public/locale/en/area.json` and the same texts in `docs/design/messages.en.json`
+- `frontend/public/locale/en/area.json`
+- Shared by this wave, add only your own entry: a row in the settings sheet, the table "Commands" in the contract's README, what `make contracts` writes, and the texts in messages.en.json
 - `frontend/tests/journeys/area.spec.ts`
 
 ## Build

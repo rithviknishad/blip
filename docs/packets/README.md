@@ -28,4 +28,4 @@ Before wave 1: finish S2 (listening), and read these packets again with what Pha
 
 ## Later
 
-[Phase 3 outlines](phase-3-outline.md), [Phase 4 outlines](phase-4-outline.md).
+Phase 3 is in [phase-3](phase-3), with the world map and agents over MCP. [Phase 4 outlines](phase-4-outline.md).
