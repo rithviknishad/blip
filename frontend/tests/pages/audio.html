@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Opened by tests/journeys/audio.spec.ts only. It is not part of the app. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Audio</title>
+  </head>
+  <body>
+    <button>Listen</button>
+    <script type="module">
+      import { openMicrophone } from "@/voice/audio";
+
+      const heard = { chunks: [], levels: [], tracks: [], microphone: null };
+      window.heard = heard;
+
+      // Only here can the test see whether the microphone is really off.
+      const { mediaDevices } = navigator;
+      const ask = mediaDevices.getUserMedia.bind(mediaDevices);
+      mediaDevices.getUserMedia = async (constraints) => {
+        const stream = await ask(constraints);
+        heard.tracks = stream.getTracks();
+        return stream;
+      };
+
+      document.querySelector("button").onclick = async () => {
+        heard.microphone = await openMicrophone(
+          (chunk) => {
+            heard.firstAt ??= performance.now();
+            heard.chunks.push(chunk);
+          },
+          (level) => heard.levels.push(level),
+        );
+        heard.openAt = performance.now();
+      };
+    </script>
+  </body>
+</html>
