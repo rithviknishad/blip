@@ -43,6 +43,12 @@ const preview = (
   reuseExistingServer: false,
 });
 
+// GitHub's machines have no graphics card, so they draw the map slowly. The limit is there
+// to end a test that hangs, not to measure speed.
+const slow = !!process.env.CI;
+// Such as 1/3: a third of the tests, so that three machines share them.
+const [current, total] = (process.env.BLIP_SHARD ?? "").split("/").map(Number);
+
 export default defineConfig({
   testDir: "./tests/journeys",
   globalSetup: "./tests/helpers/oneAtATime.ts",
@@ -50,7 +56,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
-  timeout: 30_000,
+  timeout: slow ? 120_000 : 30_000,
+  shard: !api && total ? { current, total } : null,
   use: { baseURL: mockUrl, locale: "en-US", trace: "retain-on-failure" },
   projects: [
     {

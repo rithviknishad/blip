@@ -44,11 +44,25 @@ export function createQueryClient() {
 
 export const queryClient = createQueryClient();
 
+/**
+ * An empty copy is removed instead of saved, so nothing is left after a
+ * sign-out. It has to happen here, at the end of the persister's queue: a save
+ * that was still waiting would otherwise bring the old copy back.
+ */
+const storage = {
+  getItem: (key: string) => localStorage.getItem(key),
+  setItem: (key: string, value: string) =>
+    value ? localStorage.setItem(key, value) : localStorage.removeItem(key),
+  removeItem: (key: string) => localStorage.removeItem(key),
+};
+
 const persistence = {
   queryClient,
   persister: createSyncStoragePersister({
-    storage: window.localStorage,
+    storage,
     key: STORAGE_KEYS.queries,
+    serialize: (saved) =>
+      saved.clientState.queries.length ? JSON.stringify(saved) : "",
     // Short, because a phone app is often closed right after a change.
     throttleTime: 200,
   }),
