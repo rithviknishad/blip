@@ -355,3 +355,35 @@ Running 1 test using 1 worker
   1 passed (11.6s)
 ```
 <!-- end -->
+
+<!-- run: make check # after the tidying of the merged app -->
+### `make check # after the tidying of the merged app`
+
+Exit code **0**, 2026-12-26 17:02, on `1364c8d`.
+
+```text
+check-repo: 738 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 22.799s
+OK
+  81 passed (52.3s)
+All checks passed in 56.1s
+[...]
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-redis-1 Healthy
+ Container blip-blip-3227927078-db-1 Healthy
+Created player.
+Waiting for another browser run to finish.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (9.0s)
+
+  1 passed (14.2s)
+```
+<!-- end -->
