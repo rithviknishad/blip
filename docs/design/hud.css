@@ -103,7 +103,9 @@ h1,h2,h3,p{margin:0}svg{display:block}
  kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--hud-raised);box-shadow:0 0 0 1px var(--hud-line);font:550 11px/1 var(--font-body);color:var(--ink-soft)}
  .btn.go kbd{background:rgb(23 21 28 / .08);box-shadow:none;color:inherit}
 }
-@media (max-width:1023.9px){kbd{display:none}.legend .w{display:none}}
+@media (max-width:1023.9px){kbd{display:none}.legend .w{display:none}
+ /* A notice stands where the map buttons are, so they step up. */
+ .side{transition:translate var(--t-mid) var(--ease-out),opacity var(--t-slow)}body:has([data-sonner-toast]) .side{translate:0 -58px}}
 @media (max-width:359.9px){.obj-tag{gap:7px;padding-right:10px}.acts{flex-wrap:wrap}}
 .today .track{position:relative;height:18px;margin-top:20px;border-radius:5px;background:rgb(255 255 255 / .06)}.today .tick{position:absolute;top:-18px;font-size:11px;line-height:1.2;color:var(--ink-faint);transform:translateX(-50%);font-variant-numeric:tabular-nums}
 .today .slot{background:var(--slot);position:absolute;top:2px;height:14px;min-width:8px;border-radius:4px;overflow:hidden;padding:0 5px;font-size:11px;line-height:14px;font-weight:650;color:var(--ink-on-bright);white-space:nowrap;text-overflow:ellipsis;text-align:left}.today .slot::after{content:"";position:absolute;inset:-6px 0}.today .slot.dim{background:var(--hud-press);color:var(--ink-soft);box-shadow:inset 2px 0 0 var(--slot)}.today .now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}

@@ -150,19 +150,16 @@ test("a walk past three places: two arrivals, and Done", async ({
     await expect(page.locator("body")).toHaveClass(/idle/);
   });
 
-  await test.step("at the gallery the notice comes, with the controls and the card", async () => {
-    const there = () => notice(page, AT_GALLERY).isVisible();
-    expect(await walkOn(page, steps, there)).toBe(true);
+  await test.step("at the gallery its card opens, with the controls, and no notice says it again", async () => {
+    expect(await walkOn(page, steps, () => card.isVisible())).toBe(true);
     await expect(page.locator("body")).not.toHaveClass(/idle/);
-    await expect(card).toBeVisible();
+    await expect(card).toContainText("you're here");
+    await expect(notice(page, AT_GALLERY)).toHaveCount(0);
   });
 
   await test.step("Done completes it", async () => {
-    await notice(page, AT_GALLERY)
-      .getByRole("button", { name: "Done" })
-      .click();
+    await card.getByRole("button", { name: "Done" }).click();
     await expect(page.locator(".banner")).toContainText(GALLERY);
-    await expect(notice(page, AT_GALLERY)).toHaveCount(0);
     await expect(card.getByRole("status")).toHaveText("Done");
     await card.getByRole("link", { name: "Close" }).click();
   });
@@ -179,7 +176,6 @@ test("a walk past three places: two arrivals, and Done", async ({
     await expect(notice(page, AT_VIEWPOINT)).toHaveCount(0);
     expect(await spied(page, "notices")).toEqual([
       `${GALLERY} started`,
-      AT_GALLERY,
       `${GALLERY} done`,
       AT_VIEWPOINT,
     ]);

@@ -11,23 +11,10 @@ import { queryClient } from "@/Utils/request/queryClient";
 import { useWorld } from "@/world/useWorld";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { atom, useAtomValue } from "jotai";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 /** The user has allowed the position, and the map has found one. */
 const foundAtom = atom((get) => get(positionAtom) !== null);
-
-/** Only for developers: sign in, then open `/?record`. Not in a build. */
-const Recorder =
-  import.meta.env.DEV && new URLSearchParams(location.search).has("record")
-    ? lazy(() => import("@/location/Recorder"))
-    : null;
 
 const isTyping = () =>
   document.activeElement?.matches("input, textarea, select") ?? false;
@@ -95,8 +82,10 @@ export function Arrivals() {
   );
   if (open.length < here.length) setHere(open);
 
-  const missions = world.missions.filter(({ id }) =>
-    open.some((item) => item.id === id),
+  // The card of a mission has the same button, so it needs no notice as well.
+  const missions = world.missions.filter(
+    ({ id }) =>
+      path !== `/missions/${id}` && open.some((item) => item.id === id),
   );
   return (
     <>
@@ -113,11 +102,6 @@ export function Arrivals() {
           }
         />
       ))}
-      {Recorder && (
-        <Suspense>
-          <Recorder />
-        </Suspense>
-      )}
     </>
   );
 }

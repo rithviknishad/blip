@@ -5,8 +5,6 @@ import { positionAtom } from "@/atoms/position";
 import { Toaster } from "@/components/ui/sonner";
 import type { MissionStatus } from "@/engine/types";
 import { Arrivals } from "@/location/Arrivals";
-import Recorder from "@/location/Recorder";
-import type { Track } from "@/location/track";
 import { db } from "@/mocks/server";
 import { queryClient } from "@/Utils/request/queryClient";
 import { startSession } from "@/Utils/request/session";
@@ -233,38 +231,5 @@ describe("Arrivals", () => {
     hidden.mockReturnValue(false);
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(watchers.size).toBe(1);
-  });
-});
-
-describe("Recorder", () => {
-  it("writes the positions into a file, and sends nothing", async () => {
-    let file: Blob | null = null;
-    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
-      file = blob as Blob;
-      return "blob:track";
-    });
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        expect(this.download).toBe("blip-track-2026-12-28T00-50-01.json");
-      });
-
-    render(<Recorder />);
-    expect(watchers.size).toBe(0);
-    await userEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
-    stay(3);
-    expect(screen.getByText("3, 10 m")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
-
-    expect(click).toHaveBeenCalledOnce();
-    const track = JSON.parse(await file!.text()) as Track;
-    expect(track.starts_at).toBe("2026-12-28T00:50:01.000Z");
-    expect(track.fixes).toEqual(
-      [0, 1, 2].map((second) => [second, JETTY.latitude, JETTY.longitude, 10]),
-    );
-    expect(watchers.size).toBe(0);
-    expect(events()).toEqual([]);
   });
 });

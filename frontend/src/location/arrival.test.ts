@@ -8,7 +8,7 @@ import {
   type Target,
 } from "@/location/arrival";
 import { targetsOf } from "@/location/targets";
-import { fixesOf, trackOf, type Track } from "@/location/track";
+import { fixesOf, type Track } from "@/location/track";
 import type { Coordinates } from "@/types/place/place";
 import sampleWorld from "@contracts/sample-world.json";
 import { readFileSync } from "node:fs";
@@ -309,21 +309,5 @@ describe("the tracks", () => {
     // Closer than this, a slow error can lie inside for 20 seconds. How often:
     // docs/evidence/phase-3/3a.md.
     expect(standOutside(25, 8, 0.95)).toBeGreaterThan(10);
-  });
-
-  it("can be recorded and read again", () => {
-    const fixes = at(50, [0, 1, 2.5], 12.34);
-    const track = trackOf(fixes);
-    expect(track.starts_at).toBe("2026-12-29T06:30:00.000Z");
-    expect(track.fixes[2]).toEqual([
-      2.5,
-      Number(fixes[2].latitude.toFixed(6)),
-      GARDEN.longitude,
-      12.3,
-    ]);
-    expect(fixesOf(track).map((item) => item.at)).toEqual(
-      fixes.map((item) => item.at),
-    );
-    expect(trackOf([]).fixes).toEqual([]);
   });
 });

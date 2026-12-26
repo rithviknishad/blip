@@ -1,5 +1,6 @@
 import { mapAtom } from "@/map/mapAtom";
 import { useWorld } from "@/world/useWorld";
+import { useRouterState } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef } from "react";
 
@@ -10,8 +11,9 @@ const WAKE_EVENTS = ["pointerdown", "keydown", "wheel"] as const;
 
 /**
  * Adds the class `idle` to the body after IDLE_AFTER_MS without a touch, a key,
- * a wheel or a move of the map by the user. Any of those, a new notice, a
- * mission that becomes overdue, or a page that becomes visible, wakes it at once.
+ * a wheel or a move of the map by the user. Any of those, a new notice, another
+ * screen, a mission that becomes overdue, or a page that becomes visible, wakes
+ * it at once.
  */
 export function useIdle() {
   const map = useAtomValue(mapAtom);
@@ -30,6 +32,10 @@ export function useIdle() {
     seen.current = overdue;
     if (fresh) wakeRef.current?.();
   }, [overdue]);
+
+  // A card can open by itself, as on arrival.
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => wakeRef.current?.(), [path]);
 
   useEffect(() => {
     const body = document.body;
