@@ -35,3 +35,34 @@ Running 1 test using 1 worker
   1 passed (9.7s)
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1n -->
+### `make check # after merging 1n`
+
+Exit code **0**, 2026-12-26 15:52, on `8052d5b`.
+
+```text
+check-repo: 599 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 15.092s
+OK
+  30 passed (21.7s)
+[...]
+All checks passed in 24.3s
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-redis-1 Healthy
+ Container blip-blip-3227927078-db-1 Healthy
+Created player.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (7.5s)
+
+  1 passed (9.8s)
+```
+<!-- end -->
