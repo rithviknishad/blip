@@ -45,13 +45,17 @@ test("the app opens on the user and the next mission, both on the screen", async
     return {
       me: inside(document.querySelector(".me")),
       meX: middle && (middle.left + middle.width / 2) / innerWidth,
-      missions: [...document.querySelectorAll(".mk-wrap")].filter(inside)
-        .length,
+      // The ferry is the only marker with a C.
+      next: inside(
+        [...document.querySelectorAll(".mk-wrap")].find(
+          ({ textContent }) => textContent?.trim() === "C",
+        ),
+      ),
     };
   });
   expect(seen.me).toBe(true);
   expect(seen.meX).toBeCloseTo(0.5, 1);
-  expect(seen.missions).toBeGreaterThan(0);
+  expect(seen.next).toBe(true);
 });
 
 test("the HUD fades after 6 s without a touch and returns at once", async ({

@@ -63,11 +63,14 @@ function activeMission(missions: readonly WorldMission[]) {
   return latest;
 }
 
+/** The page of one mission or place has moved the map to it already. */
+const FRAMED_BY_ANOTHER = /^\/(missions|places)\/[0-9a-f-]{36}/;
+
 /**
  * The map flies to the user once, when the first position arrives after the
- * app opens, as far out as the next mission needs. Not when a sheet, a form or
- * a picker is open, and not when the user has moved the map already. Later
- * positions never fly it.
+ * app opens, as far out as the next mission needs. Under a list or a form it
+ * waits until the map is back. It stays away when the user has moved the map,
+ * or when the app opened at one mission or place. Later positions never fly it.
  */
 function useFlyToMeOnce(world: World) {
   const map = useAtomValue(mapAtom);
@@ -80,12 +83,13 @@ function useFlyToMeOnce(world: World) {
 
   useEffect(() => {
     if (!map) return;
-    const onDrag = () => {
-      moved.current = true;
+    // Fingers, wheel and keys have an original event; the app's flights do not.
+    const onMove = (event: { originalEvent?: Event }) => {
+      if (event.originalEvent) moved.current = true;
     };
-    map.on("dragstart", onDrag);
+    map.on("movestart", onMove);
     return () => {
-      map.off("dragstart", onDrag);
+      map.off("movestart", onMove);
     };
   }, [map]);
 
@@ -93,8 +97,11 @@ function useFlyToMeOnce(world: World) {
     // The missions decide the zoom, so wait for them, or for their failure.
     const known = world.ready || world.failed;
     if (decided.current || !map || !position || !known) return;
+    // Another screen covers the map: decide when the map is back.
+    const framed = FRAMED_BY_ANOTHER.test(path);
+    if (path !== "/" && !framed) return;
     decided.current = true;
-    if (path !== "/" || picking || moved.current) return;
+    if (framed || picking || moved.current) return;
     const { clientWidth, clientHeight } = map.getContainer();
     const zoom = openingZoom(
       plainNext(world)?.distance_m ?? null,

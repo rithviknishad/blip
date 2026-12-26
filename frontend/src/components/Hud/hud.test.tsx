@@ -288,11 +288,12 @@ describe("the mission-complete banner", () => {
     fake.world = world([]);
     const store = createStore();
     renderHud(store);
+    // The region is there before its text, or it would not be read out.
+    const region = document.querySelector("[aria-live]");
+    expect(region).toBeEmptyDOMElement();
     act(() => store.set(completedTitleAtom, "Catch the ferry"));
 
-    const banner = screen.getByRole("status");
-    expect(banner).toHaveTextContent("Mission complete");
-    expect(banner).toHaveTextContent("Catch the ferry");
+    expect(region).toHaveTextContent("Mission completeCatch the ferry");
 
     // hud.css gives both the clip and the banner `pointer-events: none`.
     const css = readFileSync(
@@ -303,9 +304,27 @@ describe("the mission-complete banner", () => {
     expect(css).toMatch(/\.banner\{[^}]*pointer-events:none/);
 
     act(() => vi.advanceTimersByTime(BANNER_MS - 1));
-    expect(screen.queryByRole("status")).not.toBeNull();
+    expect(region).not.toBeEmptyDOMElement();
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(region).toBeEmptyDOMElement();
     expect(store.get(completedTitleAtom)).toBeNull();
+  });
+
+  it("starts again for a second mission, for its full time", () => {
+    vi.useFakeTimers();
+    fake.world = world([]);
+    const store = createStore();
+    renderHud(store);
+    act(() => store.set(completedTitleAtom, "Catch the ferry"));
+    const first = document.querySelector(".banner");
+    act(() => vi.advanceTimersByTime(BANNER_MS - 100));
+    act(() => store.set(completedTitleAtom, "Post the parcel"));
+
+    // A new element, so that its animation runs from the start.
+    expect(document.querySelector(".banner")).not.toBe(first);
+    act(() => vi.advanceTimersByTime(BANNER_MS - 1));
+    expect(screen.getByText("Post the parcel")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByText("Post the parcel")).toBeNull();
   });
 });

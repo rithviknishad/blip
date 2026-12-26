@@ -57,6 +57,7 @@ for (const theme of ["day", "sunset", "night"]) {
       theme,
     );
     await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
     await settledMap(page);
     await page.screenshot({

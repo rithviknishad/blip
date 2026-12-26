@@ -34,9 +34,8 @@ export async function signIn(page: Page, info: TestInfo) {
  * settings until the board (1L) is there, so it changes the address.
  */
 export async function openPlaces(page: Page) {
-  const missions = page.getByRole("link", { name: "Missions", exact: true });
-  if (await missions.isVisible()) {
-    await missions.click();
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await page.getByRole("link", { name: "All missions" }).click();
     await page.getByRole("link", { name: "Settings" }).click();
     await page.getByRole("link", { name: "Places", exact: true }).click();
   } else {

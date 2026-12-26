@@ -20,17 +20,18 @@ export function CompleteBanner() {
     return () => window.clearTimeout(timer);
   }, [title, setTitle]);
 
-  if (title === null) return null;
+  // The live region is always there: one that arrives with its text is often
+  // not read out. The key restarts the animation for a second mission.
   return (
-    <div className="banner-clip">
-      <div
-        className="banner"
-        role="status"
-        onAnimationEnd={() => setTitle(null)}
-      >
-        <small>{t("mission_complete")}</small>
-        <b>{title}</b>
-      </div>
+    <div aria-live="polite">
+      {title !== null && (
+        <div className="banner-clip" key={title}>
+          <div className="banner" onAnimationEnd={() => setTitle(null)}>
+            <small>{t("mission_complete")}</small>
+            <b>{title}</b>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
