@@ -1,20 +1,11 @@
 import { briefKey, canBrief, checkBrief, fetchBrief } from "@/ai/brief";
-import { derived, idOf, mission, world } from "@/ai/testWorld";
+import { idOf, mission, world } from "@/ai/testWorld";
 import type { Brief } from "@/ai/types";
 import { MISSION_STATUSES } from "@/engine/types";
 import { server } from "@/mocks/server";
 import { startSession } from "@/Utils/request/session";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const engine = vi.hoisted(() => ({ deriveStatus: vi.fn() }));
-vi.mock("@/engine", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  deriveStatus: engine.deriveStatus,
-}));
-engine.deriveStatus.mockImplementation(({ now }) =>
-  derived("upcoming", { occurrence_date: now.slice(0, 10) }),
-);
+import { beforeEach, describe, expect, it } from "vitest";
 
 const SHOWN = ["active", "overdue", "available", "upcoming"];
 const brief = (next: string | null, order: string[] = []): Brief => ({
@@ -55,6 +46,21 @@ describe("checkBrief", () => {
       world({ missions: [a, b] }),
     );
     expect(result?.order).toEqual([idOf(1), idOf(2)]);
+  });
+
+  it("refuses an answer with an empty headline or a missing reason", () => {
+    const next = mission(1, { derived: { status: "upcoming" } });
+    const w = world({ missions: [next] });
+    expect(checkBrief({ ...brief(idOf(1)), headline: "  " }, w)).toBeNull();
+    expect(
+      checkBrief(
+        { ...brief(idOf(1)), reason: undefined as unknown as string },
+        w,
+      ),
+    ).toBeNull();
+    expect(
+      checkBrief({ ...brief(idOf(1)), order: null as unknown as string[] }, w),
+    ).toBeNull();
   });
 
   it("canBrief is true only when one of the four statuses is there", () => {

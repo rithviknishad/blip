@@ -1,24 +1,14 @@
 import { askDirector, type Outcome } from "@/ai/director";
-import { derived, idOf, mission, world } from "@/ai/testWorld";
-import type { DirectorReply } from "@/ai/types";
+import { idOf, mission, world } from "@/ai/testWorld";
 import { askInDialog } from "@/atoms/confirm";
 import { db, server } from "@/mocks/server";
 import { startSession } from "@/Utils/request/session";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const engine = vi.hoisted(() => ({ deriveStatus: vi.fn() }));
-vi.mock("@/engine", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  deriveStatus: engine.deriveStatus,
-  deriveWorld: () => ({}),
-}));
 vi.mock("@/atoms/confirm", () => ({ askInDialog: vi.fn(async () => true) }));
-engine.deriveStatus.mockImplementation(({ now }) =>
-  derived("upcoming", { occurrence_date: now.slice(0, 10) }),
-);
 
-const answer = (body: Partial<Record<keyof DirectorReply, unknown>>) =>
+const answer = (body: object) =>
   server.use(
     http.post("*/api/v1/ai/command/", () =>
       HttpResponse.json({
@@ -28,11 +18,11 @@ const answer = (body: Partial<Record<keyof DirectorReply, unknown>>) =>
         options: [],
         mission_id: null,
         ...body,
-      }),
+      } as Record<string, unknown>),
     ),
   );
 
-const ask = (text = "Post the parcel") =>
+const ask = (text = "Post the parcel", signal?: AbortSignal) =>
   askDirector({
     text,
     earlier: [],
@@ -40,6 +30,7 @@ const ask = (text = "Post the parcel") =>
     world: world({
       missions: [mission(1, { derived: { status: "upcoming" } })],
     }),
+    signal,
   });
 
 const create = (ref: string, title: string, after?: string[]) => ({
@@ -245,6 +236,113 @@ describe("askDirector: failures", () => {
     expect(await ask()).toMatchObject({
       type: "failed",
       reason: "unavailable",
+    });
+  });
+});
+
+describe("askDirector: a broken answer never throws", () => {
+  it.each([
+    ["an array in commands with null", { commands: [null] }],
+    [
+      "a command without args",
+      {
+        commands: [{ name: "list_missions" }],
+        reply: "",
+        question: null,
+        options: [],
+        mission_id: null,
+      },
+    ],
+    ["null", null],
+    ["a plain text", "Sure, done."],
+  ])("%s is unavailable", async (_, body) => {
+    server.use(
+      http.post("*/api/v1/ai/command/", () =>
+        typeof body === "string"
+          ? new HttpResponse(body, {
+              headers: { "Content-Type": "text/plain" },
+            })
+          : HttpResponse.json(body),
+      ),
+    );
+    expect(await ask()).toMatchObject({
+      type: "failed",
+      reason: "unavailable",
+    });
+  });
+});
+
+describe("askDirector: cancel", () => {
+  it("is cancelled when the signal was aborted before the answer", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    answer({ reply: "Done." });
+    expect(await ask("Hello", controller.signal)).toEqual({
+      type: "cancelled",
+    });
+  });
+
+  it("is cancelled when the caller aborts while the answer is on its way", async () => {
+    server.use(
+      http.post("*/api/v1/ai/command/", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        return HttpResponse.json({
+          commands: [],
+          reply: "Done.",
+          question: null,
+          options: [],
+          mission_id: null,
+        });
+      }),
+    );
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 100);
+    expect(await ask("Hello", controller.signal)).toEqual({
+      type: "cancelled",
+    });
+  });
+});
+
+describe("askDirector: partial failure", () => {
+  it("undo really takes back the command that worked", async () => {
+    const before = db.state.missions.length;
+    answer({
+      commands: [
+        create("new-1", "Undo probe mission"),
+        { name: "complete", args: { mission_id: idOf(999) } },
+      ],
+    });
+    const outcome = await ask();
+    expect(outcome.type).toBe("failed");
+    expect(
+      db.state.missions.some((row) => row.title === "Undo probe mission"),
+    ).toBe(true);
+    if (outcome.type !== "failed" || !outcome.undo) throw new Error("no undo");
+    const undone = await outcome.undo();
+    expect(undone.ok).toBe(true);
+    expect(
+      db.state.missions.some((row) => row.title === "Undo probe mission"),
+    ).toBe(false);
+    expect(db.state.missions).toHaveLength(before);
+  });
+});
+
+describe("askDirector: answer labels are finished text", () => {
+  it("labels drop a pin and nowhere special in words", async () => {
+    answer({
+      commands: [{ name: "find_place", args: { query: "zzz" } }],
+      question: "Where?",
+    });
+    const outcome = await ask();
+    expect(outcome).toMatchObject({ type: "question" });
+    if (outcome.type !== "question") throw new Error("not a question");
+    expect(outcome.answers.map((item) => item.label)).toEqual([
+      "Drop a pin",
+      "Nowhere special",
+    ]);
+    expect(outcome.answers[1].tap).toEqual({
+      type: "say",
+      text: "Nowhere special",
     });
   });
 });

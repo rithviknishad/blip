@@ -20,6 +20,13 @@ export function canBrief(world: World): boolean {
 
 /** Null when the answer names no mission that can be shown. Unknown IDs leave `order`. */
 export function checkBrief(brief: Brief, world: World): Brief | null {
+  if (
+    typeof brief.headline !== "string" ||
+    brief.headline.trim() === "" ||
+    typeof brief.reason !== "string" ||
+    !Array.isArray(brief.order)
+  )
+    return null;
   const next = world.missions.find(
     (mission) => mission.id === brief.next_mission_id,
   );
@@ -29,7 +36,7 @@ export function checkBrief(brief: Brief, world: World): Brief | null {
     headline: brief.headline,
     next_mission_id: brief.next_mission_id,
     reason: brief.reason,
-    order: brief.order.filter((id) => known.has(id)),
+    order: brief.order.filter((id) => typeof id === "string" && known.has(id)),
   };
 }
 

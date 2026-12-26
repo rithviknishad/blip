@@ -169,32 +169,32 @@ describe("plainNext: ties and order", () => {
     const done = mission(1, { derived: { status: "done" } });
     const dormant = mission(2, { derived: { status: "dormant" } });
     expect(plainNext(world({ missions: [done, dormant] }))).toBeNull();
-    expect(plainLine(world({ missions: [done, dormant] }))).toEqual({
-      key: "director:brief_none",
-      values: {},
-    });
   });
 });
 
 describe("plainLine", () => {
-  it("gives the time of an upcoming mission in words", () => {
+  it("gives the finished sentence for an upcoming mission", () => {
     const next = mission(1, {
       title: "Catch the ferry",
       kind: "main",
       derived: { status: "upcoming", starts_at: at("06:40") },
     });
-    expect(plainLine(world({ local_now: NOW, missions: [next] }))).toEqual({
-      key: "hud:offline_plain_next",
-      values: { title: "Catch the ferry", time: "6:40 AM" },
-    });
+    expect(plainLine(world({ local_now: NOW, missions: [next] }))).toBe(
+      "Next: Catch the ferry, 6:40 AM",
+    );
   });
 
-  it("gives the keys for now and overdue", () => {
+  it("gives the words for now and overdue, never a key", () => {
     const now = mission(1, { title: "Gallery", derived: { status: "active" } });
-    expect(plainLine(world({ missions: [now] })).values.time).toBe("hud:now");
+    expect(plainLine(world({ missions: [now] }))).toBe("Next: Gallery, Now");
     const late = mission(2, { title: "Post", derived: { status: "overdue" } });
-    expect(plainLine(world({ missions: [late] })).values.time).toBe(
-      "hud:overdue",
+    expect(plainLine(world({ missions: [late] }))).toBe("Next: Post, Overdue");
+  });
+
+  it("says nothing is left in words", () => {
+    const done = mission(1, { derived: { status: "done" } });
+    expect(plainLine(world({ missions: [done] }))).toBe(
+      "Nothing left today. The map is yours.",
     );
   });
 });

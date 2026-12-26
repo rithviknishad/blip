@@ -3,7 +3,7 @@
  * proposes; every change goes through `dispatch` and `dispatchBatch`.
  */
 import { buildSnapshot } from "@/ai/snapshot";
-import type { CommandProposal, DirectorReply, EarlierTurn } from "@/ai/types";
+import type { CommandProposal, EarlierTurn } from "@/ai/types";
 import {
   dispatch,
   dispatchBatch,
@@ -19,10 +19,13 @@ import type { PlaceSearchResult } from "@/types/place/place";
 import query from "@/Utils/request/query";
 import { HTTPError, NetworkError } from "@/Utils/request/types";
 import type { World } from "@/world/types";
+import i18n from "i18next";
+import { z } from "zod";
 
 export interface Answer {
+  /** Finished text, ready to show. */
   label: string;
-  /** What a tap does. */
+  /** What a tap does. `say` sends `text`, which is finished text too. */
   tap:
     | { type: "say"; text: string }
     | { type: "save_place"; result: PlaceSearchResult }
@@ -39,6 +42,8 @@ export type Outcome =
   | { type: "question"; question: string; answers: Answer[] }
   | { type: "list"; kind: MissionKind | null }
   | { type: "declined" }
+  /** The caller aborted before the answer came. Nothing was changed. */
+  | { type: "cancelled" }
   | {
       type: "failed";
       reason: "offline" | "limit" | "unavailable" | "commands";
@@ -46,6 +51,18 @@ export type Outcome =
       undo: UndoHandle | null;
     };
 
+/** The whole answer, checked before anything in it is used. */
+const AnswerSchema = z.object({
+  commands: z.array(
+    z.object({ name: z.string(), args: z.record(z.string(), z.unknown()) }),
+  ),
+  reply: z.string(),
+  question: z.string().nullable(),
+  options: z.array(z.string()),
+  mission_id: z.string().nullable(),
+});
+
+const STOPPED = Symbol("stopped");
 const MAX_ANSWERS = 4;
 const MAX_PLACE_ANSWERS = 3;
 const failed = (reason: "offline" | "limit" | "unavailable"): Outcome => ({
@@ -73,12 +90,10 @@ async function answersFor(
         .slice(0, MAX_ANSWERS)
         .map((text) => ({ label: text, tap: { type: "say", text } })),
     };
+  const nowhere = i18n.t("director:nowhere_special");
   const last: Answer[] = [
-    { label: "director:drop_pin", tap: { type: "drop_pin" } },
-    {
-      label: "director:nowhere_special",
-      tap: { type: "say", text: "director:nowhere_special" },
-    },
+    { label: i18n.t("director:drop_pin"), tap: { type: "drop_pin" } },
+    { label: nowhere, tap: { type: "say", text: nowhere } },
   ];
   let found: PlaceSearchResult[] = [];
   try {
@@ -115,9 +130,13 @@ export async function askDirector(input: {
 }): Promise<Outcome> {
   const snapshot = buildSnapshot(input.world);
   const signal = input.signal ?? new AbortController().signal;
-  let answer: DirectorReply;
+  const stopped = new Promise<typeof STOPPED>((resolve) => {
+    if (signal.aborted) resolve(STOPPED);
+    signal.addEventListener("abort", () => resolve(STOPPED), { once: true });
+  });
+  let raw: unknown;
   try {
-    answer = await query(aiApi.command, {
+    const call = query(aiApi.command, {
       body: {
         text: input.text,
         earlier: input.earlier,
@@ -125,30 +144,29 @@ export async function askDirector(input: {
         source: input.source,
       },
     })({ signal });
+    // Not every transport stops at once on abort, so the caller's abort wins here.
+    call.catch(() => undefined);
+    const result = await Promise.race([call, stopped]);
+    if (result === STOPPED) return { type: "cancelled" };
+    raw = result;
   } catch (error) {
+    // Only an abort that the caller asked for is a cancel. Anything else is an outage.
+    if (input.signal?.aborted) return { type: "cancelled" };
     return failed(reasonFor(error));
   }
 
-  const commands: CommandProposal[] = Array.isArray(answer?.commands)
-    ? answer.commands
-    : [];
-  const reply = typeof answer?.reply === "string" ? answer.reply : "";
-  const question =
-    typeof answer?.question === "string" && answer.question
-      ? answer.question
-      : null;
-  const options = Array.isArray(answer?.options)
-    ? answer.options.filter((item) => typeof item === "string")
-    : [];
-  if (
-    !Array.isArray(answer?.commands) ||
-    (!commands.length && !reply && !question)
-  )
-    return failed("unavailable");
+  // Once the answer is here, the commands run to the end, whatever happens to the signal.
+  const checked = AnswerSchema.safeParse(raw);
+  if (!checked.success) return failed("unavailable");
+  const answer = checked.data;
+  const commands = answer.commands as CommandProposal[];
+  const reply = answer.reply;
+  const question = answer.question || null;
+  if (!commands.length && !reply && !question) return failed("unavailable");
 
   if (question) {
     const search = commands.find((command) => command.name === "find_place");
-    return answersFor(question, options, search, input.source);
+    return answersFor(question, answer.options, search, input.source);
   }
 
   const lists = commands.filter((command) => command.name === "list_missions");
@@ -157,7 +175,7 @@ export async function askDirector(input: {
       command.name !== "find_place" && command.name !== "list_missions",
   );
   if (rest.length === 0 && lists.length > 0) {
-    const kind = (lists[0].args as { kind?: unknown }).kind;
+    const kind = lists[0].args.kind;
     return {
       type: "list",
       kind: MISSION_KINDS.includes(kind as MissionKind)
@@ -169,7 +187,7 @@ export async function askDirector(input: {
     return {
       type: "done",
       reply,
-      mission_id: answer.mission_id ?? null,
+      mission_id: answer.mission_id,
       batch: null,
     };
 
@@ -178,7 +196,7 @@ export async function askDirector(input: {
     return {
       type: "done",
       reply,
-      mission_id: answer.mission_id ?? null,
+      mission_id: answer.mission_id,
       batch,
     };
   if (

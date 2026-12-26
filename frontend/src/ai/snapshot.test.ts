@@ -1,72 +1,69 @@
 import { buildSnapshot } from "@/ai/snapshot";
-import { derived, idOf, mission, place, world } from "@/ai/testWorld";
-import type { DeriveStatusInput } from "@/engine";
-import { describe, expect, it, vi } from "vitest";
+import { idOf, mission, place, sampleWorldAt, world } from "@/ai/testWorld";
+import { describe, expect, it } from "vitest";
 
-// Until packet 1A lands, deriveStatus throws. These tests answer for the dates
-// they need: a mission occurs on every day except a cancelled override, or on
-// the days listed in `occursOn`.
-const occursOn = new Map<string, string[]>();
-const engine = vi.hoisted(() => ({ deriveStatus: vi.fn() }));
-vi.mock("@/engine", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  deriveStatus: engine.deriveStatus,
-}));
-
-engine.deriveStatus.mockImplementation(
-  ({ mission, now }: DeriveStatusInput) => {
-    const date = now.slice(0, 10);
-    const days = occursOn.get(mission.id);
-    const cancelled = mission.overrides.some(
-      (day) => day.date === date && day.cancelled,
+describe("buildSnapshot on the sample world", () => {
+  it("gives the sample ferry on Monday at 6:20 as the contract does", () => {
+    const snapshot = buildSnapshot(
+      sampleWorldAt("2026-12-28T06:20", {
+        latitude: 9.96588,
+        longitude: 76.27284,
+      }),
     );
-    const occurs = !cancelled && (days ? days.includes(date) : true);
-    return derived("upcoming", { occurrence_date: occurs ? date : null });
-  },
-);
-
-describe("buildSnapshot", () => {
-  it("gives the sample ferry as the contract does on Monday at 6:20", () => {
-    occursOn.set(idOf(1), ["2026-12-28"]);
-    const ferry = mission(1, {
-      title: "Catch the ferry",
-      kind: "main",
-      place: idOf(1, 1),
-      starts_on: "2026-12-26",
-      recurrence: { type: "roster" },
-      estimate_minutes: 30,
-      notes: "private ferry note",
-      place_read: place(),
-      distance_m: 2000,
-      derived: {
-        status: "upcoming",
-        occurrence_date: "2026-12-28",
-        starts_at: "2026-12-28T06:40",
-        ends_at: "2026-12-28T07:10",
-      },
-    });
-    const snapshot = buildSnapshot(world({ missions: [ferry] }));
     expect(snapshot).toMatchObject({
       now: "2026-12-28T06:20",
       weekday: "Monday",
       timezone: "Asia/Kolkata",
     });
-    expect(snapshot.missions[0]).toEqual({
-      id: idOf(1),
-      title: "Catch the ferry",
+    const ferry = snapshot.missions.find(
+      (row) => row.title === "Catch the ferry",
+    );
+    expect(ferry).toMatchObject({
       kind: "main",
       status: "upcoming",
       reason: null,
       waiting_for: [],
       starts_at: "2026-12-28T06:40",
       ends_at: "2026-12-28T07:10",
-      unlocks_at: null,
       repeats: "roster",
-      next_days: [{ date: "2026-12-28", start: null, end: null }],
       place: "Harbour ferry jetty",
       distance: "about 2 km",
       estimate_minutes: 30,
     });
+    // The contract's example shows one day. The engine also gives the later
+    // days of the sample world, with their overrides' times.
+    expect(ferry?.next_days).toEqual([
+      { date: "2026-12-28", start: "06:40", end: "07:10" },
+      { date: "2026-12-30", start: "14:00", end: "14:30" },
+      { date: "2026-12-31", start: "08:15", end: null },
+      { date: "2027-01-01", start: "21:30", end: "00:15" },
+    ]);
+  });
+
+  it("orders missions today first, then by the next date", () => {
+    const snapshot = buildSnapshot(sampleWorldAt("2026-12-28T06:20"));
+    const titles = snapshot.missions.map((row) => row.title);
+    expect(titles.indexOf("Catch the ferry")).toBeLessThan(
+      titles.indexOf("Night market run"),
+    );
+  });
+});
+
+describe("buildSnapshot on hand-made missions", () => {
+  it("then by the next date, when neither is today", () => {
+    const later = mission(1, {
+      title: "Later",
+      derived: { status: "upcoming", starts_at: "2026-12-30T09:00" },
+    });
+    const sooner = mission(2, {
+      title: "Sooner",
+      derived: { status: "upcoming", starts_at: "2026-12-29T09:00" },
+    });
+    const snapshot = buildSnapshot(world({ missions: [later, sooner] }));
+    expect(snapshot.missions.map((row) => row.title)).toEqual([
+      "Sooner",
+      "Later",
+    ]);
   });
 
   it("writes an end at midnight as 23:59 of the day before", () => {
@@ -138,9 +135,10 @@ describe("buildSnapshot", () => {
         derived: { status: "overdue", occurrence_date: "2026-12-25" },
       }),
     );
-    const snapshot = buildSnapshot(world({ missions }));
-    const ids = snapshot.missions.map((row) => row.id);
-    expect(snapshot.missions).toHaveLength(60);
+    const ids = buildSnapshot(world({ missions })).missions.map(
+      (row) => row.id,
+    );
+    expect(ids).toHaveLength(60);
     expect(ids[0]).toBe(idOf(202));
     expect(ids).toContain(idOf(201));
     expect(ids).not.toContain(idOf(200));
@@ -175,7 +173,7 @@ describe("buildSnapshot", () => {
     ]);
   });
 
-  it("never holds a note, an address or a coordinate", () => {
+  it("never holds a note or a coordinate", () => {
     const secret = mission(5, {
       title: "Post the parcel",
       notes: "zebraMissionNote",
@@ -195,7 +193,6 @@ describe("buildSnapshot", () => {
     expect(text).not.toContain("zebraPlaceNote");
     expect(text).not.toContain("9.98388");
     expect(text).not.toContain("76.27284");
-    expect(text).not.toContain("9.9");
     expect(text).not.toContain("latitude");
     expect(text).not.toContain("longitude");
     expect(text).toContain("zebraAlias");

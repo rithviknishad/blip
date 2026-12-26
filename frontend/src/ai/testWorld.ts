@@ -8,8 +8,10 @@ import type {
   MissionRead,
   Recurrence,
 } from "@/types/mission/mission";
-import type { PlaceRead } from "@/types/place/place";
+import type { Coordinates, PlaceRead } from "@/types/place/place";
+import { joinWorld } from "@/world/joinWorld";
 import type { World, WorldMission } from "@/world/types";
+import sampleWorld from "@contracts/sample-world.json";
 
 export const idOf = (n: number, group = 2) =>
   `${String(group)}0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -96,5 +98,47 @@ export function world(patch: Partial<World> = {}): World {
     places: [],
     position: null,
     ...patch,
+  };
+}
+
+/**
+ * The sample world, joined by the real engine at a local time in its zone.
+ * Used where the answer must match the contract, not a hand-made status.
+ */
+export function sampleWorldAt(
+  localNow: string,
+  position: Coordinates | null = null,
+): World {
+  const stamps = {
+    created_date: "2026-12-25T04:30:00Z",
+    modified_date: "2026-12-25T04:30:00Z",
+  };
+  const placeIds = new Map(sampleWorld.places.map(({ key, id }) => [key, id]));
+  const missionIds = new Map(
+    sampleWorld.missions.map(({ key, id }) => [key, id]),
+  );
+  const places = sampleWorld.places.map(
+    ({ key: _key, ...place }) => ({ ...place, ...stamps }) as PlaceRead,
+  );
+  const missions = sampleWorld.missions.map(
+    ({ key: _key, place, after, ...mission }) =>
+      ({
+        ...mission,
+        place: place ? (placeIds.get(place) ?? null) : null,
+        after: after.map((key) => missionIds.get(key) ?? key),
+        ...stamps,
+      }) as MissionRead,
+  );
+  return {
+    ready: true,
+    failed: false,
+    ...joinWorld({
+      missions,
+      places,
+      events: [],
+      now: new Date(`${localNow}:00+05:30`),
+      timezone: sampleWorld.timezone,
+      position,
+    }),
   };
 }
