@@ -23,7 +23,7 @@ One user, on a phone that is often offline, with no sign-up.
 
 ## Consequences
 
-Opening the app offline never asks for a password. Harder: tokens sit in browser storage, so any script on the page could read them. The page therefore loads no third-party scripts. The hosting packet must add a content security policy that blocks them; it does not exist yet.
+Opening the app offline never asks for a password. An older refresh token keeps working until it expires or the user signs out, so a lost phone means signing out from another device. Harder: tokens sit in browser storage, so any script on the page could read them. The page therefore loads no third-party scripts. The hosting packet must add a content security policy that blocks them; it does not exist yet.
 
 ## Reopen if
 

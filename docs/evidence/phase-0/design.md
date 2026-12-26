@@ -21,3 +21,13 @@ The mockup check looks for sideways scrolling, targets under 44 px, controls off
 
 - The brief's fallback order put an any-time side trip above a ferry leaving in 20 minutes. BUILD.md was corrected.
 - Long Malayalam titles need a smaller size on a card at 320 px. Words broke in the middle before.
+
+## Pictures
+
+![Phone](img/mockups-phone-1.jpg)
+
+![Phone](img/mockups-phone-2.jpg)
+
+![Desktop](img/mockups-desktop.jpg)
+
+Every state: open `docs/design/screens/index.html`.
