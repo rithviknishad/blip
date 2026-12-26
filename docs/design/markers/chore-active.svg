@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="chore, active">
+<path d="M19.04 9.84 H44.959999999999994 Q52.16 9.84 52.16 17.04 V42.959999999999994 Q52.16 50.16 44.959999999999994 50.16 H19.04 Q11.84 50.16 11.84 42.959999999999994 V17.04 Q11.84 9.84 19.04 9.84 Z" fill="#140d26" stroke="#140d26" stroke-width="4" stroke-linejoin="round"/><path class="mk-ring" d="M18.23 8.580000000000002 H45.77 Q53.42 8.580000000000002 53.42 16.23 V43.77 Q53.42 51.42 45.77 51.42 H18.23 Q10.580000000000002 51.42 10.580000000000002 43.77 V16.23 Q10.580000000000002 8.580000000000002 18.23 8.580000000000002 Z" fill="none" stroke="#fbf7ff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M20.66 12.36 H43.34 Q49.64 12.36 49.64 18.66 V41.34 Q49.64 47.64 43.34 47.64 H20.66 Q14.36 47.64 14.36 41.34 V18.66 Q14.36 12.36 20.66 12.36 Z" fill="#3ddc97" fill-opacity="1" stroke="#3ddc97" stroke-opacity="1" stroke-width="0" stroke-linejoin="round"/>
+
+</svg>

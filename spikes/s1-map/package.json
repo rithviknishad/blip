@@ -1,1 +1,1 @@
-{"name":"s1-map","private":true,"type":"module","dependencies":{"@fontsource-variable/figtree":"^6.0.0","@fontsource/barlow-condensed":"^6.0.0","@protomaps/basemaps":"^5.7.2","maplibre-gl":"^6.23.1","playwright":"^1.66.1","pmtiles":"^4.5.0"}}
+{"name":"s1-map","private":true,"type":"module","dependencies":{"@fontsource-variable/figtree":"^6.0.0","@fontsource/barlow-condensed":"^6.0.0","@protomaps/basemaps":"^5.7.2","esbuild":"^0.28.2","maplibre-gl":"^6.23.1","playwright":"^1.66.1","pmtiles":"^4.5.0"}}

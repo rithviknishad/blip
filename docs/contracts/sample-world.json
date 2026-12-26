@@ -1,7 +1,7 @@
 {
   "note": "Invented data at public landmarks. Used by tests, mockups, the prototype and evaluations. Never loaded into a real account.",
   "timezone": "Asia/Kolkata",
-  "position": { "latitude": 9.9712, "longitude": 76.2628 },
+  "position": { "latitude": 9.9771, "longitude": 76.2818 },
   "places": [
     { "key": "jetty", "id": "10000000-0000-4000-8000-000000000001", "name": "Harbour ferry jetty", "aliases": ["jetty", "ferry", "boat"], "latitude": 9.98388, "longitude": 76.27284, "arrival_radius_m": 100, "category": "transport", "opening_rules": [], "source": "osm", "notes": "" },
     { "key": "market", "id": "10000000-0000-4000-8000-000000000002", "name": "Spice market", "aliases": ["market", "stall"], "latitude": 9.95835, "longitude": 76.25918, "arrival_radius_m": 120, "category": "work", "opening_rules": [{ "days": [1, 2, 3, 4, 5, 6], "open": "08:00", "close": "18:00" }], "source": "osm", "notes": "" },

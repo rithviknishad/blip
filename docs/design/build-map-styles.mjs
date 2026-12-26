@@ -1,12 +1,5 @@
-// Generates map-day.json, map-sunset.json and map-night.json beside this file.
-// Run: node docs/design/build-map-styles.mjs
+// Map themes. Browser-safe. `node docs/design/write-assets.mjs` writes map-day.json, map-sunset.json and map-night.json.
 // Tile schema: Protomaps basemap v4. The app replaces {TILES_URL} at load time.
-import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = dirname(fileURLToPath(import.meta.url));
-
 export const palettes = {
   night: {
     land: "#1B1430", landAlt: "#211839", water: "#0B3A4A", waterDeep: "#082C3B", shore: "#1FD3D0", shoreOpacity: 0.55,
@@ -22,8 +15,8 @@ export const palettes = {
     land: "#4B2354", landAlt: "#55285C", water: "#174A6B", waterDeep: "#123B5A", shore: "#FFB27A", shoreOpacity: 0.7,
     park: "#2F5A5E", sand: "#C27A66", institution: "#5C2B63",
     building: "#8C4C94", buildingTall: "#E58BA0", buildingOpacity: 0.88,
-    casing: "#331639", path: "#8C5280", minor: "#87497C", medium: "#B4648A", major: "#F09A7E", highway: "#FFE0B0",
-    glow: "#FF7A66", glowOpacity: 0.5, rail: "#7E4A7C", ferry: "#8ED0E0",
+    casing: "#331639", path: "#8C5280", minor: "#87497C", medium: "#B065A0", major: "#EFB7CB", highway: "#FFE9D0",
+    glow: "#FF7FB0", glowOpacity: 0.45, rail: "#7E4A7C", ferry: "#8ED0E0",
     label: "#FFF3E6", labelSoft: "#F1C4C4", labelWater: "#BDE6F2", halo: "#33163B",
     sky: "#2E2A6B", horizon: "#FF8E63", fog: "#C2567A",
     light: { color: "#FFE3E8", intensity: 0.45 },
@@ -123,12 +116,4 @@ export function buildStyle(theme) {
         paint: { "text-color": p.label, "text-halo-color": p.halo, "text-halo-width": 2 } },
     ],
   };
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const theme of Object.keys(palettes)) {
-    const out = join(here, `map-${theme}.json`);
-    writeFileSync(out, JSON.stringify(buildStyle(theme), null, 2) + "\n");
-    console.log("wrote", out);
-  }
 }
