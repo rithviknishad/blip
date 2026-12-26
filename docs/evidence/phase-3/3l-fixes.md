@@ -65,3 +65,218 @@ In `test_access_token.py`, one test reads the refusal from the JSON now, because
 - The Docker image of the MCP server. Its Dockerfile did not change, and `check-real.sh` ran the same bundle.
 - `ask_blip` with the real AI, which costs money.
 - A conversation of a real agent with the changed skill.
+
+## Output
+
+Written by `scripts/evidence.py`.
+
+<!-- run: python3 -I ../3lf-mutate.py -->
+### `python3 -I ../3lf-mutate.py`
+
+Exit code **0**, 2026-12-26 23:02, on `b1f4464`.
+
+```text
+caught  High 1: a date without a turn: 2 failed, such as never counts for a date on which the mission does not happen
+caught  High 2: a lost answer: 3 failed, such as does the rest when the answer was lost in the middle
+caught  High 2: an error page of a proxy: 1 failed, such as never says that nothing was changed when nobody can know
+caught  High 2: taking back failed: 1 failed, such as never says that nothing was changed when nobody can know
+caught  High 2: a plan that stopped: 1 failed, such as says what is left when an answer was lost in the middle
+caught  High 3: undo asks first: 4 failed, such as needs a yes
+caught  High 3: what came later counts: 2 failed, such as needs a yes when it would change back a change of the person
+caught  High 3: undo without an id: 2 failed, such as never takes back a change by itself
+caught  High 3: ask_blip takes nothing back: 1 failed, such as never takes back a change by itself
+caught  High 4: private fields: 3 failed, such as test_no_route_shows_a_position_a_note_or_an_arrival
+caught  High 4: arrivals: 2 failed, such as test_no_filter_finds_an_arrival
+caught  High 4: a new route is closed: 3 failed, such as test_a_key_cant_sign_in_sign_out_or_manage_keys
+caught  High 4: the middle of the search: 1 failed, such as test_the_search_finds_its_own_middle
+caught  High 4: no writing over what is unseen: 1 failed, such as test_a_key_does_not_wipe_what_it_cant_see
+caught  High 4: no undoing of what is unseen: 2 failed, such as test_a_key_writes_a_note_where_there_is_none
+[...]
+caught  Medium 5: a plan as calls: 1 failed, such as plans calls that the tools here take as they stand
+caught  Medium 6: the 10 minutes: 1 failed, such as has its limit of 10 minutes in the instructions
+caught  Medium 7: an odd status: 1 failed, such as lives on when the API answers with a status that makes no sense
+caught  Medium 8: dates further away: 1 failed, such as shows a date that is weeks away
+caught  Medium 9: a full day: 1 failed, such as shows a full day whole
+caught  Medium 10: the source: 2 failed, such as test_a_key_writes_a_note_where_there_is_none
+caught  Medium 10: the account: 1 failed, such as test_what_a_key_cant_change_at_all
+caught  Medium 10: the areas: 1 failed, such as test_what_a_key_cant_change_at_all
+caught  Medium 11: a place saved again: 1 failed, such as saves a place once
+caught  Medium 11: a delete again: 1 failed, such as of a delete says that it worked
+caught  Low: over midnight: 1 failed, such as asks which day is meant when the same words come after midnight
+caught  Low: run plans again: 1 failed, such as plans calls that the tools here take as they stand
+caught  Low: a use that failed: 2 failed, such as test_a_use_that_failed_is_noted_too
+caught  Low: slow requests: 2 failed, such as gives up on slow body
+29 fixes taken out, 0 missed
+```
+<!-- end -->
+
+<!-- run: printf 'it.only("x");\n// openai\n' > mcp/tests/planted.test.ts; python3 -I scripts/check_repo.py; rm mcp/tests/planted.test.ts; python3 -I scripts/check_repo.py -->
+### `printf 'it.only("x");\n// openai\n' > mcp/tests/planted.test.ts; python3 -I scripts/check_repo.py; rm mcp/tests/planted.test.ts; python3 -I scripts/check_repo.py`
+
+Exit code **0**, 2026-12-26 23:02, on `b1f4464` and changes that are not committed.
+
+```text
+mcp/tests/planted.test.ts:1: do not skip a test or run one alone
+mcp/tests/planted.test.ts:2: "openai" may only appear in a providers/ folder
+check-repo: 1152 files, no problems
+```
+<!-- end -->
+
+<!-- run: scripts/check-fast.sh mcp -->
+### `scripts/check-fast.sh mcp`
+
+Exit code **0**, 2026-12-26 23:02, on `b1f4464` and changes that are not committed.
+
+```text
+Checking formatting...
+All matched files use Prettier code style!
+dist/server.mjs: 2342 kB, 10 libraries
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/229219275173/scratchpad/p3/3lf/mcp
+
+
+ Test Files  4 passed (4)
+      Tests  98 passed (98)
+   Start at  23:02:43
+   Duration  1.18s (tests 79%, import 17%, transform 4%)
+
+check-fast: mcp passed
+```
+<!-- end -->
+
+<!-- run: scripts/check-fast.sh backend/blip/security -->
+### `scripts/check-fast.sh backend/blip/security`
+
+Exit code **0**, 2026-12-26 23:02, on `b1f4464` and changes that are not committed.
+
+```text
+All checks passed!
+[...]
+Using shuffle seed: 2504530216 (generated)
+Found 16 test(s).
+System check identified no issues (0 silenced).
+........INFO 2026-12-26 17:32:48,055 blip.ai.service AI command answer ready after 0.0 s
+........
+----------------------------------------------------------------------
+Ran 16 tests in 1.467s
+
+OK
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Used shuffle seed: 2504530216 (generated)
+check-fast: backend/blip/security passed
+```
+<!-- end -->
+
+<!-- run: scripts/check-fast.sh backend/blip/users -->
+### `scripts/check-fast.sh backend/blip/users`
+
+Exit code **0**, 2026-12-26 23:02, on `b1f4464` and changes that are not committed.
+
+```text
+All checks passed!
+[...]
+Found 33 test(s).
+System check identified no issues (0 silenced).
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 2.220s
+
+OK
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Used shuffle seed: 7053451099 (generated)
+check-fast: backend/blip/users passed
+```
+<!-- end -->
+
+<!-- run: scripts/check-fast.sh backend/blip/world -->
+### `scripts/check-fast.sh backend/blip/world`
+
+Exit code **0**, 2026-12-26 23:03, on `b1f4464` and changes that are not committed.
+
+```text
+All checks passed!
+Ran 119 tests in 13.826s
+OK
+[...]
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Used shuffle seed: 9973398209 (generated)
+check-fast: backend/blip/world passed
+```
+<!-- end -->
+
+<!-- run: scripts/check-fast.sh backend/blip/place_search -->
+### `scripts/check-fast.sh backend/blip/place_search`
+
+Exit code **0**, 2026-12-26 23:03, on `b1f4464` and changes that are not committed.
+
+```text
+All checks passed!
+[...]
+Cloning test database for alias 'default'...
+Cloning test database for alias 'default'...
+Using shuffle seed: 8784965300 (generated)
+Found 35 test(s).
+System check identified no issues (0 silenced).
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 4.906s
+
+OK
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Destroying test database for alias 'default'...
+Used shuffle seed: 8784965300 (generated)
+check-fast: backend/blip/place_search passed
+```
+<!-- end -->
+
+<!-- run: make check-mcp -->
+### `make check-mcp`
+
+Exit code **0**, 2026-12-26 23:04, on `b1f4464` and changes that are not committed.
+
+```text
+ Test Files  4 passed (4)
+      Tests  98 passed (98)
+OK  a key is made, and shown once: blip_jkdyztkn_...
+OK  the agent is in, with protocol 2026-07-28 and 17 tools
+OK  get_day: Saturday, objective "Night market run" (Open now, until tomorrow, 1:00 AM). It can be done now, and a main mission comes first.
+OK  Added 2 missions. "Paint the door" is locked: Finish "Buy paint" first
+[...]
+OK  the same call again: Added 2 missions. This is a repeat of a call that worked: nothing was done twice.
+OK  Started "Buy paint".
+OK  Finished "Buy paint". "Paint the door" was locked and is available
+OK  Undone: finishing "Buy paint" (by an agent). "Paint the door" is locked again
+OK  the same call twice at the same moment added one mission
+OK  Saved "Noodles". The API has its position, and the agent never saw it
+OK  the key alone, without the MCP server, gets no position either
+OK  without confirm: Nothing was deleted. Ask the person whether to delete "Noodles", and after a clear yes send confirm: true.
+OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
+OK  ask_blip: Blip's own AI is off on this installation. Work out the changes yourself and use the other tools, such as add_missions and set_days.
+OK  a key that is read only: This key may only read. The person can make one that may change things in Blip, under Settings, Agents.
+OK  a key can't make, see or end keys, sign in or sign out (403)
+OK  an ended key fails at once
+OK  no position in 24 answers
+OK  no key in the logs of the API and of the MCP server
+```
+<!-- end -->
