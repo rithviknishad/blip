@@ -37,6 +37,12 @@ You are building Blip, a map app that makes real life feel like opening the map 
 | How do I write a new backend resource? | Copy Place: `backend/blip/world/resources/place/`, `api/viewsets/place.py`, `tests/test_place_api.py` |
 | How do I write a new screen? | Copy Place: `frontend/src/components/Place/` and `frontend/src/types/place/` |
 
+Three traps on screens:
+
+- Every screen brings its own `<main>`, as `PlacesLayout.tsx` does.
+- `docs/design/hud.css` has classes with short names, such as `.group`, `.row`, `.top` and `.card`. Use one only when you want its look. Tailwind's own marker gets a name: `group/row` with `group-disabled/row:`.
+- Pictures for the evidence show the app, not the mockup, and are taken after the map is drawn. Look at each one beside its mockup.
+
 ## Frozen files
 
 Only an orchestrator may change these, in a commit of its own, with a note in `docs/STATUS.md`:
