@@ -28,10 +28,11 @@ metadata:
 spec:
   ingressClassName: tailscale
   tls:
-    - hosts: ["api.example.com"]
+    # The name of the machine on the tailnet. Its address becomes
+    # https://blip-api.<tailnet>.ts.net. A domain of your own does not work here.
+    - hosts: ["blip-api"]
   rules:
-    - host: api.example.com
-      http:
+    - http:
         paths:
           - path: /
             pathType: Prefix
@@ -48,10 +49,11 @@ metadata:
 spec:
   ingressClassName: tailscale
   tls:
-    - hosts: ["tiles.example.com"]
+    # The name of the machine on the tailnet. Its address becomes
+    # https://blip-tiles.<tailnet>.ts.net. A domain of your own does not work here.
+    - hosts: ["blip-tiles"]
   rules:
-    - host: tiles.example.com
-      http:
+    - http:
         paths:
           - path: /
             pathType: Prefix

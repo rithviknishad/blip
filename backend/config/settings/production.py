@@ -19,3 +19,9 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
     }
 }
+
+# The fake providers make up answers, which must never look like real ones here.
+BLIP_TEXT_PROVIDER = env("BLIP_TEXT_PROVIDER", default="off")
+BLIP_STT_PROVIDER = env("BLIP_STT_PROVIDER", default="off")
+BLIP_TTS_PROVIDER = env("BLIP_TTS_PROVIDER", default="off")
+BLIP_SEARCH_PROVIDER = env("BLIP_SEARCH_PROVIDER", default="osm")

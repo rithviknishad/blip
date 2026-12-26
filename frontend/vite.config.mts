@@ -73,10 +73,10 @@ function deployedPolicy(): Plugin {
     name: "blip-deployed-policy",
     configurePreviewServer(server) {
       const file = path.resolve(here, "../deploy/web/default.conf.template");
-      const policy = /Content-Security-Policy "([^"]+)"/.exec(
+      const policy = /map "" \$policy \{\s+default "([^"]+)"/.exec(
         readFileSync(file, "utf8"),
       )?.[1];
-      if (!policy) throw new Error(`${file} has no Content-Security-Policy`);
+      if (!policy) throw new Error(`${file} has no security policy`);
       const { BLIP_CONFIG_API_URL: api = "" } = process.env;
       const filled = policy.replace("${BLIP_CONNECT_SRC}", api);
       server.middlewares.use((_req, res, next) => {

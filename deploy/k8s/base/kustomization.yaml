@@ -19,6 +19,12 @@ configMapGenerator:
       - BLIP_WEB_ORIGINS=https://map.example.com
       - REDIS_URL=redis://blip-redis:6379
       - WEB_CONCURRENCY=1
+      # The AI is off until an overlay names a provider and the secret has its key.
+      - BLIP_TEXT_PROVIDER=off
+      - BLIP_STT_PROVIDER=off
+      - BLIP_TTS_PROVIDER=off
+      - BLIP_SEARCH_PROVIDER=osm
+      - BLIP_MONTHLY_LIMIT=10
   - name: blip-web-config
     files:
       - config.json=web/config.json

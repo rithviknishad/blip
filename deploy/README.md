@@ -26,7 +26,7 @@ Secrets (created by hand with `kubectl`, never written to a file in the repo):
 
 | Secret | Keys | Used by |
 |---|---|---|
-| `blip-api` | `DJANGO_SECRET_KEY` (at least 50 random characters), `DATABASE_URL` (`postgres://blip:<password>@blip-postgres:5432/blip`) | the API and its migration |
+| `blip-api` | `DJANGO_SECRET_KEY` (at least 50 random characters), `DATABASE_URL` (`postgres://blip:<password>@blip-postgres:5432/blip`), and the key of each AI provider under the name its adapter reads (see `backend/blip/ai/providers/`) | the API and its migration. Every key in it becomes an environment variable |
 | `blip-postgres` | `POSTGRES_PASSWORD` | the database, and the backup's `pg_dump` |
 | `blip-backup` | `rclone.conf` (the remote's settings, with a `[remote]` section) | the backup job |
 
@@ -35,10 +35,13 @@ ConfigMaps (in the base and the overlay):
 | ConfigMap | Key | Meaning |
 |---|---|---|
 | `blip-api-config` | `DJANGO_SETTINGS_MODULE` | `config.settings.production` |
-| | `DJANGO_ALLOWED_HOSTS` | the API's host name, such as `api.example.com` |
+| | `DJANGO_ALLOWED_HOSTS` | the API's host name on the private network, such as `blip-api.example.ts.net` |
 | | `BLIP_WEB_ORIGINS` | the page's origin, with scheme, such as `https://map.example.com` |
 | | `REDIS_URL` | `redis://blip-redis:6379` |
 | | `WEB_CONCURRENCY` | gunicorn workers, `1` |
+| | `BLIP_TEXT_PROVIDER`, `BLIP_STT_PROVIDER`, `BLIP_TTS_PROVIDER` | the AI adapters. `off` in the base, so the app says that the AI is off. The names are in each `providers/__init__.py` |
+| | `BLIP_SEARCH_PROVIDER` | the place search, `osm` |
+| | `BLIP_MONTHLY_LIMIT` | US dollars a month for all AI together |
 | `blip-web-config` | `config.json` | `api_url` (the API's origin), `tiles_url` (the `.pmtiles` address), `map_center`, `map_zoom` |
 | `blip-web-settings` | `BLIP_CONNECT_SRC` | origins the page may connect to: the API, the tiles, and the speech service |
 | `blip-tiles-settings` | `BLIP_WEB_ORIGIN` | the page's origin, for the tiles' CORS |
@@ -57,11 +60,14 @@ server, to the database `postgres`, with the right to create databases).
 
 Each step asks for a yes from the user: the public address, the images, and the cluster.
 
-1. Copy `deploy/k8s/overlays/example` to `deploy/k8s/overlays/local`. Set the real host names,
-   the ingress class for the page and the cert-manager issuer there. For the backup, replace
-   the ConfigMap `blip-backup-config` in the local overlay (a `configMapGenerator` with
-   `behavior: replace`) with the age public key and the backup remote, and set the CronJob's
-   `timeZone` in a patch to the user's zone.
+1. Copy `deploy/k8s/overlays/example` to `deploy/k8s/overlays/local`, and replace every example
+   value in its three files: the public address of the page, the ingress class and the
+   cert-manager issuer, the names on the tailnet, the providers, the age public key, the backup
+   remote, the zone of the nightly job, and the registry.
+   The API and the tiles get the addresses `https://blip-api.<tailnet>.ts.net` and
+   `https://blip-tiles.<tailnet>.ts.net` from the Tailscale operator. They stand in
+   `config.json`, in `DJANGO_ALLOWED_HOSTS` and in `BLIP_CONNECT_SRC`. HTTPS must be turned on
+   for the tailnet.
 2. Create the namespace's secrets (see the table above), for example:
    `kubectl -n blip create secret generic blip-postgres --from-literal=POSTGRES_PASSWORD=...`
 3. Build and push the three images, with the registry name from the overlay:
@@ -92,17 +98,17 @@ older API can read the newer schema. Otherwise, restore the backup taken before 
 
 ## Restore
 
-`deploy/restore.sh` never overwrites a database. It creates a new one, restores into it, and
+`deploy/backup/restore.sh` never overwrites a database. It creates a new one, restores into it, and
 compares the number of rows in every table with the list stored inside the backup. It says
 how to switch over only when every count matches.
 
 The tools it needs (`age`, `pg_restore`, `psql`, `tar`) are in the backup image, so run it there:
 
 ```
-docker run --rm -v "$PWD/deploy/restore.sh:/restore.sh:ro" -v "$PWD/backup.tar.age:/in/backup.tar.age:ro" \
+docker run --rm -v "$PWD/backup.tar.age:/in/backup.tar.age:ro" \
   -v "$HOME/keys/blip-age.txt:/keys/identity.txt:ro" \
   -e AGE_IDENTITY=/keys/identity.txt -e BLIP_RESTORE_ADMIN_URL='postgres://blip:<password>@<server>:5432/postgres' \
-  registry.example.com/blip/backup:1.0.0 sh /restore.sh /in/backup.tar.age
+  registry.example.com/blip/backup:1.0.0 /usr/local/bin/restore.sh /in/backup.tar.age
 ```
 
 Then point `DATABASE_URL` in the secret `blip-api` at the database it names, and restart the API.

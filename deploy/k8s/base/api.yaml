@@ -38,17 +38,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: blip-api-config
-          env:
-            - name: DJANGO_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: blip-api
-                  key: DJANGO_SECRET_KEY
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: blip-api
-                  key: DATABASE_URL
+            # Every key of the secret, so a new AI provider needs no change here.
+            - secretRef:
+                name: blip-api
           securityContext: &hardened
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -68,17 +60,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: blip-api-config
-          env:
-            - name: DJANGO_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: blip-api
-                  key: DJANGO_SECRET_KEY
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: blip-api
-                  key: DATABASE_URL
+            # Every key of the secret, so a new AI provider needs no change here.
+            - secretRef:
+                name: blip-api
           readinessProbe:
             httpGet: { path: /health/, port: 8000 }
             periodSeconds: 10
