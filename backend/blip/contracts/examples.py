@@ -10,6 +10,7 @@ from uuid import UUID
 from django.conf import settings
 
 from blip.ai.spec import AIBriefReadSpec, AICommandReadSpec, AIStatusReadSpec
+from blip.area.spec import AreaReadSpec
 from blip.place_search.spec import PlaceSearchReadSpec
 from blip.users.spec import TokenPairSpec, UserReadSpec
 from blip.voice.spec import VoiceSessionReadSpec
@@ -83,6 +84,23 @@ def event(number, verb, occurred_at, **fields):
     )
 
 
+def area(number, **fields):
+    return AreaReadSpec.model_validate(
+        {
+            "id": fixed_id(6, number),
+            "name": "",
+            "state": "waiting",
+            "error": None,
+            "bytes": 0,
+            "file": None,
+            "is_home": False,
+            "created_date": CREATED,
+            "modified_date": CREATED,
+        }
+        | fields
+    )
+
+
 def build_examples():
     """Every JSON response as {operation ID: spec}."""
     world = SampleWorld(settings.CONTRACTS_DIR / "sample-world.json")
@@ -104,6 +122,18 @@ def build_examples():
     undone = event(
         7, "undone", "2026-12-28T00:51:00Z", mission=parcel, reverts=events[-1].id
     )
+
+    # The cell that holds the places of the sample world.
+    city = area(
+        1,
+        cell="10/728/483",
+        name="Harbour city",
+        state="ready",
+        bytes=14_680_064,
+        file="areas/10-728-483-20261224.pmtiles",
+        is_home=True,
+    )
+    lagoon = area(2, cell="10/728/484")
 
     friday = {"window_start": "07:15", "window_end": "07:45"}
     ferry_days = [
@@ -152,6 +182,9 @@ def build_examples():
         ),
         "event_list": newest_first(dict(enumerate(events))),
         "event_undo": UndoResultSpec(events=[undone]),
+        "area_list": newest_first({"city": city}),
+        "area_create": lagoon,
+        "area_partial_update": changed(lagoon, name="Lagoon town"),
         "ai_command": AICommandReadSpec.model_validate(
             {
                 "commands": [

@@ -1,0 +1,17 @@
+{
+  "count": 1,
+  "results": [
+    {
+      "id": "60000000-0000-4000-8000-000000000001",
+      "cell": "10/728/483",
+      "name": "Harbour city",
+      "state": "ready",
+      "error": null,
+      "bytes": 14680064,
+      "file": "areas/10-728-483-20261224.pmtiles",
+      "is_home": true,
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    }
+  ]
+}

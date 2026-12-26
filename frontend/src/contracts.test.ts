@@ -78,6 +78,8 @@ describe("the mock server", () => {
     voice_session: {},
     voice_speak: { text: "Done" },
     event_undo: { scope: "event" },
+    area_create: { cell: "10/1/2" },
+    area_partial_update: { name: "New" },
   };
   const send = (method: string, path: string, body?: object) =>
     fetch(`http://api.test${path}`, {
@@ -99,11 +101,15 @@ describe("the mock server", () => {
         bodies.mission_record,
       );
       const event = (await recorded.json()) as { id: string };
+      const asked = await send("POST", "/api/v1/area/", bodies.area_create);
+      const area = (await asked.json()) as { id: string };
       const target = path.includes("/event/")
         ? event.id
         : path.includes("/place/")
           ? placeId
-          : id;
+          : path.includes("/area/")
+            ? area.id
+            : id;
       const query = operation === "place_search_external" ? "?q=a" : "";
       const response = await send(
         method,

@@ -12,9 +12,13 @@ RUN pip install --no-cache-dir uv==0.12.5
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache --no-python-downloads
 
+# Cuts the map, see `manage.py cut_areas`. v1.31.2, for amd64 and arm64.
+FROM protomaps/go-pmtiles@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3 AS pmtiles
+
 FROM base AS runtime
 RUN useradd --system --no-create-home blip
 COPY --from=builder /app/.venv .venv
+COPY --from=pmtiles /go-pmtiles /usr/local/bin/pmtiles
 COPY . .
 # Collecting files needs settings, but none of their values.
 RUN DJANGO_SECRET_KEY=build DJANGO_ALLOWED_HOSTS=build DATABASE_URL=postgres:///build \

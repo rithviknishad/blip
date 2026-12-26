@@ -11,6 +11,16 @@ x-common: &common
   read_only: true
   tmpfs: [/tmp]
 
+# For the two parts that run the code of the API.
+x-django: &django
+  DJANGO_SETTINGS_MODULE: config.settings.production
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?fill it in .env}
+  DJANGO_ALLOWED_HOSTS: blip-api # the name that web sends
+  DATABASE_URL: postgres://blip:${POSTGRES_PASSWORD:?fill it in .env}@db:5432/blip
+  REDIS_URL: redis://redis:6379
+  BLIP_AREA_MAX_COUNT: ${BLIP_AREA_MAX_COUNT:-40}
+  BLIP_AREA_TOTAL_MB: ${BLIP_AREA_TOTAL_MB:-2000}
+
 services:
   web:
     <<: *common
@@ -24,7 +34,7 @@ services:
       BLIP_API_URL: ${BLIP_API_URL:-}
       BLIP_MAP_CENTER: ${BLIP_MAP_CENTER:-0,0}
       BLIP_MAP_ZOOM: ${BLIP_MAP_ZOOM:-2}
-      BLIP_MAP_FILE: ${BLIP_MAP_FILE:-city.pmtiles}
+      BLIP_MAP_FILE: ${BLIP_MAP_FILE:-}
       BLIP_CONNECT_SRC: ${BLIP_CONNECT_SRC:-}
       BLIP_API_UPSTREAM: api:8000
     volumes: ["./map:/srv/tiles:ro"]
@@ -40,11 +50,7 @@ services:
     build: ../backend
     command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi"]
     environment:
-      DJANGO_SETTINGS_MODULE: config.settings.production
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?fill it in .env}
-      DJANGO_ALLOWED_HOSTS: blip-api # the name that web sends
-      DATABASE_URL: postgres://blip:${POSTGRES_PASSWORD:?fill it in .env}@db:5432/blip
-      REDIS_URL: redis://redis:6379
+      <<: *django
       BLIP_WEB_ORIGINS: ${BLIP_WEB_URL:-}
       BLIP_DEFAULT_TIMEZONE: ${BLIP_DEFAULT_TIMEZONE:-UTC}
       BLIP_TEXT_PROVIDER: ${BLIP_TEXT_PROVIDER:-off}
@@ -54,6 +60,31 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # Cuts the map out of the planet: the world once, and each area that you unlock. It works
+  # as the owner of the folder `map`, which is you, and is root only until it knows who.
+  maps:
+    <<: *common
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.1.0}
+    build: ../backend
+    user: root
+    cap_add: [SETUID, SETGID]
+    command:
+      - sh
+      - -c
+      - >-
+        exec setpriv --clear-groups --regid "$$(stat -c %g /srv/tiles)"
+        --reuid "$$(stat -c %u /srv/tiles)" python manage.py cut_areas
+    environment:
+      <<: *django
+      BLIP_AREA_MAX_MB: ${BLIP_AREA_MAX_MB:-150}
+      BLIP_AREA_MAX_MINUTES: ${BLIP_AREA_MAX_MINUTES:-10}
+      BLIP_PLANET_URL: ${BLIP_PLANET_URL:-https://build.protomaps.com}
+      BLIP_PLANET_BUILDS_URL: ${BLIP_PLANET_BUILDS_URL:-https://build-metadata.protomaps.dev/builds.json}
+    volumes: ["./map:/srv/tiles"]
+    healthcheck: { disable: true } # the one of the image asks the API
+    depends_on:
+      db: { condition: service_healthy }
 
   db:
     image: postgres:17-alpine
