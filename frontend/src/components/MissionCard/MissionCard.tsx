@@ -1,6 +1,6 @@
+import { cardSlotAtom } from "@/atoms/hud";
 import { mapInsetsAtom } from "@/atoms/map";
 import { directionsUrl } from "@/commands";
-import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { statusLine } from "@/components/MissionCard/statusLine";
@@ -18,9 +18,10 @@ import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { CircleDotIcon, ClockIcon, LockIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 /** The keys of the two main actions. The buttons show the letter as a hint. */
@@ -29,7 +30,7 @@ export const DONE_KEY = "d";
 
 /** Over this many characters the title takes the smaller size. */
 const LONG_TITLE = 28;
-/** The gap between the card and the bottom of the phone screen, in pixels. */
+/** The gap between the command bar and the bottom of the phone screen. */
 const BOTTOM_GAP = 22;
 
 /** One mission, over the map. Packet 1G. */
@@ -56,8 +57,9 @@ export function MissionCard() {
 }
 
 /**
- * The card itself. On a phone it sits at the bottom and tells the map how much
- * of it it covers. Escape closes it.
+ * The card itself. On a phone it stands on the command bar, so that Blip can be
+ * told about the mission, and it tells the map how much both cover. Escape
+ * closes it.
  */
 function CardShell({
   label,
@@ -71,20 +73,25 @@ function CardShell({
   const { t } = useTranslation("common");
   const docked = useIsDocked();
   const setInsets = useSetAtom(mapInsetsAtom);
+  const slot = useAtomValue(cardSlotAtom);
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const card = ref.current;
-    if (docked || !card) return;
-    const observer = new ResizeObserver(() =>
-      setInsets({ left: 0, bottom: card.offsetHeight + BOTTOM_GAP }),
-    );
+    const stack = slot?.parentElement;
+    if (docked || !card || !stack) return;
+    const observer = new ResizeObserver(() => {
+      // Hidden while the user types. The map stays where it is.
+      if (card.offsetHeight === 0) return;
+      setInsets({ left: 0, bottom: stack.offsetHeight + BOTTOM_GAP });
+    });
     observer.observe(card);
+    observer.observe(stack);
     return () => {
       observer.disconnect();
       setInsets({ left: 0, bottom: 0 });
     };
-  }, [docked, setInsets]);
+  }, [docked, slot, setInsets]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -101,18 +108,21 @@ function CardShell({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  const card = (
-    <section ref={ref} aria-label={label} className="card glass">
-      {children}
-    </section>
-  );
-  return (
-    <main className={docked ? undefined : "bottom"}>
+  const page = (
+    <main>
       {/* The map is still the page: the card's title comes below its name. */}
       <h1 className="sr">{t("app_name")}</h1>
-      {card}
+      <section
+        ref={ref}
+        aria-label={label}
+        className="card glass max-lg:max-h-[min(50dvh,420px)]"
+      >
+        {children}
+      </section>
     </main>
   );
+  if (docked) return page;
+  return slot && createPortal(page, slot);
 }
 
 /** Everything the card shows about one mission that the world has. */
@@ -283,7 +293,6 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
         </div>
         <CloseLink />
       </header>
-      <ConnectionNote />
       <p
         role="status"
         className={cn(

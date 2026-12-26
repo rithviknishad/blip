@@ -1,3 +1,6 @@
+// First: see the file.
+import "@/lib/zodWithoutEval";
+
 import "@/style/index.css";
 
 import App from "@/App";

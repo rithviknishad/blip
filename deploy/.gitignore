@@ -1,0 +1,2 @@
+# The real deployment settings, with the real hostnames and the cluster's names. Never committed.
+k8s/overlays/local/

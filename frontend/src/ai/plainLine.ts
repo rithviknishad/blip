@@ -9,12 +9,14 @@ import i18n from "i18next";
 export function plainLine(world: World): string {
   const next = plainNext(world);
   if (!next) return i18n.t("director:brief_none");
+  const { title } = next;
   const { status, starts_at } = next.derived;
-  const time =
-    status === "upcoming" && starts_at
-      ? whenText(starts_at, world.local_now)
-      : status === "overdue"
-        ? i18n.t("hud:overdue")
-        : i18n.t("hud:now");
-  return i18n.t("hud:offline_plain_next", { title: next.title, time });
+  if (status === "upcoming" && starts_at)
+    return i18n.t("hud:offline_plain_next", {
+      title,
+      time: whenText(starts_at, world.local_now),
+    });
+  return i18n.t(status === "overdue" ? "hud:plain_overdue" : "hud:plain_now", {
+    title,
+  });
 }

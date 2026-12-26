@@ -64,6 +64,29 @@ function localFiles(): Plugin {
   };
 }
 
+/**
+ * The preview answers with the security policy of the deployment, so that every
+ * browser test runs under it. The policy itself is only in the server's config.
+ */
+function deployedPolicy(): Plugin {
+  return {
+    name: "blip-deployed-policy",
+    configurePreviewServer(server) {
+      const file = path.resolve(here, "../deploy/web/default.conf.template");
+      const policy = /map "" \$policy \{\s+default "([^"]+)"/.exec(
+        readFileSync(file, "utf8"),
+      )?.[1];
+      if (!policy) throw new Error(`${file} has no security policy`);
+      const { BLIP_CONFIG_API_URL: api = "" } = process.env;
+      const filled = policy.replace("${BLIP_CONNECT_SRC}", api);
+      server.middlewares.use((_req, res, next) => {
+        res.setHeader("Content-Security-Policy", filled);
+        next();
+      });
+    },
+  };
+}
+
 /** A map file is read in pieces, with one `Range` for each. */
 function sendPart(
   file: string,
@@ -121,8 +144,14 @@ export default defineConfig({
   },
   preview: { proxy },
   worker: { format: "es" },
-  build: { target: "es2023", chunkSizeWarningLimit: 1200 },
+  build: {
+    target: "es2023",
+    chunkSizeWarningLimit: 1200,
+    // A font inside the CSS is a data URL, which the security policy refuses.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+  },
   plugins: [
+    deployedPolicy(),
     localFiles(),
     themeColour(),
     tailwindcss(),

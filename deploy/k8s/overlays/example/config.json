@@ -1,0 +1,6 @@
+{
+  "api_url": "https://blip-api.example.ts.net",
+  "tiles_url": "https://blip-tiles.example.ts.net/city.pmtiles",
+  "map_center": { "latitude": 0, "longitude": 0 },
+  "map_zoom": 2
+}

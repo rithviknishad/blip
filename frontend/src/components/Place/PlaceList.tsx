@@ -53,6 +53,16 @@ export function PlaceList() {
       </SheetBody>
       <SheetFooter>
         <Link
+          to="/places/search"
+          className={cn(
+            buttonVariants(),
+            // At 320 px the two footer buttons share the row, and this one may wrap.
+            "min-w-0 flex-1 whitespace-normal focus-ring",
+          )}
+        >
+          {t("search")}
+        </Link>
+        <Link
           to="/places/new"
           className={cn(buttonVariants({ variant: "primary" }), "focus-ring")}
         >

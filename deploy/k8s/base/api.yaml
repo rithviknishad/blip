@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: blip-api
+spec:
+  selector:
+    app: blip-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blip-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blip-api
+  template:
+    metadata:
+      labels:
+        app: blip-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # The image's user is a system user, so its number is set here. deploy/check.sh
+        # checks that the image really runs as this number.
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: blip-api
+          command: ["python", "manage.py", "migrate", "--noinput"]
+          envFrom:
+            - configMapRef:
+                name: blip-api-config
+            # Every key of the secret, so a new AI provider needs no change here.
+            - secretRef:
+                name: blip-api
+          securityContext: &hardened
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: api
+          image: blip-api
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: blip-api-config
+            # Every key of the secret, so a new AI provider needs no change here.
+            - secretRef:
+                name: blip-api
+          readinessProbe:
+            httpGet: { path: /health/, port: 8000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          securityContext: *hardened
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 768Mi }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

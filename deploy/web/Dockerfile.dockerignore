@@ -1,0 +1,10 @@
+# Local files and dependencies that must not enter the build context.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/*.local.json
+frontend/public/config.json
+frontend/public/tiles
+**/*.pmtiles

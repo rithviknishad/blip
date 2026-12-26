@@ -20,6 +20,9 @@ let settingTaken = false;
 const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** The two buttons with their gap, and the list button above them. Pixels. */
+const ROOM = 180;
+
 /**
  * The 2D and "Go to me" buttons on the right edge. Notices come only after a
  * tap on "Go to me", never from the watch alone.
@@ -75,7 +78,9 @@ export function MapControls() {
     }
   }, [map, position, positionState, fly, t]);
 
-  if (picking) return null;
+  // No room between the list button and a high panel.
+  const free = window.innerHeight - insets.bottom;
+  if (picking || (insets.bottom > 0 && free < ROOM)) return null;
 
   const toggleFlat = () => {
     const next = !flat;
@@ -109,7 +114,18 @@ export function MapControls() {
   };
 
   return (
-    <div className="side fade">
+    <div
+      className="side fade"
+      // A card on a phone pushes them up, so that they stand right above it.
+      style={
+        insets.bottom > 0
+          ? {
+              top: `min(50% + 42px, 100% - ${insets.bottom + 12}px)`,
+              transform: "translateY(-100%)",
+            }
+          : undefined
+      }
+    >
       <button
         type="button"
         className="ib glass focus-ring"

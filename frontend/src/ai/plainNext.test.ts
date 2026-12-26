@@ -186,9 +186,9 @@ describe("plainLine", () => {
 
   it("gives the words for now and overdue, never a key", () => {
     const now = mission(1, { title: "Gallery", derived: { status: "active" } });
-    expect(plainLine(world({ missions: [now] }))).toBe("Next: Gallery, Now");
+    expect(plainLine(world({ missions: [now] }))).toBe("Now: Gallery");
     const late = mission(2, { title: "Post", derived: { status: "overdue" } });
-    expect(plainLine(world({ missions: [late] }))).toBe("Next: Post, Overdue");
+    expect(plainLine(world({ missions: [late] }))).toBe("Overdue: Post");
   });
 
   it("says nothing is left in words", () => {

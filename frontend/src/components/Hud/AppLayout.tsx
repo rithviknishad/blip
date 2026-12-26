@@ -1,3 +1,5 @@
+import { cardSlotAtom } from "@/atoms/hud";
+import { pickingAtom } from "@/atoms/map";
 import { Board } from "@/components/Desktop/Board";
 import { DayTimeline } from "@/components/Desktop/DayTimeline";
 import { Shortcuts } from "@/components/Desktop/Shortcuts";
@@ -9,9 +11,14 @@ import { ListButton } from "@/components/Hud/ListButton";
 import { ObjectiveTag } from "@/components/Hud/ObjectiveTag";
 import { WorldLayer } from "@/components/Hud/WorldLayer";
 import { useIsDocked } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { MapControls } from "@/map/nav/MapControls";
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useMatches } from "@tanstack/react-router";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
+
+/** The map alone, and the card of one mission. */
+const OVER_THE_MAP: string[] = ["/_app/", "/_app/missions/$missionId/"];
 
 /**
  * The HUD, on every signed-in screen, with that screen over it. This file
@@ -22,12 +29,27 @@ import { useTranslation } from "react-i18next";
 export function AppLayout() {
   const { t } = useTranslation("director");
   const docked = useIsDocked();
+  const picking = useAtomValue(pickingAtom);
+  const setCardSlot = useSetAtom(cardSlotAtom);
+  // Every other screen is a sheet: over the bar on a phone, beside the map else.
+  // By route, not by address: "new" would pass for the ID of a mission.
+  const inSheet = !useMatches({
+    select: (matches) => OVER_THE_MAP.includes(matches.at(-1)?.routeId ?? ""),
+  });
+  const covered = picking || (inSheet && !docked);
   return (
     <>
       <WorldLayer />
       {docked && <Board />}
-      <header className="top">
-        <div className="objective">
+      <header
+        className={cn(
+          "top",
+          // A docked sheet is wider than the board. On a small screen the
+          // day has no room beside it.
+          inSheet && "lg:left-115 max-xl:[&>.today]:hidden",
+        )}
+      >
+        <div className="objective max-w-full">
           <ObjectiveTag />
           <Brief />
         </div>
@@ -35,10 +57,29 @@ export function AppLayout() {
       </header>
       <MapControls />
       {/* Stands on the on-screen keyboard. */}
-      <section aria-label={t("bar_label")} className="bottom mb-(--keyboard)">
-        {!docked && <Legend />}
-        <CommandBar />
-      </section>
+      <div
+        className={cn(
+          "group/bottom bottom mb-(--keyboard)",
+          inSheet && "lg:left-115",
+        )}
+      >
+        {/* A card makes room while the user types. */}
+        {!docked && (
+          <div
+            ref={setCardSlot}
+            className="group-has-[input:focus]/bottom:hidden empty:hidden"
+          />
+        )}
+        {/* Hidden, not removed: words that were typed stay. */}
+        <section
+          aria-label={t("bar_label")}
+          hidden={covered}
+          className="contents"
+        >
+          {!docked && <Legend />}
+          <CommandBar inSheet={inSheet} />
+        </section>
+      </div>
       <Outlet />
       <CompleteBanner />
       {docked && <Shortcuts />}

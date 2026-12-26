@@ -290,3 +290,164 @@ Running 1 test using 1 worker
   1 passed (11.6s)
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1e -->
+### `make check # after merging 1e`
+
+Exit code **2**, 2026-12-26 16:53, on `a5a4efa`.
+
+```text
+check-repo: 737 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 21.981s
+OK
+FAIL e2e 48.7s
+  ✘  32 [iphone] › tests/journeys/states.spec.ts:42:1 › saved places open while the server is out of reach (3.9s)
+    Error: expect(locator).toBeVisible() failed
+[...]
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/states-saved-places-open-while-the-server-is-out-of-reach-iphone/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/states-saved-places-open-while-the-server-is-out-of-reach-iphone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [iphone] › tests/journeys/states.spec.ts:42:1 › saved places open while the server is out of reach
+  74 passed (47.9s)
+
+Checks failed in 51.0s
+make[1]: *** [check-frontend] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->
+
+<!-- run: make check # after merging cb -->
+### `make check # after merging cb`
+
+Exit code **0**, 2026-12-26 16:57, on `addd4f9`.
+
+```text
+check-repo: 738 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 23.832s
+OK
+  79 passed (49.4s)
+All checks passed in 52.6s
+[...]
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-db-1 Healthy
+ Container blip-blip-3227927078-redis-1 Healthy
+Created player.
+Waiting for another browser run to finish.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (8.5s)
+
+  1 passed (11.6s)
+```
+<!-- end -->
+
+<!-- run: make check # after the tidying of the merged app -->
+### `make check # after the tidying of the merged app`
+
+Exit code **0**, 2026-12-26 17:02, on `1364c8d`.
+
+```text
+check-repo: 738 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 22.799s
+OK
+  81 passed (52.3s)
+All checks passed in 56.1s
+[...]
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-redis-1 Healthy
+ Container blip-blip-3227927078-db-1 Healthy
+Created player.
+Waiting for another browser run to finish.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (9.0s)
+
+  1 passed (14.2s)
+```
+<!-- end -->
+
+<!-- run: make check # after merging 1h -->
+### `make check # after merging 1h`
+
+Exit code **0**, 2026-12-26 17:14, on `7046c7d`.
+
+```text
+check-repo: 766 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 17.452s
+OK
+  83 passed (45.8s)
+[...]
+All checks passed in 48.7s
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-db-1 Healthy
+ Container blip-blip-3227927078-redis-1 Healthy
+Created player.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (8.6s)
+
+  1 passed (10.9s)
+```
+<!-- end -->
+
+<!-- run: make check # after merging 1r -->
+### `make check # after merging 1r`
+
+Exit code **0**, 2026-12-26 17:16, on `67c63eb`.
+
+```text
+check-repo: 776 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 18.409s
+OK
+  83 passed (44.7s)
+All checks passed in 47.3s
+  1 passed (10.9s)
+[...]
+
+FAIL command/new-stamps run 1: commands [], wanted ['create_mission']
+
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        880          10   0.00000
+
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
+
+OK
+```
+<!-- end -->

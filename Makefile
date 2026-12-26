@@ -1,5 +1,5 @@
 # One command for everything: `make check`. Needs Docker, uv and Node.
-.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real contracts setup
+.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real contracts eval-director setup
 
 help:
 	@echo "check                   everything, as CI runs it"
@@ -7,12 +7,14 @@ help:
 	@echo "check-repo              rules a linter cannot see (scripts/check_repo.py)"
 	@echo "check-e2e-real          the frontend's checks, then a browser against the real API"
 	@echo "contracts               rewrite the generated files in docs/contracts/"
+	@echo "eval-director provider=... how often the director is right (fake, or claude: costs money)"
 	@echo "setup                   install what the checks need, including test browsers"
 
 # The three parts do not depend on each other. --output-sync would hide progress, so the
 # lines are mixed; the exit code is right.
 check: setup
 	$(MAKE) -j3 check-repo check-backend check-e2e-real
+	$(MAKE) eval-director provider=fake ONLY=new-stamps && python3 -I -m unittest discover -s evals/director -p test_grade.py
 
 check-repo:
 	python3 -I scripts/check_repo.py
@@ -35,6 +37,15 @@ check-fast:
 contracts:
 	$(MAKE) -C backend contracts
 	npm --prefix frontend run contracts
+
+# Costs money with provider=claude, so it is not in check. ONLY=id,id runs some cases.
+# Needs the key in the environment of the backend. The key is never read or printed here.
+eval-director:
+	@test -n "$(provider)" || { echo "Usage: make eval-director provider=fake|claude [ONLY=id,id] [ARGS=...]"; exit 2; }
+	env=$$(scripts/dev-env.sh) && eval "$$env" && \
+		cd frontend && npx tsx ../evals/director/snapshots.ts && \
+		cd ../backend && uv run --locked python ../evals/director/run.py --provider $(provider) \
+		$(if $(ONLY),--only $(ONLY),) $(ARGS)
 
 # Skipped when the lockfile has not changed since the last install.
 setup: frontend/node_modules/.blip-installed

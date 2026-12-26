@@ -1,0 +1,46 @@
+# The Blip stack, in namespace blip. Hostnames are examples; an overlay sets the real ones,
+# and the real overlay lives in overlays/local, which git ignores.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blip
+resources:
+  - namespace.yaml
+  - api.yaml
+  - web.yaml
+  - tiles.yaml
+  - postgres.yaml
+  - redis.yaml
+  - network-policy.yaml
+configMapGenerator:
+  - name: blip-api-config
+    literals:
+      - DJANGO_SETTINGS_MODULE=config.settings.production
+      - DJANGO_ALLOWED_HOSTS=api.example.com
+      - BLIP_WEB_ORIGINS=https://map.example.com
+      - REDIS_URL=redis://blip-redis:6379
+      - WEB_CONCURRENCY=1
+      # The AI is off until an overlay names a provider and the secret has its key.
+      - BLIP_TEXT_PROVIDER=off
+      - BLIP_STT_PROVIDER=off
+      - BLIP_TTS_PROVIDER=off
+      - BLIP_SEARCH_PROVIDER=osm
+      - BLIP_MONTHLY_LIMIT=10
+  - name: blip-web-config
+    files:
+      - config.json=web/config.json
+  - name: blip-web-settings
+    literals:
+      - BLIP_CONNECT_SRC=https://api.example.com https://tiles.example.com
+  - name: blip-tiles-config
+    files:
+      - default.conf.template=tiles/default.conf.template
+  - name: blip-tiles-settings
+    literals:
+      - BLIP_WEB_ORIGIN=https://map.example.com
+images:
+  - name: blip-api
+    newName: registry.example.com/blip/api
+    newTag: latest
+  - name: blip-web
+    newName: registry.example.com/blip/web
+    newTag: latest
