@@ -1,7 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import type { ServerResponse } from "node:http";
 import path from "node:path";
 import type { Connect, Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -22,33 +23,66 @@ function token(name: string) {
 }
 
 /**
- * Serves `/config.json` while developing and testing: your own
- * `public/config.json` if there is one, else the committed example. A real
- * deployment must supply the file itself, so this is not part of the build.
- * BLIP_CONFIG_API_URL puts the API on another origin, as a deployment does.
+ * Serves the two files that belong to a deployment while developing and testing:
+ *
+ * - `/config.json`: your `public/config.json` if there is one, else the example.
+ *   BLIP_CONFIG_API_URL puts the API on another origin, as a deployment does.
+ * - `/tiles/city.pmtiles`: what `npm run tiles` linked, else a small extract of
+ *   public map data, so a fresh clone has a map too.
+ *
+ * Browser tests set BLIP_FIXTURES, which leaves out your own files. Neither is
+ * part of the build.
  */
-function localConfig(): Plugin {
+function localFiles(): Plugin {
+  const { BLIP_CONFIG_API_URL: api_url, BLIP_FIXTURES } = process.env;
+  const choose = (own: string, other: string) => {
+    const file = path.join(here, own);
+    return !BLIP_FIXTURES && existsSync(file) ? file : path.join(here, other);
+  };
+
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
-    if (req.url?.split("?")[0] !== "/config.json") return next();
-    const own = path.join(here, "public/config.json");
-    const file = existsSync(own)
-      ? own
-      : path.join(here, "public/config.example.json");
-    res.setHeader("Content-Type", "application/json");
-    res.setHeader("Cache-Control", "no-store");
-    const api_url = process.env.BLIP_CONFIG_API_URL;
-    const config = readFileSync(file, "utf8");
-    res.end(
-      api_url
-        ? JSON.stringify({ ...(JSON.parse(config) as object), api_url })
-        : config,
-    );
+    const url = req.url?.split("?")[0];
+    if (url === "/config.json") {
+      const file = choose("public/config.json", "public/config.example.json");
+      const config = JSON.parse(readFileSync(file, "utf8")) as object;
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "no-store");
+      return res.end(JSON.stringify(api_url ? { ...config, api_url } : config));
+    }
+    if (url === "/tiles/city.pmtiles")
+      return sendPart(
+        choose("public/tiles/city.pmtiles", "tests/fixtures/map.pmtiles"),
+        req,
+        res,
+      );
+    return next();
   };
   return {
-    name: "blip-local-config",
+    name: "blip-local-files",
     configureServer: (server) => void server.middlewares.use(middleware),
     configurePreviewServer: (server) => void server.middlewares.use(middleware),
   };
+}
+
+/** A map file is read in pieces, with one `Range` for each. */
+function sendPart(
+  file: string,
+  { headers }: Connect.IncomingMessage,
+  res: ServerResponse,
+) {
+  const { size, mtimeMs } = statSync(file);
+  const range = /^bytes=(\d+)-(\d*)$/.exec(headers.range ?? "");
+  const start = range ? Number(range[1]) : 0;
+  const end = Math.min(range?.[2] ? Number(range[2]) : size - 1, size - 1);
+  res.setHeader("Accept-Ranges", "bytes");
+  res.setHeader("ETag", `"${size}-${Math.round(mtimeMs)}"`);
+  if (start > end) {
+    res.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+    return;
+  }
+  if (range) res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+  res.writeHead(range ? 206 : 200, { "Content-Length": end - start + 1 });
+  createReadStream(file, { start, end }).pipe(res);
 }
 
 /** Puts the HUD colour into index.html, so the token file stays the only source. */
@@ -89,7 +123,7 @@ export default defineConfig({
   worker: { format: "es" },
   build: { target: "es2023", chunkSizeWarningLimit: 1200 },
   plugins: [
-    localConfig(),
+    localFiles(),
     themeColour(),
     tailwindcss(),
     // Must run before react(). Writes src/routeTree.gen.ts.

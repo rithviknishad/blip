@@ -1,24 +1,41 @@
 #!/bin/sh
-# Lint, types and tests for one folder. Usage: scripts/check-fast.sh backend/blip/world
+# Lint, types and tests for one folder, all at the same time.
+# Usage: scripts/check-fast.sh backend/blip/world
 set -eu
 cd "$(dirname "$0")/.."
 path=${1%/}
 [ -e "$path" ] || { echo "No such path: $path" >&2; exit 2; }
 
+pids=
+start() {
+  "$@" &
+  pids="$pids $!"
+}
+finish() {
+  failed=0
+  for pid in $pids; do wait "$pid" || failed=1; done
+  [ "$failed" -eq 0 ] && echo "check-fast: $path passed" || echo "check-fast: $path FAILED"
+  exit "$failed"
+}
+
 case $path in
   backend/*)
     inner=${path#backend/}
-    (cd backend && uv run --locked ruff check "$inner" && uv run --locked ruff format --check "$inner")
+    cd backend
+    start uv run --locked ruff check "$inner"
+    start uv run --locked ruff format --check "$inner"
     # Django wants a package name: blip/world becomes blip.world
-    make -C backend test path="$(printf '%s' "${inner%.py}" | tr / .)"
+    start make test path="$(printf '%s' "${inner%.py}" | tr / .)"
+    finish
     ;;
   frontend/*)
     inner=${path#frontend/}
     cd frontend
-    npx eslint "$inner"
-    npx prettier --check "$inner"
-    npm run --silent typecheck
-    npx vitest run --passWithNoTests "$inner"
+    start npx eslint "$inner"
+    start npx prettier --check "$inner"
+    start npm run --silent typecheck
+    start npx vitest run --passWithNoTests "$inner"
+    finish
     ;;
   *)
     echo "Give a path inside backend/ or frontend/" >&2

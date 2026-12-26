@@ -30,6 +30,7 @@ test("a place from its first pin to undo", async ({ page }, info) => {
     await page.getByRole("button", { name: "Drop a pin" }).click();
     await expect(sheet).toBeHidden();
     await expectAccessible(page);
+    await expect(page.getByText("The map didn't load.")).toBeHidden();
     await page.getByRole("button", { name: "Use this spot" }).click();
     await expect(page.getByText("The spot you picked")).toBeVisible();
 

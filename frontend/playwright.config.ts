@@ -36,7 +36,7 @@ const preview = (
 ) => ({
   command: `npx vite preview --mode ${mode} --outDir ${outDir} --port ${new URL(url).port} --strictPort`,
   url,
-  env,
+  env: { ...env, BLIP_FIXTURES: "1" },
   reuseExistingServer: false,
 });
 

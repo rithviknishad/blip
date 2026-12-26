@@ -16,6 +16,7 @@ const forget = (page: Page, serverState: object = {}) =>
 
 test("a wrong password says so", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Blip" })).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel("Username").fill("player");
   await page.getByLabel("Password").fill("wrong-password");
@@ -71,7 +72,10 @@ test("nothing saved and no server: say it and offer another try", async ({
   await expect(page.getByText("Your places didn't load.")).toBeVisible();
   await expectAccessible(page);
   await setServerDown(page, false);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page
+    .getByRole("region", { name: "Places" })
+    .getByRole("button", { name: "Try again" })
+    .click();
   await expect(places(page)).toBeVisible();
 });
 
