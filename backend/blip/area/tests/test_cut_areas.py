@@ -201,7 +201,9 @@ class CutAreasTest(BlipAPITestBase):
         area = self.create_area(
             state="ready", file="areas/10-728-483-20261224.pmtiles", bytes=5
         )
-        kept = self.create_area(cell="10/1/1", state="ready", file="areas/kept", bytes=5)
+        kept = self.create_area(
+            cell="10/1/1", state="ready", file="areas/kept", bytes=5
+        )
         (self.stand_in.map / "areas").mkdir()
         (self.stand_in.map / "areas/kept").write_text("map")
         self.assertIn("Areas have lost their file: 1", self.run_once())

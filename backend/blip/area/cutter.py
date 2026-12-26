@@ -63,7 +63,9 @@ class Cutter:
             Area.objects.filter(id__in=lost).update(
                 state=AreaState.waiting, file=None, bytes=0
             )
-            logger.info("Areas have lost their file: %d. They are cut again.", len(lost))
+            logger.info(
+                "Areas have lost their file: %d. They are cut again.", len(lost)
+            )
 
     def step(self):
         """One round. True when there was an area to cut."""
