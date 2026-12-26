@@ -1,6 +1,6 @@
 # Status
 
-Current phase and wave: **Phase 1, wave 2.** Wave 1 is merged. Started on 2026-12-26 with the user's word. Packets are merged into `p1/daily-map`.
+Current phase and wave: **Phase 1, end of wave 2.** Only 1H and 1L are still building. Started on 2026-12-26 with the user's word. Packets are merged into `p1/daily-map`.
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
@@ -14,7 +14,14 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | 1B Markers | Merged | `p1/1b-markers` | `docs/evidence/phase-1/1b.md` | Order, repeats and flights, fixed |
 | 1N Navigation | Merged | `p1/1n-navigation` | `docs/evidence/phase-1/1n.md` | 8 edge cases, fixed. Edited test output in the evidence, replaced |
 | 1Q Director core | Merged | `p1/1q-director-core` | `docs/evidence/phase-1/1q.md` | Broken answers and cancelling, fixed |
-| 1F, 1G, 1K, 1P | Building | `p1/<packet>` | | |
+| 1F Mission form | Merged | `p1/1f-mission-form` | `docs/evidence/phase-1/1f.md` | A flaky journey, no `<main>`, roster rows too high, fixed |
+| 1M Settings | Merged | `p1/1m-settings` | `docs/evidence/phase-1/1m.md` | AI asked for its status while off, two saves at once, fixed |
+| 1G Mission card and list | Merged | `p1/1g-mission-card` | `docs/evidence/phase-1/1g.md` | Pictures of one state only, a double tap that also finished a mission, fixed |
+| 1K Director bar | Merged | `p1/1k-director-bar` | `docs/evidence/phase-1/1k.md` | 9 bugs, most from double taps and late answers, fixed |
+| 1P HUD | Merged | `p1/1p-hud` | `docs/evidence/phase-1/1p.md` | The worker did not finish, the orchestrator did. The review then found 4 bugs and a false claim in the evidence, fixed |
+| 1E Place search | Merged | `p1/1e-place-search` | `docs/evidence/phase-1/1e.md` | - |
+| The card stands on the bar | Merged | `p1/card-over-bar` | `docs/evidence/phase-1/merges.md` | By the orchestrator: the packet had the card cover the bar, the mockup does not |
+| 1H Hosting, 1L Desktop | Building | `p1/<packet>` | | |
 
 ## Phase 0 checklist
 
@@ -34,6 +41,9 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-26 | `frontend/src/atoms/`, `routes/`, `lib/`, `world/types.ts`, `AppLayout.tsx`, `MissionIcon.tsx`, locale files | Ground for Phase 1: routes, places on the screen, shared state, formats, texts, and a stub for each packet | Packets of one wave could not be built apart without it |
 | 2026-12-26 | `docs/contracts/`, `backend/blip/ai/spec.py`, `frontend/src/ai/types.ts`, provider base classes, settings, `backend/pyproject.toml` | AI requests take `earlier`; answers gain `options` and `mission_id`; the checks on AI answers are written down; prompts and a copy of the command schema live in `backend/blip/ai/`; new settings; `anthropic`, `jsonschema` and `requests` added | S5, and gaps found while writing packets |
 | 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json` | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only | The user asked. ADR 0018 |
+
+| 2026-12-26 | `docs/design/messages.en.json` and the locale files, `ui/hud-sheet.tsx`, `ui/sonner.tsx`, `ui/segments.tsx`, `ui/radio-tiles.tsx`, `atoms/hud.ts`, `AppLayout.tsx` | "you're here" inside a sentence, "Next: tomorrow", one extra button in a sheet's title, notices above the bar, two rows of segments, the card on the bar | Found by looking at the finished screens beside the mockups |
+| 2026-12-26 | `frontend/tests/helpers/`, `frontend/playwright.config.ts` | The colour check waits for a still page. One browser run at a time on one computer | False failures |
 
 ## Open blockers
 
