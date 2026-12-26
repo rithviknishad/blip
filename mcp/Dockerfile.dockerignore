@@ -1,0 +1,11 @@
+# Only what the bundle is made of enters the build context.
+*
+!LICENSE
+!LICENSES
+!frontend/src
+!frontend/public/locale
+!mcp
+**/node_modules
+**/dist
+**/.env
+**/.env.*

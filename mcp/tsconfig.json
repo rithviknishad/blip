@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      // The app's own way to the API needs a browser. This one takes its place.
+      "@/Utils/request/query": ["./src/query.ts"],
+      "@/*": ["../frontend/src/*"],
+      "@contracts/*": ["../docs/contracts/*"],
+      // One copy of each library, also for the files of the app.
+      "@tanstack/react-query": ["./node_modules/@tanstack/react-query"],
+      "msw": ["./node_modules/msw"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}
