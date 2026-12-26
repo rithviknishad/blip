@@ -1,5 +1,5 @@
 # One command for everything: `make check`. Needs Docker, uv and Node.
-.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real check-mcp contracts check-live eval-director setup
+.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real check-mcp contracts check-live eval-director eval-voice setup
 
 help:
 	@echo "check                   everything, as CI runs it"
@@ -10,6 +10,7 @@ help:
 	@echo "contracts               rewrite the generated files in docs/contracts/"
 	@echo "check-live              the exit test with the real AI (costs about one cent)"
 	@echo "eval-director provider=... how often the director is right (fake, or claude: costs money)"
+	@echo "eval-voice provider=...    how often a spoken request is right (fake, or live: costs money)"
 	@echo "setup                   install what the checks need, including test browsers"
 
 # The four parts do not depend on each other. --output-sync would hide progress, so the
@@ -17,6 +18,7 @@ help:
 check: setup
 	$(MAKE) -j4 check-repo check-backend check-e2e-real check-mcp
 	$(MAKE) eval-director provider=fake ONLY=new-stamps && python3 -I -m unittest discover -s evals/director -p test_grade.py
+	$(MAKE) eval-voice provider=fake ONLY=mix-ferry-done && python3 -I -m unittest discover -s evals/voice -p test_voice.py
 
 check-repo:
 	python3 -I scripts/check_repo.py
@@ -59,6 +61,18 @@ eval-director:
 		cd frontend && npx tsx ../evals/director/snapshots.ts && \
 		cd ../backend && uv run --locked python ../evals/director/run.py --provider $(provider) \
 		$(if $(ONLY),--only $(ONLY),) $(ARGS)
+
+# Costs money with provider=live: about 15 cents for the recordings, once, and then 8 cents
+# for a run. set=clean|street, or set=own RECORDINGS=<folder outside of the repo>.
+# Needs both keys in the environment. They are never read or printed here.
+eval-voice:
+	@test -n "$(provider)" || { echo "Usage: make eval-voice provider=fake|live [set=clean|street|own] [RECORDINGS=folder] [ONLY=id,id] [ARGS=...]"; exit 2; }
+	env=$$(scripts/dev-env.sh) && eval "$$env" && \
+		cd frontend && npx tsx ../evals/voice/snapshots.ts && cd ../backend && \
+		python="uv run --locked $(if $(filter live,$(provider)),--with websockets==17.4) python" && \
+		$(if $(filter own,$(set)),,$$python ../evals/voice/record.py --provider $(provider) $(if $(ONLY),--only $(ONLY)) &&) \
+		$$python ../evals/voice/run.py --provider $(provider) --set $(or $(set),clean) \
+		$(if $(RECORDINGS),--recordings "$(RECORDINGS)") $(if $(ONLY),--only $(ONLY)) $(ARGS)
 
 # Skipped when a lockfile has not changed since the last install.
 setup: frontend/node_modules/.blip-installed mcp/node_modules/.blip-installed
