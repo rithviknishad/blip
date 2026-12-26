@@ -201,10 +201,9 @@ OK
 <!-- run: make check # after merging 3h and the fixes of 3l -->
 ### `make check # after merging 3h and the fixes of 3l`
 
-Exit code **2**, 2026-12-26 23:12, on `472c07f`.
+Exit code **0**, 2026-12-26 23:19, on `08f7c91`.
 
 ```text
-OK  Finished "Buy paint". "Paint the door" was locked and is available
 OK  Undone: finishing "Buy paint" (by an agent). "Paint the door" is locked again
 OK  the same call twice at the same moment added one mission
 OK  Saved "Noodles". The API has its position, and the agent never saw it
@@ -217,23 +216,24 @@ OK  a key can't make, see or end keys, sign in or sign out (403)
 OK  an ended key fails at once
 OK  no position in 24 answers
 OK  no key in the logs of the API and of the MCP server
-FAIL e2e 103.8s
-  ✘   60 [iphone] › tests/journeys/world.spec.ts:210:1 › an area that is cut appears without a reload, and joins its neighbour (10.5s)
+  128 passed (2.8m)
+All checks passed in 172.5s
+  2 passed (2.6m)
 [...]
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/world-an-area-that-is-cut--a997b-oad-and-joins-its-neighbour-iphone/trace.zip
-    Usage:
+director eval: provider fake, 1 requests and briefs, 6 at a time, 0.0 s
 
-        npx playwright show-trace test-results/world-an-area-that-is-cut--a997b-oad-and-joins-its-neighbour-iphone/trace.zip
 
-    ────────────────────────────────────────────────────────────────────────────────────────────────
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        950          10   0.00000
 
-  1 failed
-    [iphone] › tests/journeys/world.spec.ts:210:1 › an area that is cut appears without a reload, and joins its neighbour
-  127 passed (1.7m)
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
 
-Checks failed in 106.0s
-make[1]: *** [check-frontend] Error 1
-make: *** [check] Error 2
+OK
 ```
 <!-- end -->
