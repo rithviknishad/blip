@@ -42,6 +42,7 @@ const preview = (
 
 export default defineConfig({
   testDir: "./tests/journeys",
+  globalSetup: "./tests/helpers/oneAtATime.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

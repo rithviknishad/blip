@@ -53,17 +53,25 @@ export async function setServerDown(page: Page, down: boolean) {
 
 /** No known accessibility problem, and nothing wider than the screen. */
 export async function expectAccessible(page: Page) {
-  // Colours are measured wrongly while something fades.
-  await page.evaluate(() =>
-    Promise.all(
-      document
+  // Colours are measured wrongly while something fades. A part that was only
+  // just added starts to fade a moment later, so the page must stay still for
+  // ten frames.
+  await page.evaluate(async () => {
+    for (let still = 0; still < 10; still++) {
+      const moving = document
         .getAnimations()
         .filter(
-          ({ effect }) => effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map(({ finished }) => finished.catch(() => undefined)),
-    ),
-  );
+          ({ effect, playState }) =>
+            playState === "running" &&
+            effect?.getComputedTiming().iterations !== Infinity,
+        );
+      if (moving.length) still = 0;
+      await Promise.all(
+        moving.map(({ finished }) => finished.catch(() => undefined)),
+      );
+      await new Promise(requestAnimationFrame);
+    }
+  });
   const { violations } = await new AxeBuilder({ page })
     // Base UI's invisible focus traps. In Safari they are nameless buttons on
     // purpose, or VoiceOver would walk out of an open dialog. They pass the
