@@ -49,7 +49,7 @@ Goal: one tap shows a mission, says exactly why it is in its state, and offers t
    - A failure: `toast.error(commandErrorText(error))`, except `declined`.
 4. `MissionCard/MissionCard.tsx`: reads `missionId` from the route and the mission from `useWorld()`.
    - A `section` with class `card glass`, in a `div` with class `bottom` on phones. `aria-label` is the title. The heading takes the focus when the card opens, like `SheetHeader`. `Escape` closes it.
-   - On a phone the card takes the place of the bar and the legend. Like `HudSheet`, it reports its height: a `ResizeObserver` sets `mapInsetsAtom` to `{ left: 0, bottom: height + 22 }`, and closing sets it back to 0. On wide screens it leaves the insets alone.
+   - On a phone the card stands on the command bar (`cardSlotAtom`), so that Blip can be told about the mission, and takes the place of the legend. (Changed after 1K: at first it covered the bar.) Like `HudSheet`, it reports what it covers: a `ResizeObserver` sets `mapInsetsAtom`, and closing sets it back to 0. On wide screens it leaves the insets alone.
    - Header: `MissionIcon`, the title (`h2`, class `disp`, and `long` over 28 characters), a line with place, distance and `estimate`, joined with commas; `anywhere` without a place; `you_are_here` instead of the distance when it is within the place's `arrival_radius_m`. A close button to `/`, and nothing else: more buttons here crush the title on a phone.
    - The state line: icon (`LockIcon`, `ClockIcon`, `CircleDotIcon`), the text of `statusLine`, class `state` with `warn` or `bad`, `role="status"`.
    - Buttons in `.acts`:

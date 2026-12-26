@@ -109,7 +109,18 @@ export function MapControls() {
   };
 
   return (
-    <div className="side fade">
+    <div
+      className="side fade"
+      // A card on a phone pushes them up, so that they stand right above it.
+      style={
+        insets.bottom > 0
+          ? {
+              top: `min(50% + 42px, 100% - ${insets.bottom + 12}px)`,
+              transform: "translateY(-100%)",
+            }
+          : undefined
+      }
+    >
       <button
         type="button"
         className="ib glass focus-ring"

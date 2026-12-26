@@ -426,8 +426,9 @@ export function useAiMode(): {
     enabled: aiOn && connection === "online",
   });
   let mode: AiMode = "on";
-  if (!aiOn) mode = "off_by_you";
-  else if (connection !== "online") mode = connection;
+  // The connection comes first: it also stops everything that is not AI.
+  if (connection !== "online") mode = connection;
+  else if (!aiOn) mode = "off_by_you";
   else if (status.data?.text === "off") mode = "off";
   else if (status.data?.text === "limit_reached") mode = "limit";
   return { mode, enabled: mode === "on", answered: status.data !== undefined };
