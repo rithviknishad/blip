@@ -15,6 +15,7 @@ import { getDevicePosition } from "@/lib/geolocation";
 import { queryClient } from "@/Utils/request/queryClient";
 import { getDefaultStore } from "jotai";
 
+export { directionsUrl } from "@/commands/registry";
 export type * from "@/commands/schemas";
 export type * from "@/commands/types";
 export { CommandError } from "@/commands/types";

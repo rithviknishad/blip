@@ -18,7 +18,7 @@ interface RadioTilesProps<Value extends string> extends Omit<
   tiles: readonly RadioTile<Value>[];
 }
 
-/** One choice out of a few, each with a picture. */
+/** One choice out of a few, each with a picture. A plain icon gets its size here. */
 export function RadioTiles<Value extends string>({
   className,
   tiles,
@@ -40,7 +40,7 @@ export function RadioTiles<Value extends string>({
           key={value}
           value={value}
           aria-label={label}
-          className="grid min-h-16 min-w-0 cursor-pointer place-items-center content-center gap-1 rounded-[14px] bg-hud-raised px-1 py-2 text-center text-sm font-semibold focus-ring hover:bg-hud-press data-checked:inset-ring-[2.5px] data-checked:inset-ring-ink [&_svg]:size-6"
+          className="grid min-h-16 min-w-0 cursor-pointer place-items-center content-center gap-1 rounded-[14px] bg-hud-raised px-1 py-2 text-center text-sm font-semibold focus-ring hover:bg-hud-press data-checked:inset-ring-[2.5px] data-checked:inset-ring-ink [&>svg]:size-6"
         >
           {icon}
           <span className="max-w-full wrap-anywhere">{label}</span>

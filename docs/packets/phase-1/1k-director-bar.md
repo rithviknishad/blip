@@ -44,7 +44,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
    - `answer(tap)`: `say` asks again with that text. `save_place` runs `dispatch("save_place", { name, category, search_result_id })` and then asks again with the name of the place. `drop_pin` puts the first text of `earlier` back into the field and goes to `/places/new`.
    - Any new text while a question is open counts as its answer. Closing the question (`actions.close`) drops it.
 2. `useBrief.ts`: when AI is on, online, `world.ready` and `canBrief(world)`: ask `fetchBrief` with TanStack Query, key `["brief", briefKey(world)]`, `staleTime` 10 minutes, no retry. Write `briefNextAtom`, and null when there is no brief.
-3. `Brief.tsx`: a `p` with class `brief glass`, in the `top` area below the objective, with `BlipMark` and one of these, the first that applies:
+3. `Brief.tsx`: a `p` with class `brief glass`, with `BlipMark` and one of these, the first that applies:
    1. `line` of `useDirector`, until 60 s after it came or until the next `ask`
    2. `director:thinking` while asking
    3. the brief: `headline` and `reason`
@@ -52,14 +52,13 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
    5. `director:brief_loading` while the world is not ready
 
    `aria-live="polite"`. At most 4 lines, then it scrolls. Not shown while there are no missions: 1P shows the empty state.
-4. `CommandBar.tsx`: a `form` with class `bar` in the `bottom` area.
+4. `CommandBar.tsx`: a `form` with class `bar`. `AppLayout` places it, and the brief, and lifts both over the on-screen keyboard: no `top`, `bottom` or `--keyboard` here.
    - `label` with class `say glass` (and `has` with text), an `input` with `aria-label` and placeholder `director:bar_label`, `enterKeyHint="send"`, `maxLength` 2000, `autoComplete="off"`, `data-key="/"`, and a submit button with class `send` and the name `director:send`.
    - The mic: class `mic`, name `voice:talk`. In Phase 1 a tap focuses the field, which opens the keyboard with its own dictation.
    - Above the bar, a row with class `tries`: the answers while there is a question (`role="group"`, `director:answers`), or, while the field has the focus and is empty, up to 3 suggestions (`director:suggestions`): `try_now`, `try_add`, and `try_week` when there is a `roster` mission, with its title. A tap on a suggestion fills the field and does not send it.
    - `barTextAtom` fills the field, gives it the focus, and is set back to null.
-   - The bar stands on the on-screen keyboard: `bottom` includes `var(--keyboard)`.
    - Hidden while `pickingAtom` is true, or on a phone while a sheet or a card takes its place (`mapInsetsAtom.bottom` over 0).
-5. AI off (`aiOnAtom` false, or `ai/status/` says `off` or `limit_reached`): the field and the mic are disabled, no `ai/` route is called, and above the bar one line says `director:off_by_you`, `director:off` or `director:limit`, with a link to `/missions/new` (`director:add_by_form`). Offline is the same with `hud:offline`.
+5. AI off (`aiOnAtom` false, or `ai/status/` says `off` or `limit_reached`): the field and the mic are disabled, no `ai/` route is called, and above the bar one line says `director:off_by_you`, `director:off` or `director:limit`, with a link to `/missions/new` (`director:add_by_form`). Offline is the same with `hud:offline`, or `hud:server_unreachable` when only the API is out of reach. While a sheet is open beside the map (`mapInsetsAtom.left` over 0) the line is left out, because the sheet says it: one notice, never two.
 
 ## Acceptance
 - [ ] `useDirector.test.tsx` has one test for each row of the outcome table, each kind of answer, the 15 s limit, and a second `ask` while the first runs

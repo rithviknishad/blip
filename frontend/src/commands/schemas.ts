@@ -205,7 +205,7 @@ export const missionFields = {
       "IDs of missions that must be done or skipped before this one unlocks. This replaces the old list.",
     ),
   estimate_minutes: z
-    .int()
+    .int({ error: "mission:validation.estimate" })
     .min(1, { error: "mission:validation.estimate" })
     .max(1440, { error: "mission:validation.estimate" })
     .nullable()
