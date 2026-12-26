@@ -3,6 +3,7 @@
  * director; answers to its questions and suggestions sit above the bar. The
  * layout places and lifts this part (AppLayout). Packet 1K.
  */
+import type { Answer } from "@/ai/director";
 import { barTextAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import {
@@ -21,6 +22,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
@@ -62,13 +64,21 @@ export function CommandBar() {
     const words = text.trim();
     if (!enabled || !words || thinking) return;
     void ask(words).then((outcome) => {
-      if (usesWords(outcome)) setText("");
+      // Only the words that were sent go. Words typed meanwhile stay.
+      if (usesWords(outcome))
+        setText((current) => (current === words ? "" : current));
     });
   };
 
   const close = () => {
     reset();
     setText("");
+    input.current?.focus();
+  };
+
+  const tap = (item: Answer) => {
+    void answer(item.tap);
+    input.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -84,7 +94,8 @@ export function CommandBar() {
     ...(roster ? [t("director:try_week", { title: roster.title })] : []),
   ].slice(0, SUGGESTIONS);
 
-  const question = state.phase === "question";
+  // Answers stay in place while Blip thinks, disabled, so the choice is not lost.
+  const question = state.phase !== "idle" && state.answers.length > 0;
   const showSuggestions = focused && text === "" && !question;
 
   const offLine = {
@@ -97,8 +108,14 @@ export function CommandBar() {
   // While a sheet is open beside the map, the sheet already says it: one notice, never two.
   const showOffLine = mode !== "on" && insets.left === 0;
 
+  // Focus that moves inside the bar keeps the suggestions, so Tab and VoiceOver can reach them.
+  const leaveBar = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+      setFocused(false);
+  };
+
   return (
-    <>
+    <div className="contents" onBlur={leaveBar}>
       {(question || showSuggestions) && (
         <div
           className="tries"
@@ -114,7 +131,7 @@ export function CommandBar() {
                   className="glass"
                   key={`${index}-${item.label}`}
                   disabled={thinking}
-                  onClick={() => void answer(item.tap)}
+                  onClick={() => tap(item)}
                 >
                   {item.label}
                 </button>
@@ -149,7 +166,12 @@ export function CommandBar() {
       {showOffLine && (
         <p className="glass m-0 px-3.5 py-2.5" role="status">
           {offLine[mode]}{" "}
-          <Link to="/missions/new">{t("director:add_by_form")}</Link>
+          <Link
+            to="/missions/new"
+            className="inline-flex min-h-12 items-center"
+          >
+            {t("director:add_by_form")}
+          </Link>
         </p>
       )}
       <form className="bar" onSubmit={submit}>
@@ -167,7 +189,6 @@ export function CommandBar() {
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
             onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
           />
           <button
             type="submit"
@@ -188,6 +209,6 @@ export function CommandBar() {
           <MicIcon aria-hidden />
         </button>
       </form>
-    </>
+    </div>
   );
 }

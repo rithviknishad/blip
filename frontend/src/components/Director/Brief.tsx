@@ -1,7 +1,9 @@
 /**
  * What Blip says is next, or what it just answered. It is the first of these
- * that applies: the director's line, the director thinking, the brief, the
- * plain line from the engine, or a loading note. Packet 1K.
+ * that applies: the director's line, the director thinking, the brief, or the
+ * plain line from the engine. Nothing is shown while the day loads or when
+ * there are no missions. The live region is always there, so its text is
+ * announced when it changes. Packet 1K.
  */
 import { plainLine } from "@/ai/plainLine";
 import { BlipMark } from "@/components/Common/BlipMark";
@@ -41,21 +43,21 @@ export function Brief() {
     (state.phase === "question" ||
       (shownAt !== null && now - shownAt < LINE_MS));
 
-  let text: string;
+  let text: string | null = null;
   if (lineLive && state.line) text = state.line;
   else if (state.phase === "thinking") text = `${t("thinking")}…`;
-  else if (!world.ready) text = t("brief_loading");
-  else if (world.missions.length === 0) return null;
+  else if (!world.ready || world.missions.length === 0) text = null;
   else if (brief) text = `${brief.headline} ${brief.reason}`;
   else text = plainLine(world);
 
   return (
-    <p
-      className="brief glass m-0 max-h-[5.4em] overflow-y-auto"
-      aria-live="polite"
-    >
-      <BlipMark />
-      <span>{text}</span>
-    </p>
+    <div aria-live="polite">
+      {text !== null && (
+        <p className="brief glass m-0 max-h-[calc(5.4em+20px)] overflow-y-auto">
+          <BlipMark />
+          <span>{text}</span>
+        </p>
+      )}
+    </div>
   );
 }

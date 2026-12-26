@@ -89,6 +89,7 @@ test("a question, a tap on an answer, then the mission", async ({
   await expectAccessible(page);
 
   await answers.getByRole("button", { name: "Harbour gallery" }).click();
+  await expect(bar(page)).toBeFocused();
   await expect(page.getByText("On the map.", { exact: true })).toBeVisible();
 });
 
@@ -140,6 +141,18 @@ test("a delete asks first, and Keep it changes nothing", async ({
   await dialog.getByRole("button", { name: "Keep it" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Undone")).toHaveCount(0);
+  // The words stayed, and the mission is still on the device.
+  await expect(bar(page)).toHaveValue("Delete the parcel");
+  // The mock keeps its missions in sessionStorage, after every answer of the API.
+  const ids = await page.evaluate(
+    () =>
+      (
+        JSON.parse(sessionStorage.getItem("blip.mock.state") ?? "{}") as {
+          missions?: { id: string }[];
+        }
+      ).missions?.map(({ id }) => id) ?? [],
+  );
+  expect(ids).toContain(POST_THE_PARCEL);
 });
 
 test("an answer that fails leaves the words in the field", async ({
@@ -176,6 +189,10 @@ test("with AI off, the bar is disabled and no AI request is sent", async ({
       "Blip's AI is off. Turn it on in settings, or add missions by form.",
     ),
   ).toBeVisible();
+  const addByForm = await page
+    .getByRole("link", { name: "Add by form" })
+    .boundingBox();
+  expect(addByForm?.height).toBeGreaterThanOrEqual(48);
   await page.getByRole("link", { name: "Add by form" }).click();
   await expect(page).toHaveURL(/\/missions\/new/);
   await page.goBack();
@@ -213,4 +230,50 @@ test("the bar and the mic are the largest controls, at least 64 px high", async 
   for (const other of others) {
     expect(other.height, other.name).toBeLessThanOrEqual(mic?.height ?? 64);
   }
+});
+
+test("a long reply is four lines high and scrolls, and a change with no reply says what it did", async ({
+  page,
+}, info) => {
+  await signIn(page, info);
+  const reply =
+    "Ferry at 6:40, then the stall after it, then the gallery by the harbour road, and the parcel office before it shuts for the day, so keep the bag with you. Then walk back along the water to the old town, past the market, and check the post box by the bakery before the last bus leaves, because the parcel must go out today and the office keeps no late hours at all.";
+  await queueCommands(page, [
+    proposal({ reply }),
+    proposal({
+      commands: [
+        {
+          name: "update_mission",
+          args: { mission_id: POST_THE_PARCEL, title: "Post the parcel today" },
+        },
+      ],
+    }),
+  ]);
+
+  await say(page, "Tell me the plan");
+  const brief = page.locator("p.brief");
+  await expect(brief).toContainText("Ferry at 6:40");
+  const shape = await brief.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const padding =
+      parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    return {
+      height: el.getBoundingClientRect().height,
+      line: parseFloat(style.lineHeight),
+      padding,
+      client: el.clientHeight,
+      scroll: el.scrollHeight,
+    };
+  });
+  // Four lines of text, the padding included, and the rest scrolls.
+  expect(
+    Math.abs(shape.height - (4 * shape.line + shape.padding)),
+  ).toBeLessThanOrEqual(2);
+  expect(shape.scroll).toBeGreaterThan(shape.client);
+
+  await say(page, "Post the parcel today");
+  await expect(
+    page.getByText("Post the parcel today saved", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 });

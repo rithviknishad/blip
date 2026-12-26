@@ -1,19 +1,27 @@
-import { askDirector, type Outcome } from "@/ai/director";
+import { askDirector, type Answer, type Outcome } from "@/ai/director";
 import { idOf, mission } from "@/ai/testWorld";
 import { barTextAtom, hiddenKindsAtom, showOnMapAtom } from "@/atoms/hud";
+import { aiOnAtom } from "@/atoms/settings";
 import { CommandError, dispatch, type BatchResult } from "@/commands";
 import {
   directorAtom,
   firstOfNextMonth,
+  forgetDirector,
   resetDirector,
   useDirector,
 } from "@/components/Director/useDirector";
 import { toastWithUndo } from "@/lib/undoToast";
+import { queries } from "@/Utils/request/queries";
+import { queryClient } from "@/Utils/request/queryClient";
+import { endSession, startSession } from "@/Utils/request/session";
 import { act, renderHook } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
+const { navigate, testState } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  testState: { missions: [] as unknown[] },
+}));
 
 vi.mock("@/ai/director", () => ({ askDirector: vi.fn() }));
 vi.mock("@/lib/undoToast", () => ({ toastWithUndo: vi.fn() }));
@@ -24,7 +32,7 @@ vi.mock("@/commands", async (importOriginal) => ({
 }));
 vi.mock("@/world/useWorld", async () => {
   const { world } = await import("@/ai/testWorld");
-  return { useWorld: () => world({ missions: [mission(1)] }) };
+  return { useWorld: () => world({ missions: testState.missions as never }) };
 });
 
 const store = getDefaultStore();
@@ -72,6 +80,13 @@ async function run(
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
+  forgetDirector();
+  testState.missions = [mission(1)];
+  queryClient.removeQueries({ queryKey: queries.missions().queryKey });
+  ask.mockResolvedValue(done());
+  save.mockReset();
+  queryClient.removeQueries({ queryKey: queries.aiStatus().queryKey });
+  store.set(aiOnAtom, true);
   resetDirector();
   store.set(hiddenKindsAtom, []);
   store.set(showOnMapAtom, null);
@@ -397,5 +412,210 @@ describe("limits and repeats", () => {
     });
     expect(store.get(directorAtom).phase).toBe("idle");
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("round 2: asking and saving", () => {
+  const place = {
+    name: "Harbour gallery",
+    address: "",
+    category: "culture",
+    osm_id: "osm-1",
+  } as never;
+  const question = (
+    answers: Answer[] = [
+      { label: "Harbour gallery", tap: { type: "save_place", result: place } },
+    ],
+  ): Outcome => ({
+    type: "question",
+    question: "Where?",
+    answers,
+  });
+
+  it("an answer tap asks nothing while AI is off", async () => {
+    const hook = setup();
+    await run(
+      hook,
+      "Return the ladder",
+      question([{ label: "Dock", tap: { type: "say", text: "Dock" } }]),
+    );
+    store.set(aiOnAtom, false);
+    await act(async () => {
+      await hook.result.current.answer({ type: "say", text: "Dock" });
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("nothing is asked when the status says the AI is off or over its limit", async () => {
+    queryClient.setQueryData(queries.aiStatus().queryKey, {
+      text: "limit_reached",
+      stt: "ready",
+      tts: "ready",
+      spent_this_month: 10,
+      monthly_limit: 10,
+    });
+    const hook = setup();
+    await act(async () => {
+      await hook.result.current.ask("Post the parcel");
+    });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("a double tap on a place saves it once", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    save.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)) as never,
+    );
+    ask.mockResolvedValue(done());
+    const hook = setup();
+    await run(hook, "Return the ladder", question());
+    let first: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      first = hook.result.current.answer({ type: "save_place", result: place });
+      void hook.result.current.answer({ type: "save_place", result: place });
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(store.get(directorAtom).phase).toBe("thinking");
+    await act(async () => {
+      finish({
+        ok: true,
+        data: { id: "p-1", name: "Harbour gallery" },
+        undo: null,
+      });
+      await first;
+    });
+  });
+
+  it("X during a save stops the ask that comes after it", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    save.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)) as never,
+    );
+    const hook = setup();
+    await run(hook, "Return the ladder", question());
+    let pending: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      pending = hook.result.current.answer({
+        type: "save_place",
+        result: place,
+      });
+    });
+    act(() => hook.result.current.reset());
+    await act(async () => {
+      finish({
+        ok: true,
+        data: { id: "p-1", name: "Harbour gallery" },
+        undo: null,
+      });
+      await pending;
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("a place saved before a failed ask is not saved again when its option is tapped again", async () => {
+    save.mockResolvedValue({
+      ok: true,
+      data: { id: "p-1", name: "Harbour gallery" },
+      undo: null,
+    } as never);
+    ask
+      .mockResolvedValueOnce({
+        type: "failed",
+        reason: "unavailable",
+        error: null,
+        undo: null,
+      })
+      .mockResolvedValueOnce(done());
+    const hook = setup();
+    await run(hook, "Return the ladder", question());
+    await act(async () => {
+      await hook.result.current.answer({ type: "save_place", result: place });
+    });
+    await act(async () => {
+      await hook.result.current.answer({ type: "save_place", result: place });
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledTimes(3);
+    expect(ask.mock.calls[2][0]).toMatchObject({ text: "Harbour gallery" });
+  });
+
+  it("sign-out clears the exchange, and a late answer does not come back", async () => {
+    startSession({ access: "mock-access.1.a", refresh: "mock-refresh.a" });
+    const hook = setup();
+    await run(
+      hook,
+      "Return the ladder",
+      question([{ label: "Dock", tap: { type: "say", text: "Dock" } }]),
+    );
+    let finish: (value: Outcome) => void = () => undefined;
+    ask.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    let pending: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      pending = hook.result.current.ask("Dock");
+    });
+    act(() => endSession());
+    expect(store.get(directorAtom)).toMatchObject({
+      phase: "idle",
+      line: null,
+      answers: [],
+    });
+    await act(async () => {
+      finish(done({ reply: "Late." }));
+      await pending;
+    });
+    expect(store.get(directorAtom).line).toBeNull();
+  });
+});
+
+describe("round 2: notices for every write", () => {
+  it("an update with no reply still says what was saved, with Undo", async () => {
+    const hook = setup();
+    await run(
+      hook,
+      "Rename the ferry",
+      done({
+        batch: batch([
+          {
+            name: "update_mission",
+            ok: true,
+            data: { ...mission(1), title: "Catch the ferry" },
+          },
+        ]),
+      }),
+    );
+    expect(toast).toHaveBeenCalledWith("Catch the ferry saved", undo);
+  });
+
+  it("a delete with no reply says what was deleted, with Undo", async () => {
+    queryClient.setQueryData(queries.missions().queryKey, []);
+    const hook = setup();
+    await run(
+      hook,
+      "Delete it",
+      done({
+        batch: batch([{ name: "delete_mission", ok: true, data: null }]),
+      }),
+    );
+    expect(toast).toHaveBeenCalledWith("Mission 1 deleted", undo);
+  });
+
+  it("sending the same week again says how many days it has, never 0", async () => {
+    const day = { date: "2026-12-29" } as never;
+    testState.missions = [
+      mission(1, { overrides: [day, { date: "2026-12-30" } as never] }),
+    ];
+    const hook = setup();
+    const same = {
+      name: "set_days",
+      ok: true,
+      data: {
+        ...mission(1),
+        overrides: [day, { date: "2026-12-30" } as never],
+      },
+    } as never;
+    await run(hook, "The same week", done({ batch: batch([same]) }));
+    expect(toast).toHaveBeenCalledWith("Mission 1: 2 days set.", undo);
   });
 });

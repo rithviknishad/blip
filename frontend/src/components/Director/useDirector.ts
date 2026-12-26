@@ -10,13 +10,20 @@ import { aiOnAtom } from "@/atoms/settings";
 import { dispatch, type BatchResult } from "@/commands";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
+import type { AiStatus } from "@/types/ai/ai";
 import {
   MISSION_KINDS,
   type MissionKind,
   type MissionRead,
 } from "@/types/mission/mission";
-import { useConnection, type Connection } from "@/Utils/request/connectivity";
+import {
+  getConnection,
+  useConnection,
+  type Connection,
+} from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
+import { queryClient } from "@/Utils/request/queryClient";
+import { subscribeSession } from "@/Utils/request/session";
 import type { World } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { useQuery } from "@tanstack/react-query";
@@ -56,9 +63,16 @@ export const directorAtom = atom<DirectorState>(EMPTY);
 /** When `line` came, for the 60 seconds it stays on the brief. */
 export const lineShownAtAtom = atom<number | null>(null);
 
-/** Set by `ask`, cleared by `reset`. A result only settles the state while it is current. */
-let current: object | null = null;
+/**
+ * The one operation that may run at a time: an ask, or a save from an option.
+ * `reset` and sign-out clear it, so whatever comes back late is dropped.
+ */
+let busy: object | null = null;
 let inflight: AbortController | null = null;
+/** Counts sign-ins and sign-outs. A result from an older count is dropped. */
+let session = 0;
+/** Places saved from an option, by the option's search ID, so a tap saves once. */
+const savedPlaces = new Map<string, string>();
 
 const update = (patch: Partial<DirectorState>) =>
   store.set(directorAtom, (state) => ({ ...state, ...patch }));
@@ -67,6 +81,19 @@ const showLine = (line: string | null) => {
   update({ line });
   store.set(lineShownAtAtom, line ? Date.now() : null);
 };
+
+/**
+ * The one place that decides whether Blip may be asked now: AI on, the API
+ * reachable, and the status not "off" or "limit_reached". Every way to ask uses it.
+ */
+function mayAsk(): boolean {
+  if (!store.get(aiOnAtom)) return false;
+  if (getConnection() !== "online") return false;
+  const status = queryClient.getQueryData<AiStatus>(
+    queries.aiStatus().queryKey,
+  );
+  return status?.text !== "off" && status?.text !== "limit_reached";
+}
 
 /**
  * The 1st of next month, as the user's own clock says it. `localNow` is the
@@ -112,21 +139,46 @@ function daysChanged(before: World, mission: MissionRead) {
     .length;
 }
 
+/** Titles of the missions of `before` that are no longer on the device. */
+function removedTitles(before: World): string[] {
+  const cached = queryClient.getQueryData<MissionRead[]>(
+    queries.missions().queryKey,
+  );
+  if (!cached) return [];
+  const kept = new Set(cached.map(({ id }) => id));
+  return before.missions
+    .filter(({ id }) => !kept.has(id))
+    .map(({ title }) => title);
+}
+
+/** The notice for a batch. Every write has one, so there is always something to undo. */
 function noticeForBatch(batch: BatchResult, before: World, reply: string) {
-  const only = batch.results.length === 1 ? batch.results[0] : null;
-  if (only?.ok && only.name === "set_days") {
+  const ok = batch.results.filter((result) => result.ok);
+  const only = batch.results.length === 1 && ok.length === 1 ? ok[0] : null;
+  if (only?.name === "set_days") {
     const mission = only.data as MissionRead;
-    return i18n.t("director:days_set", {
-      title: mission.title,
-      count: daysChanged(before, mission),
-    });
+    const changed = daysChanged(before, mission);
+    // Sent again, nothing changes: say how many days the week has now.
+    const days = changed > 0 ? changed : mission.overrides.length;
+    if (days > 0)
+      return i18n.t("director:days_set", { title: mission.title, count: days });
+    return i18n.t("mission:saved", { title: mission.title });
   }
-  const created = batch.results.filter(
-    (r) => r.ok && r.name === "create_mission",
+  const created = ok.filter(
+    (result) => result.name === "create_mission",
   ).length;
   if (created === 1) return i18n.t("director:added_one");
   if (created > 1) return i18n.t("director:added_many", { count: created });
-  return reply;
+  if (reply) return reply;
+  const removed = removedTitles(before);
+  if (removed.length === 1)
+    return i18n.t("mission:deleted", { title: removed[0] });
+  const updated = ok.find((result) => result.name === "update_mission");
+  if (updated)
+    return i18n.t("mission:saved", {
+      title: (updated.data as MissionRead).title,
+    });
+  return i18n.t("mission:status_done");
 }
 
 function failureText(
@@ -163,8 +215,10 @@ function apply(
           hiddenKindsAtom,
           store.get(hiddenKindsAtom).filter((kind) => !kinds.has(kind)),
         );
-        const message = noticeForBatch(outcome.batch, before, outcome.reply);
-        if (message) toastWithUndo(message, outcome.batch.undo);
+        toastWithUndo(
+          noticeForBatch(outcome.batch, before, outcome.reply),
+          outcome.batch.undo,
+        );
         update({ phase: "idle", text: "", earlier: [], answers: [] });
         showLine(outcome.reply || null);
         return true;
@@ -214,17 +268,32 @@ function apply(
   }
 }
 
-/** Sends one sentence. Returns null when a request is already running. */
+/** Puts the state back as it was before a request that did not settle it. */
+function restore(before: DirectorState) {
+  update({
+    phase: before.phase === "question" ? "question" : "idle",
+    earlier: before.earlier,
+    answers: before.answers,
+    line: before.phase === "question" ? before.line : null,
+  });
+}
+
+/**
+ * Sends one sentence. Returns null when a request is already running, or when
+ * Blip may not be asked. `before` is the state the words answer, when a save
+ * came first.
+ */
 export async function runAsk(
   text: string,
   world: World,
   navigate: Navigate,
+  before: DirectorState = store.get(directorAtom),
 ): Promise<Outcome | null> {
-  const before = store.get(directorAtom);
-  if (before.phase === "thinking") return null;
+  if (busy || !mayAsk()) return null;
 
   const token = {};
-  current = token;
+  busy = token;
+  const mine = session;
   const controller = new AbortController();
   inflight = controller;
   let timedOut = false;
@@ -250,8 +319,9 @@ export async function runAsk(
     clearTimeout(timer);
     if (inflight === controller) inflight = null;
   }
-  if (current !== token) return { type: "cancelled" };
-  current = null;
+  // Reset or sign-out came while we waited: the answer is dropped.
+  if (busy !== token || session !== mine) return { type: "cancelled" };
+  busy = null;
 
   if (outcome.type === "cancelled" && timedOut)
     outcome = {
@@ -260,21 +330,10 @@ export async function runAsk(
       error: null,
       undo: null,
     };
-  if (outcome.type === "cancelled") {
-    // Reset ran while we waited, and has already cleared the state.
-    return outcome;
-  }
+  if (outcome.type === "cancelled") return outcome;
 
   const consumed = apply(outcome, world, navigate, text);
-  if (!consumed) {
-    // The words stay in the field, and an open question stays open.
-    update({
-      phase: wasQuestion ? "question" : "idle",
-      earlier: before.earlier,
-      answers: before.answers,
-      line: wasQuestion ? before.line : null,
-    });
-  }
+  if (!consumed) restore(before);
   return outcome;
 }
 
@@ -284,55 +343,94 @@ export async function runTap(
   world: World,
   navigate: Navigate,
 ): Promise<Outcome | null> {
-  if (tap.type === "say") return runAsk(tap.text, world, navigate);
-  if (tap.type === "save_place") {
-    const saved = await dispatch(
-      "save_place",
-      {
-        name: tap.result.name,
-        category: tap.result.category,
-        search_result_id: tap.result.osm_id,
-      },
-      { source: "text" },
-    );
-    if (!saved.ok) {
-      toastWithUndo(commandErrorText(saved.error), null);
-      return null;
-    }
-    return runAsk(saved.data.name, world, navigate);
+  if (tap.type === "drop_pin") {
+    // Drop a pin: the words come back into the field, and the place form opens.
+    const first = store.get(directorAtom).earlier[0]?.text ?? null;
+    busy = null;
+    inflight?.abort();
+    store.set(barTextAtom, first);
+    store.set(lineShownAtAtom, null);
+    update({ phase: "idle", text: "", earlier: [], answers: [], line: null });
+    void navigate({ to: "/places/new" });
+    return null;
   }
-  // Drop a pin: the words come back into the field, and the place form opens.
-  const first = store.get(directorAtom).earlier[0]?.text ?? null;
-  store.set(barTextAtom, first);
-  store.set(lineShownAtAtom, null);
-  update({ phase: "idle", text: "", earlier: [], answers: [], line: null });
-  void navigate({ to: "/places/new" });
-  return null;
+  if (busy || !mayAsk()) return null;
+  if (tap.type === "say") return runAsk(tap.text, world, navigate);
+
+  const { result } = tap;
+  const before = store.get(directorAtom);
+  const known = savedPlaces.get(result.osm_id);
+  if (known !== undefined) return runAsk(result.name, world, navigate, before);
+
+  const token = {};
+  busy = token;
+  const mine = session;
+  update({ phase: "thinking" });
+  const saved = await dispatch(
+    "save_place",
+    {
+      name: result.name,
+      category: result.category,
+      search_result_id: result.osm_id,
+    },
+    { source: "text" },
+  );
+  // Reset or sign-out came first: the save may finish, but nothing is asked after it.
+  if (busy !== token || session !== mine) return { type: "cancelled" };
+  busy = null;
+  if (!saved.ok) {
+    restore(before);
+    toastWithUndo(commandErrorText(saved.error), null);
+    return null;
+  }
+  savedPlaces.set(result.osm_id, saved.data.id);
+  toastWithUndo(i18n.t("place:saved", { name: saved.data.name }), saved.undo);
+  return runAsk(saved.data.name, world, navigate, before);
 }
 
 /** Closes an open question, and forgets the exchange. Cancels a request still running. */
 export function resetDirector() {
-  current = null;
+  busy = null;
   inflight?.abort();
   inflight = null;
   store.set(directorAtom, EMPTY);
   store.set(lineShownAtAtom, null);
 }
 
+/** A sign-in or a sign-out starts from nothing: no question, no late answer, no saved place. */
+export function forgetDirector() {
+  session += 1;
+  savedPlaces.clear();
+  resetDirector();
+}
+
+subscribeSession(forgetDirector);
+
 export type AiMode =
   "on" | "off_by_you" | "off" | "limit" | Exclude<Connection, "online">;
 
-/** Why the director is or is not available. Also the one place that asks `ai/status/`. */
-export function useAiMode(): { mode: AiMode; enabled: boolean } {
+/**
+ * Why the director is or is not available. Also the one place that asks
+ * `ai/status/`. `answered` is true once the status has come back.
+ */
+export function useAiMode(): {
+  mode: AiMode;
+  enabled: boolean;
+  answered: boolean;
+} {
   const aiOn = useAtomValue(aiOnAtom);
   const connection = useConnection();
-  const status = useQuery({ ...queries.aiStatus(), enabled: aiOn });
+  // No `ai/` route is called while AI is off or the API cannot be reached.
+  const status = useQuery({
+    ...queries.aiStatus(),
+    enabled: aiOn && connection === "online",
+  });
   let mode: AiMode = "on";
   if (!aiOn) mode = "off_by_you";
   else if (connection !== "online") mode = connection;
   else if (status.data?.text === "off") mode = "off";
   else if (status.data?.text === "limit_reached") mode = "limit";
-  return { mode, enabled: mode === "on" };
+  return { mode, enabled: mode === "on", answered: status.data !== undefined };
 }
 
 /** The director: its state, and the three ways to act on it. */

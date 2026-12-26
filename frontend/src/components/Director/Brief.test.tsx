@@ -9,7 +9,9 @@ import {
   lineShownAtAtom,
 } from "@/components/Director/useDirector";
 import { server } from "@/mocks/server";
+import { reportOnline } from "@/Utils/request/connectivity";
 import { queryClient } from "@/Utils/request/queryClient";
+import { startSession } from "@/Utils/request/session";
 import type { World } from "@/world/types";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -42,6 +44,10 @@ const ferry = mission(1, {
 });
 
 beforeEach(() => {
+  startSession({
+    access: `mock-access.${Date.now() + 60_000}.a`,
+    refresh: "mock-refresh.a",
+  });
   queryClient.clear();
   store.set(aiOnAtom, true);
   store.set(directorAtom, {
@@ -162,5 +168,104 @@ describe("Brief", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(asked).toEqual([]);
+  });
+
+  it("is hidden with no missions, and while the day loads, but its live region is always there", () => {
+    state.world = worldOf({ missions: [] });
+    const { container } = renderBrief();
+    expect(container.querySelector("[aria-live='polite']")).not.toBeNull();
+    expect(screen.queryByText("Reading your day…")).toBeNull();
+    expect(container.querySelector("p")).toBeNull();
+  });
+
+  it("is hidden while the world is still loading", () => {
+    state.world = worldOf({ ready: false, missions: [ferry] });
+    const { container } = renderBrief();
+    expect(container.querySelector("[aria-live='polite']")).not.toBeNull();
+    expect(container.querySelector("p")).toBeNull();
+  });
+
+  it("asks for the brief only after the status has answered", async () => {
+    state.world = worldOf({ missions: [ferry] });
+    let releaseStatus: () => void = () => undefined;
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/ai/status/", async () => {
+        await new Promise<void>((resolve) => (releaseStatus = resolve));
+        return HttpResponse.json({
+          text: "ready",
+          stt: "ready",
+          tts: "ready",
+          spent_this_month: 1,
+          monthly_limit: 10,
+        });
+      }),
+      http.post("*/api/v1/ai/brief/", () => {
+        asked.push("brief");
+        return HttpResponse.json({
+          headline: "Next.",
+          next_mission_id: idOf(1),
+          reason: "Now.",
+          order: [idOf(1)],
+        });
+      }),
+    );
+    renderBrief();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(asked).toEqual([]);
+    await act(async () => releaseStatus());
+    await waitFor(() => expect(asked).toEqual(["brief"]));
+  });
+
+  it.each([
+    ["off", "off"],
+    ["limit reached", "limit_reached"],
+  ])("never asks for the brief when the status says %s", async (_, status) => {
+    state.world = worldOf({ missions: [ferry] });
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/ai/status/", () =>
+        HttpResponse.json({
+          text: status,
+          stt: "ready",
+          tts: "ready",
+          spent_this_month: 10,
+          monthly_limit: 10,
+        }),
+      ),
+      http.post("*/api/v1/ai/brief/", () => {
+        asked.push("brief");
+        return HttpResponse.json({});
+      }),
+    );
+    renderBrief();
+    expect(
+      await screen.findByText(plainLine(state.world!)),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it("is not asked for while the server is unreachable", async () => {
+    state.world = worldOf({ missions: [ferry] });
+    reportOnline(false);
+    const asked: string[] = [];
+    server.use(
+      http.post("*/api/v1/ai/brief/", () => {
+        asked.push("brief");
+        return HttpResponse.json({});
+      }),
+    );
+    renderBrief();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(asked).toEqual([]);
+    expect(screen.getByText(plainLine(state.world!))).toBeInTheDocument();
+    reportOnline(true);
   });
 });

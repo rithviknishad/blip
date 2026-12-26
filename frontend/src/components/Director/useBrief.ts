@@ -12,8 +12,9 @@ import { useEffect } from "react";
 
 export function useBrief() {
   const world = useWorld();
-  const { enabled: aiOn } = useAiMode();
-  const enabled = aiOn && world.ready && canBrief(world);
+  // The brief waits for the status to answer, and never asks while AI is off or over its limit.
+  const { enabled: aiOn, answered } = useAiMode();
+  const enabled = aiOn && answered && world.ready && canBrief(world);
   const brief = useQuery({
     queryKey: ["brief", briefKey(world)],
     queryFn: ({ signal }) => fetchBrief(world, signal),
