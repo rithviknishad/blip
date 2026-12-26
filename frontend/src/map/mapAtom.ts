@@ -23,12 +23,16 @@ export function frameMap(
   map: MapLibreMap,
   insets: MapInsets,
   position?: Coordinates,
-  { minZoom = 15.5, room = insets.bottom ? PIN_ROOM : 0 } = {},
+  {
+    minZoom = 15.5,
+    zoom = Math.max(map.getZoom(), minZoom),
+    room = insets.bottom ? PIN_ROOM : 0,
+  } = {},
 ) {
   map.easeTo({
     ...(position && {
       center: [position.longitude, position.latitude],
-      zoom: Math.max(map.getZoom(), minZoom),
+      zoom,
     }),
     padding: { top: position ? room : 0, right: 0, ...insets },
     duration: prefersStill() ? 0 : FLIGHT_MS,

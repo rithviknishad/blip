@@ -1,5 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
 
@@ -23,9 +28,19 @@ export async function signIn(page: Page, info: TestInfo) {
   await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
 }
 
-/** From the map to the place book, the way a user goes. */
+/**
+ * From the map to the place book, without a reload. A phone takes the way of
+ * the user: missions, settings, places. A wide screen has no button for the
+ * settings until the board (1L) is there, so it changes the address.
+ */
 export async function openPlaces(page: Page) {
-  await page.getByRole("link", { name: "Places" }).click();
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await page.getByRole("link", { name: "All missions" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Places", exact: true }).click();
+  } else {
+    await page.evaluate(() => window.history.pushState(null, "", "/places"));
+  }
 }
 
 /**
@@ -53,17 +68,25 @@ export async function setServerDown(page: Page, down: boolean) {
 
 /** No known accessibility problem, and nothing wider than the screen. */
 export async function expectAccessible(page: Page) {
-  // Colours are measured wrongly while something fades.
-  await page.evaluate(() =>
-    Promise.all(
-      document
+  // Colours are measured wrongly while something fades. A part that was only
+  // just added starts to fade a moment later, so the page must stay still for
+  // ten frames.
+  await page.evaluate(async () => {
+    for (let still = 0; still < 10; still++) {
+      const moving = document
         .getAnimations()
         .filter(
-          ({ effect }) => effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map(({ finished }) => finished.catch(() => undefined)),
-    ),
-  );
+          ({ effect, playState }) =>
+            playState === "running" &&
+            effect?.getComputedTiming().iterations !== Infinity,
+        );
+      if (moving.length) still = 0;
+      await Promise.all(
+        moving.map(({ finished }) => finished.catch(() => undefined)),
+      );
+      await new Promise(requestAnimationFrame);
+    }
+  });
   const { violations } = await new AxeBuilder({ page })
     // Base UI's invisible focus traps. In Safari they are nameless buttons on
     // purpose, or VoiceOver would walk out of an open dialog. They pass the
@@ -80,4 +103,25 @@ export async function expectAccessible(page: Page) {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** The map's markers, which have no name, so they are found by class. */
+export const markers = (page: Page): Locator => page.locator(".mk-wrap");
+
+/** Waits until the map has stopped changing, and returns its picture. */
+export async function settledMap(page: Page) {
+  const map = page.getByRole("region", { name: "Map" });
+  let previous = await map.screenshot();
+  await expect
+    .poll(
+      async () => {
+        const next = await map.screenshot();
+        const same = next.equals(previous);
+        previous = next;
+        return same;
+      },
+      { intervals: [300], timeout: 15_000 },
+    )
+    .toBe(true);
+  return previous;
 }
