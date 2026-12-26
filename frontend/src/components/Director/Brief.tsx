@@ -1,4 +1,63 @@
-/** What Blip says is next, or its answer. Packet 1K. */
+/**
+ * What Blip says is next, or what it just answered. It is the first of these
+ * that applies: the director's line, the director thinking, the brief, or the
+ * plain line from the engine. Nothing is shown while the day loads or when
+ * there are no missions. The live region is always there, so its text is
+ * announced when it changes. Packet 1K.
+ */
+import { plainLine } from "@/ai/plainLine";
+import { BlipMark } from "@/components/Common/BlipMark";
+import { useBrief } from "@/components/Director/useBrief";
+import {
+  lineShownAtAtom,
+  useDirector,
+} from "@/components/Director/useDirector";
+import { useWorld } from "@/world/useWorld";
+import { useAtomValue } from "jotai";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+const LINE_MS = 60_000;
+
 export function Brief() {
-  return null;
+  const { t } = useTranslation("director");
+  const world = useWorld();
+  const { state } = useDirector();
+  const shownAt = useAtomValue(lineShownAtAtom);
+  const brief = useBrief();
+  // The clock, as last looked at. A timer looks again when the line is due to leave.
+  const [now, setNow] = useState(() => Date.now());
+
+  // The director's line leaves the brief 60 seconds after it came.
+  useEffect(() => {
+    if (shownAt === null) return;
+    const id = setTimeout(
+      () => setNow(Date.now()),
+      shownAt + LINE_MS - Date.now(),
+    );
+    return () => clearTimeout(id);
+  }, [shownAt]);
+
+  const lineLive =
+    state.line !== null &&
+    (state.phase === "question" ||
+      (shownAt !== null && now - shownAt < LINE_MS));
+
+  let text: string | null = null;
+  if (lineLive && state.line) text = state.line;
+  else if (state.phase === "thinking") text = `${t("thinking")}…`;
+  else if (!world.ready || world.missions.length === 0) text = null;
+  else if (brief) text = `${brief.headline} ${brief.reason}`;
+  else text = plainLine(world);
+
+  return (
+    <div aria-live="polite">
+      {text !== null && (
+        <p className="brief glass m-0 max-h-[calc(5.4em+20px)] overflow-y-auto">
+          <BlipMark />
+          <span>{text}</span>
+        </p>
+      )}
+    </div>
+  );
 }
