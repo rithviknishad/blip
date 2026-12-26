@@ -136,6 +136,7 @@ function ObjectiveLink({
           {world.position && place && (
             <Navigation2Icon
               aria-hidden
+              fill="currentColor"
               className="arrow"
               style={{
                 transform: `rotate(${bearingBetween(world.position, place) - bearing}deg)`,

@@ -28,9 +28,20 @@ export async function signIn(page: Page, info: TestInfo) {
   await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
 }
 
-/** Goes to the place book. The way in from the map is the settings, in 1M. */
+/**
+ * From the map to the place book, without a reload. A phone takes the way of
+ * the user: missions, settings, places. A wide screen has no button for the
+ * settings until the board (1L) is there, so it changes the address.
+ */
 export async function openPlaces(page: Page) {
-  await page.goto("/places");
+  const missions = page.getByRole("link", { name: "Missions", exact: true });
+  if (await missions.isVisible()) {
+    await missions.click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Places", exact: true }).click();
+  } else {
+    await page.evaluate(() => window.history.pushState(null, "", "/places"));
+  }
 }
 
 /**

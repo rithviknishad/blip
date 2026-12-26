@@ -53,8 +53,8 @@ export function Legend() {
             }
           >
             <MissionIcon kind={kind} className="size-[30px]" />
-            <span className="w">{t(word)}</span>
-            <b>{count}</b>
+            {/* The space keeps "Main 2" from being read as "Main2". */}
+            <span className="w">{t(word)}</span> <b>{count}</b>
           </button>
         );
       })}

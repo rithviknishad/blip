@@ -1,6 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   expectAccessible,
@@ -10,11 +8,6 @@ import {
   signIn,
   standInSampleWorld,
 } from "../helpers/app";
-
-/** Where the screenshots of this packet are kept. */
-const SHOTS = fileURLToPath(
-  new URL("../../../docs/evidence/phase-1/img/", import.meta.url),
-);
 
 test("the map is the home screen, with the one objective", async ({
   page,
@@ -32,6 +25,35 @@ test("the map is the home screen, with the one objective", async ({
   await expectAccessible(page);
 });
 
+test("the app opens on the user and the next mission, both on the screen", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+  await settledMap(page);
+  // Nobody tapped "Go to me": the permission was there already.
+  const seen = await page.evaluate(() => {
+    const inside = (element: Element | null | undefined) => {
+      if (!element) return null;
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return (
+        left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight
+      );
+    };
+    const middle = document.querySelector(".me")?.getBoundingClientRect();
+    return {
+      me: inside(document.querySelector(".me")),
+      meX: middle && (middle.left + middle.width / 2) / innerWidth,
+      missions: [...document.querySelectorAll(".mk-wrap")].filter(inside)
+        .length,
+    };
+  });
+  expect(seen.me).toBe(true);
+  expect(seen.meX).toBeCloseTo(0.5, 1);
+  expect(seen.missions).toBeGreaterThan(0);
+});
+
 test("the HUD fades after 6 s without a touch and returns at once", async ({
   page,
 }, info) => {
@@ -45,9 +67,8 @@ test("the HUD fades after 6 s without a touch and returns at once", async ({
 });
 
 test("a tap on a marker opens its card", async ({ page }, info) => {
-  // No position here: with one, the map flies to the user, and the sample
-  // places are too far away to be on screen.
   await setSampleTime(page);
+  await standInSampleWorld(page);
   await signIn(page, info);
   await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
 
@@ -90,7 +111,7 @@ test("the screen never scrolls sideways at 320, 390 and 1440 px", async ({
   }
 });
 
-test("the wide screen, as a screenshot once the map has settled", async ({
+test("the home screen, as a picture in the test results", async ({
   page,
 }, info) => {
   await setSampleTime(page);
@@ -99,7 +120,7 @@ test("the wide screen, as a screenshot once the map has settled", async ({
   await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
   await settledMap(page);
   await page.screenshot({
-    path: join(SHOTS, "1p-desktop-1440.jpg"),
+    path: info.outputPath("home.jpg"),
     type: "jpeg",
   });
 });

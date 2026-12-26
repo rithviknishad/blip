@@ -1,6 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   markers,
@@ -9,11 +7,6 @@ import {
   signIn,
   standInSampleWorld,
 } from "../helpers/app";
-
-/** Where the screenshots of this packet are kept. */
-const SHOTS = fileURLToPath(
-  new URL("../../../docs/evidence/phase-1/img/", import.meta.url),
-);
 
 /** Legend and phone-only parts. Wide screens have the board (1L) instead. */
 test("hiding chores removes their markers, and showing them brings them back", async ({
@@ -53,7 +46,7 @@ test("the legend counts what is left, with one key for each kind", async ({
 
 /** The three map themes, each as a picture of the settled map. */
 for (const theme of ["day", "sunset", "night"]) {
-  test(`the ${theme} map at 390 px, as a screenshot`, async ({
+  test(`the ${theme} map shows the missions, with a picture in the test results`, async ({
     page,
   }, info) => {
     await setSampleTime(page);
@@ -67,7 +60,7 @@ for (const theme of ["day", "sunset", "night"]) {
     await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
     await settledMap(page);
     await page.screenshot({
-      path: join(SHOTS, `1p-iphone-390-${theme}.jpg`),
+      path: info.outputPath(`home-${theme}.jpg`),
       type: "jpeg",
     });
   });

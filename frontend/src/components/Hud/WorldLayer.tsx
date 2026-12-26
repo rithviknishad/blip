@@ -1,11 +1,13 @@
+import { plainNext } from "@/ai/plainNext";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom } from "@/atoms/position";
+import { openingZoom } from "@/components/Hud/openingZoom";
 import { useIdle } from "@/components/Hud/useIdle";
 import { frameMap, mapAtom } from "@/map/mapAtom";
 import { MissionMarkers } from "@/map/markers/MissionMarkers";
 import { NavLayer } from "@/map/nav/NavLayer";
-import type { WorldMission } from "@/world/types";
+import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
@@ -24,7 +26,7 @@ export function WorldLayer() {
     select: (params) => params.missionId ?? null,
   });
   useIdle();
-  useFlyToMeOnce();
+  useFlyToMeOnce(world);
 
   const visible = useMemo(
     () => world.missions.filter((mission) => !hidden.includes(mission.kind)),
@@ -63,10 +65,11 @@ function activeMission(missions: readonly WorldMission[]) {
 
 /**
  * The map flies to the user once, when the first position arrives after the
- * app opens. Not when a sheet, a form or a picker is open, and not when the
- * user has moved the map already. Later positions never fly it.
+ * app opens, as far out as the next mission needs. Not when a sheet, a form or
+ * a picker is open, and not when the user has moved the map already. Later
+ * positions never fly it.
  */
-function useFlyToMeOnce() {
+function useFlyToMeOnce(world: World) {
   const map = useAtomValue(mapAtom);
   const position = useAtomValue(positionAtom);
   const insets = useAtomValue(mapInsetsAtom);
@@ -87,9 +90,17 @@ function useFlyToMeOnce() {
   }, [map]);
 
   useEffect(() => {
-    if (decided.current || !map || !position) return;
+    // The missions decide the zoom, so wait for them, or for their failure.
+    const known = world.ready || world.failed;
+    if (decided.current || !map || !position || !known) return;
     decided.current = true;
-    if (path === "/" && !picking && !moved.current)
-      frameMap(map, insets, position);
-  }, [map, position, insets, picking, path]);
+    if (path !== "/" || picking || moved.current) return;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const zoom = openingZoom(
+      plainNext(world)?.distance_m ?? null,
+      position.latitude,
+      Math.min(clientWidth, clientHeight),
+    );
+    frameMap(map, insets, position, { zoom });
+  }, [map, position, insets, picking, path, world]);
 }
