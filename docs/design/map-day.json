@@ -1448,9 +1448,9 @@
             "zoom"
           ],
           11,
-          11,
+          10.5,
           15,
-          20
+          16
         ],
         "text-max-width": 7,
         "text-padding": 10
@@ -1509,7 +1509,7 @@
           5,
           12,
           12,
-          28
+          20
         ],
         "symbol-sort-key": [
           "coalesce",
