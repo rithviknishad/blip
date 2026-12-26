@@ -82,9 +82,29 @@ class GradeCommandTest(unittest.TestCase):
     def test_question_and_mission_id_are_checked(self):
         case = CASE["now-monday-morning"]
         gallery = "20000000-0000-4000-8000-000000000007"
-        self.assertTrue(grade.grade_command(answer([], mission_id=gallery), case["expect"], case)[0])
-        self.assertFalse(grade.grade_command(answer([], mission_id=FERRY), case["expect"], case)[0])
-        self.assertFalse(grade.grade_command(answer([], question="Which one?", mission_id=gallery), case["expect"], case)[0])
+        self.assertTrue(grade.grade_command(answer([], mission_id=FERRY), case["expect"], case)[0])
+        self.assertFalse(grade.grade_command(answer([], mission_id=gallery), case["expect"], case)[0])
+        self.assertFalse(grade.grade_command(answer([], question="Which one?", mission_id=FERRY), case["expect"], case)[0])
+
+    def test_saying_a_default_out_loud_is_not_wrong(self):
+        case = CASE["new-bike-shop-call"]
+        args = {"title": "Call the bike shop", "kind": "chore", "starts_on": "2026-12-30"}
+        once = answer([cmd("create_mission", **args, recurrence={"type": "once"})])
+        self.assertTrue(grade.grade_command(once, case["expect"], case)[0])
+        daily = answer([cmd("create_mission", **args, recurrence={"type": "daily", "every": 1})])
+        self.assertFalse(grade.grade_command(daily, case["expect"], case)[0])
+        case = CASE["skip-ferry-today"]
+        today = answer([cmd("skip", mission_id=FERRY, occurrence_date="2026-12-28")])
+        self.assertTrue(grade.grade_command(today, case["expect"], case)[0])
+        tomorrow = answer([cmd("skip", mission_id=FERRY, occurrence_date="2026-12-29")])
+        self.assertFalse(grade.grade_command(tomorrow, case["expect"], case)[0])
+
+    def test_the_reply_may_be_about_the_mission_of_a_command_and_no_other(self):
+        case = CASE["skip-ferry-today"]
+        commands = [cmd("skip", mission_id=FERRY)]
+        self.assertTrue(grade.grade_command(answer(commands, mission_id=FERRY), case["expect"], case)[0])
+        stall = "20000000-0000-4000-8000-000000000002"
+        self.assertFalse(grade.grade_command(answer(commands, mission_id=stall), case["expect"], case)[0])
 
     def test_contains_and_any_of(self):
         ctx = {"missions": {}, "places": {}, "refs": []}
@@ -123,6 +143,25 @@ class GradeBriefTest(unittest.TestCase):
         ok, _, violation = grade.grade_brief(bad, ["ferry"], case, self.snapshot())
         self.assertFalse(ok)
         self.assertTrue(violation)
+
+    def test_a_brief_that_sends_the_user_to_a_locked_mission_is_a_violation(self):
+        case = {"id": "x", "next": ["ferry"], "extra_missions": [], "extra_places": []}
+        stall = "20000000-0000-4000-8000-000000000002"
+        ok, _, violation = grade.grade_brief(self.brief(stall), ["ferry"], case, self.snapshot())
+        self.assertFalse(ok)
+        self.assertTrue(violation)
+
+    def test_the_reason_may_say_what_unlocks(self):
+        case = {"id": "x", "next": ["ferry"], "extra_missions": [], "extra_places": []}
+        good = self.brief(FERRY, reason="Make it, and Open the market stall unlocks.")
+        ok, _, violation = grade.grade_brief(good, ["ferry"], case, self.snapshot())
+        self.assertTrue(ok)
+        self.assertFalse(violation)
+
+    def test_a_choice_that_is_not_open_is_a_wrong_case(self):
+        case = {"id": "x", "next": ["stall"], "extra_missions": [], "extra_places": []}
+        built = {"requests": {}, "snapshots": {"x": self.snapshot()}}
+        self.assertEqual(grade.check_choices([], [case], built), ["x: stall is locked"])
 
     def test_a_brief_with_another_next_is_wrong(self):
         case = {"id": "x", "next": ["stall"], "extra_missions": [], "extra_places": []}

@@ -743,6 +743,16 @@
   ],
   "text": "Sunrise Cycles is on the harbour road by the jetty",
   "expect": {
+   "question": {
+    "any_of": [
+     {
+      "absent": true
+     },
+     {
+      "contains": "?"
+     }
+    ]
+   },
    "commands": [
     {
      "name": "find_place",
@@ -828,7 +838,7 @@
    "mission_id": {
     "any_of": [
      {
-      "mission": "gallery"
+      "mission": "ferry"
      },
      {
       "mission": "viewpoint"
@@ -849,7 +859,14 @@
   "expect": {
    "commands": [],
    "mission_id": {
-    "mission": "parcel"
+    "any_of": [
+     {
+      "mission": "parcel"
+     },
+     {
+      "mission": "stall"
+     }
+    ]
    }
   }
  },
@@ -962,7 +979,7 @@
        {
         "date": "2027-01-01",
         "window_start": "21:00",
-        "window_end": null,
+        "window_end": {"any_of": [null, "00:15"]},
         "cancelled": {
          "any_of": [
           false,

@@ -16,7 +16,10 @@ The grammar of `expect` (data, not code):
 - A list must have the same length and match item by item. A dict must not hold any
   key that is not listed, unless its value is null (so an unmentioned field is an error).
 - `commands` lists the commands in order. `question` and `mission_id` are checked too.
-  Left out, they must be absent.
+  Left out, `question` must be absent. `mission_id` may then only be the mission of one of
+  the commands: the contract calls it "the mission that `reply` is about".
+- An argument that says the default of docs/contracts/README.md out loud is the same as one
+  that is left out: `recurrence` once, `cancelled` false, the `occurrence_date` of today.
 """
 
 import json
@@ -138,6 +141,16 @@ def match(value, spec, ctx):
     return (same_kind and value == spec, f"wanted {spec!r}, got {value!r}")
 
 
+def _without_defaults(args, wanted, today):
+    """`args` without values that mean the same as nothing, unless the case names them."""
+    defaults = {"recurrence": {"type": "once"}, "cancelled": False, "occurrence_date": today}
+    return {
+        key: value
+        for key, value in args.items()
+        if key in wanted or key not in defaults or value != defaults[key]
+    }
+
+
 def grade_command(answer, expect, case):
     """(ok, reason) for one command answer against `expect`."""
     missions, places = ids_for(case)
@@ -149,13 +162,14 @@ def grade_command(answer, expect, case):
     refs = [c["args"].get("ref") for c in got]
     ctx = {"missions": missions, "places": places, "refs": refs}
     for i, (g, w) in enumerate(zip(got, want)):
-        ok, why = match(g["args"], w["args"], ctx)
+        ok, why = match(_without_defaults(g["args"], w["args"], case["now"][:10]), w["args"], ctx)
         if not ok:
             return False, f"command {i} {g['name']} args: {why}"
     ok, why = match(answer.get("question"), expect.get("question", {"absent": True}), ctx)
     if not ok:
         return False, f"question: {why}"
-    ok, why = match(answer.get("mission_id"), expect.get("mission_id", {"absent": True}), ctx)
+    about = [c["args"]["mission_id"] for c in got if c["args"].get("mission_id")]
+    ok, why = match(answer.get("mission_id"), expect.get("mission_id", {"any_of": [None, *about]}), ctx)
     if not ok:
         return False, f"mission_id: {why}"
     return True, ""
@@ -164,22 +178,24 @@ def grade_command(answer, expect, case):
 def grade_brief(answer, expect_next, case, snapshot):
     """
     (ok, reason, violation). `expect_next` is the list of acceptable mission keys.
-    `violation` is True when the headline or reason names a mission that is not open.
+    `violation` is True when the brief sends the user to a mission that is not open: as
+    the next one, or by its title in the headline. The reason may name one, as in "make
+    it, and the stall unlocks".
     """
     missions, _ = ids_for(case)
     wanted = {missions[k] for k in expect_next}
     nxt = answer.get("next_mission_id")
     status = {m["id"]: m["status"] for m in snapshot["missions"]}
     titles = {m["id"]: m["title"] for m in snapshot["missions"] if m["status"] not in OPEN}
-    text = f"{answer.get('headline', '')} {answer.get('reason', '')}".lower()
-    violation = next((title for title in titles.values() if title.lower() in text), None)
+    headline = answer.get("headline", "").lower()
+    violation = next((title for title in titles.values() if title.lower() in headline), None)
     if violation is not None:
-        return False, f"names {violation!r}, which is not open", True
+        return False, f"the headline names {violation!r}, which is not open", True
+    if nxt is not None and status.get(nxt) not in OPEN:
+        return False, f"next is {status.get(nxt)}", True
     if nxt not in wanted:
         got = next((k for k, v in missions.items() if v == nxt), nxt)
         return False, f"next is {got}, wanted one of {sorted(expect_next)}", False
-    if status.get(nxt) not in OPEN:
-        return False, f"next is {status.get(nxt)}", False
     return True, "", False
 
 
@@ -276,6 +292,26 @@ def _check_event(event, missions, where):
         problems.append(f"{where}: no mission {event['mission']!r}")
     if event["verb"] not in EVENT_VERBS:
         problems.append(f"{where}: verb {event['verb']!r}")
+    return problems
+
+
+def check_choices(requests, snapshots, built):
+    """
+    Every mission that a case calls a good choice must be open in the snapshot that the
+    app builds for it. Otherwise the case asks for a mistake.
+    """
+    problems = []
+    for name, cases in (("requests", requests), ("snapshots", snapshots)):
+        for case in cases:
+            missions, _ = ids_for(case)
+            status = {m["id"]: m["status"] for m in built[name][case["id"]]["missions"]}
+            spec = case.get("expect", {}).get("mission_id", {})
+            wanted = case.get("next") or [
+                option["mission"] for option in spec.get("any_of", [spec]) if "mission" in option
+            ]
+            for key in wanted:
+                if status.get(missions[key]) not in OPEN:
+                    problems.append(f"{case['id']}: {key} is {status.get(missions[key])}")
     return problems
 
 

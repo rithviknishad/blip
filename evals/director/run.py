@@ -107,6 +107,8 @@ def load_cases(args):
     for case in snapshots:
         if case["id"] not in built_data["snapshots"]:
             problems.append(f"{case['id']}: no snapshot built")
+    if not problems:
+        problems = grade.check_choices(requests, snapshots, built_data)
     if problems:
         print("The case files have problems:", file=sys.stderr)
         for line in problems:
@@ -262,9 +264,12 @@ def report(results, total_jobs, spent, stopped, args):
             f"{sum(r['output_units'] for r in items) // len(items):>12}"
             f"{sum(r['cost'] for r in items) / len(items):>10.5f}"
         )
-    share = right / total if total else 0
+    # The mark is for requests alone: briefs are easier and would lift it.
+    asked = [r for r in results if r["kind"] == "command"] or results
+    share = sum(r["right"] for r in asked) / len(asked) if asked else 0
     print()
-    print(f"right {right} of {total} ({share:.1%}); pass mark {PASS_MARK:.0%}; spent ${float(spent):.4f} (limit ${args.limit:.2f})")
+    print(f"requests right: {share:.1%}, pass mark {PASS_MARK:.0%}")
+    print(f"all right: {right} of {total}; spent ${float(spent):.4f} (limit ${args.limit:.2f})")
     return share
 
 

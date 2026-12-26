@@ -64,16 +64,19 @@ function placeRead(raw: SamplePlace, id: string): PlaceRead {
 }
 
 /** A mission in the sample world's format, with keys turned into IDs. */
-function missionRead(raw: SampleMission, ids: Map<string, string>): MissionRead {
+function missionRead(
+  raw: SampleMission,
+  ids: { places: Map<string, string>; missions: Map<string, string> },
+): MissionRead {
   const { key: _key, ...rest } = raw;
-  const placeId = rest.place ? ids.get(rest.place as string) : null;
+  const placeId = rest.place ? ids.places.get(rest.place as string) : null;
   if (rest.place && !placeId) throw new Error(`unknown place ${rest.place}`);
   return {
     ...rest,
     id: raw.id,
     place: placeId ?? null,
     after: raw.after.map((key) => {
-      const id = ids.get(key);
+      const id = ids.missions.get(key);
       if (!id) throw new Error(`unknown mission ${key}`);
       return id;
     }),
@@ -92,13 +95,18 @@ function buildOne(c: Case) {
     ...sample.missions,
     ...(c.extra_missions ?? []),
   ];
-  const ids = new Map<string, string>();
-  for (const p of [...sample.places, ...(c.extra_places ?? [])]) ids.set(p.key, p.id);
-  for (const m of missionsRaw) ids.set(m.key, m.id);
+  // Two tables: a place and a mission may have the same key, as "gallery" does.
+  const ids = {
+    places: new Map<string, string>(),
+    missions: new Map<string, string>(),
+  };
+  for (const p of [...sample.places, ...(c.extra_places ?? [])])
+    ids.places.set(p.key, p.id);
+  for (const m of missionsRaw) ids.missions.set(m.key, m.id);
 
   const missions = missionsRaw.map((m) => missionRead(m, ids));
   const events: EventRead[] = (c.events ?? []).map((e, i) => {
-    const mission = missions.find((m) => m.id === ids.get(e.mission));
+    const mission = missions.find((m) => m.id === ids.missions.get(e.mission));
     if (!mission) throw new Error(`event on unknown mission ${e.mission}`);
     const n = String(i + 1).padStart(12, "0");
     return {
@@ -124,6 +132,9 @@ function buildOne(c: Case) {
     timezone: TIMEZONE,
     position: POSITION,
   });
+  for (const mission of joined.missions)
+    if (mission.place && !mission.place_read)
+      throw new Error(`${c.id}: ${mission.title} lost its place`);
   return buildSnapshot(joined as Parameters<typeof buildSnapshot>[0]);
 }
 

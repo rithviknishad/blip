@@ -50,7 +50,7 @@ Everything is the invented sample world in `docs/contracts/sample-world.json`. I
 | `{"mission": "ferry"}` or `{"place": "post"}` | the ID of that key in the sample world or the case's own extras |
 | `{"ref_of": 0}` | the `ref` that command 0 of the same answer gave a new mission or place |
 
-Lists match item by item. `question` and `mission_id` take the same forms. Left out, they must be absent.
+Lists match item by item. `question` and `mission_id` take the same forms. Left out, `question` must be absent, and `mission_id` may only be the mission of one of the commands. A default of the contract that is said out loud, such as `recurrence` once, counts like one that is left out.
 
 `next` in a snapshot case lists the mission keys that are a good choice. The brief is right when its `next_mission_id` is one of them.
 
@@ -63,4 +63,4 @@ Lists match item by item. `question` and `mission_id` take the same forms. Left 
 ## Last result
 
 - Fake provider: the runner ran the whole set (61 cases) and exited 0. Its score is not judged. See the section in `docs/evidence/phase-1/1r.md`.
-- Real provider: NOT RUN. The orchestrator runs it with the key.
+- `claude` with `claude-haiku-5-5`, 2026-12-26, each case twice: 93.6% of the requests right, 43 of 44 briefs, no brief to a mission that is not open. A request takes 2 to 3 s and costs about $0.0006. See `results/`.

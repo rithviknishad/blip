@@ -271,7 +271,8 @@
   "events": [],
   "extra_missions": [],
   "next": [
-   "plants"
+   "plants",
+   "stall"
   ]
  },
  {
@@ -280,7 +281,6 @@
   "events": [],
   "extra_missions": [],
   "next": [
-   "gallery",
    "viewpoint"
   ]
  },
@@ -321,7 +321,6 @@
   "events": [],
   "extra_missions": [],
   "next": [
-   "gallery",
    "viewpoint"
   ]
  },

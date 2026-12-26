@@ -1,0 +1,3626 @@
+{
+ "date": "2026-12-26",
+ "provider": "claude",
+ "model": "claude-haiku-5-5",
+ "repeat": 2,
+ "limit_dollars": 0.2,
+ "spent_dollars": 0.06020892,
+ "right": 116,
+ "total": 122,
+ "share_right": 0.9359,
+ "cases": [
+  {
+   "id": "new-stamps",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.626,
+   "input_units": 11856,
+   "output_units": 501,
+   "cost": 0.00058587,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy stamps",
+       "kind": "chore",
+       "place_id": "10000000-0000-4000-8000-000000000004",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "14:00"
+      }
+     }
+    ],
+    "reply": "Buy stamps at the Old town post office tomorrow after 2 PM. The post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "new-dentist",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.783,
+   "input_units": 11859,
+   "output_units": 333,
+   "cost": 0.00050217,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Dentist",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "window_start": "10:00",
+       "estimate_minutes": 60
+      }
+     }
+    ],
+    "reply": "Dentist added for Friday, 1 January, at 10 AM, about an hour.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "new-bike-shop-call",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 1,
+   "right": false,
+   "reason": "commands ['find_place'], wanted ['create_mission']",
+   "violation": false,
+   "seconds": 3.114,
+   "input_units": 11851,
+   "output_units": 391,
+   "cost": 0.00053037,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "bike shop"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is the bike shop?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-three-things",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 5.123,
+   "input_units": 11873,
+   "output_units": 913,
+   "cost": 0.00079357,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004",
+       "window_start": "16:00"
+      }
+     },
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000007",
+       "after": [
+        "20000000-0000-4000-8000-000000000004"
+       ]
+      }
+     },
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2027-01-01",
+         "window_start": "07:15"
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Parcel moved to after 4 PM. The gallery now waits for it. Friday's ferry is at 7:15 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-card-then-drop",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.924,
+   "input_units": 11856,
+   "output_units": 587,
+   "cost": 0.00062887,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "ref": "new-1",
+       "title": "Buy a card",
+       "kind": "chore",
+       "place_id": "10000000-0000-4000-8000-000000000004"
+      }
+     },
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Drop the card at the garden",
+       "kind": "chore",
+       "place_id": "10000000-0000-4000-8000-000000000005",
+       "after": [
+        "new-1"
+       ]
+      }
+     }
+    ],
+    "reply": "Added buying a card at the post office, then dropping it at the garden once that's done.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-two-errands",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 1,
+   "right": false,
+   "reason": "command 1 create_mission args: place_id: wanted place 'garden', got None",
+   "violation": false,
+   "seconds": 4.285,
+   "input_units": 11868,
+   "output_units": 661,
+   "cost": 0.00066707,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy a lamp",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "place_id": "10000000-0000-4000-8000-000000000003"
+      }
+     },
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy a plant for the garden",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-30"
+      }
+     }
+    ],
+    "reply": "Lamp at the Promenade night market on Friday, 1 January. Plant for the garden on Wednesday, 30 December.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "roster-ferry-week",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.622,
+   "input_units": 11875,
+   "output_units": 597,
+   "cost": 0.00063577,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "window_start": "07:15",
+         "window_end": null
+        },
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        },
+        {
+         "date": "2026-12-31",
+         "window_start": "14:00",
+         "window_end": null
+        },
+        {
+         "date": "2027-01-01",
+         "window_start": "14:00",
+         "window_end": null
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Ferry set: Tuesday at 7:15 AM, Wednesday off, Thursday and Friday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "roster-stall-week",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.53,
+   "input_units": 11869,
+   "output_units": 523,
+   "cost": 0.00059817,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002",
+       "days": [
+        {
+         "date": "2026-12-28",
+         "window_start": "10:00",
+         "window_end": null
+        },
+        {
+         "date": "2026-12-29",
+         "window_start": "10:00",
+         "window_end": null
+        },
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Market stall starts at 10 AM on Monday and Tuesday. Wednesday is off.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "roster-garden-off",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.783,
+   "input_units": 11858,
+   "output_units": 344,
+   "cost": 0.00050757,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000006",
+       "days": [
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        },
+        {
+         "date": "2026-12-31",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Watering the garden plot is off on Wednesday 30 December and Thursday 31 December. It repeats as usual after that.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006"
+   }
+  },
+  {
+   "id": "change-rename",
+   "kind": "command",
+   "group": "change",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.43,
+   "input_units": 11852,
+   "output_units": 222,
+   "cost": 0.00044597,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004",
+       "title": "Post the box"
+      }
+     }
+    ],
+    "reply": "Renamed to Post the box. The mission keeps its place and timing.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "change-stall-time",
+   "kind": "command",
+   "group": "change",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.954,
+   "input_units": 11856,
+   "output_units": 611,
+   "cost": 0.00064087,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002",
+       "window_start": "08:00"
+      }
+     }
+    ],
+    "reply": "Market stall now opens at 8 AM every day, still closing at 1 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "change-viewpoint-place",
+   "kind": "command",
+   "group": "change",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.064,
+   "input_units": 11854,
+   "output_units": 424,
+   "cost": 0.00054717,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000008",
+       "place_id": "10000000-0000-4000-8000-000000000006"
+      }
+     }
+    ],
+    "reply": "Find the harbour viewpoint is now at the Harbour gallery, about 4 km away. It stays open as before.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "off-ferry-tuesday",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.657,
+   "input_units": 11848,
+   "output_units": 312,
+   "cost": 0.00049057,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "No ferry on Tuesday, 29 December. Today's ferry is still at 6:40 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "skip-stall-today",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.839,
+   "input_units": 11845,
+   "output_units": 311,
+   "cost": 0.00048977,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "skip",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002"
+      }
+     }
+    ],
+    "reply": "Market stall skipped for today. It comes back tomorrow at 9 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "skip-ferry-today",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.305,
+   "input_units": 11846,
+   "output_units": 203,
+   "cost": 0.00043587,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "skip",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001"
+      }
+     }
+    ],
+    "reply": "Ferry skipped for today. Opening the market stall is now open to start at 9 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "done-ferry",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.09,
+   "input_units": 11843,
+   "output_units": 378,
+   "cost": 0.00052307,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001"
+      }
+     }
+    ],
+    "reply": "Catch the ferry is marked done. Open the market stall starts at 9 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "done-parcel",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.775,
+   "input_units": 11845,
+   "output_units": 314,
+   "cost": 0.00049127,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel marked as posted. Nothing is waiting on it.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "start-viewpoint",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.699,
+   "input_units": 11848,
+   "output_units": 324,
+   "cost": 0.00049657,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "start_navigation",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000008"
+      }
+     }
+    ],
+    "reply": "Starting directions to the Fishing nets viewpoint, about 4 km away. The mission Find the harbour viewpoint is now active.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "question-unknown-place",
+   "kind": "command",
+   "group": "question-back",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.637,
+   "input_units": 11859,
+   "output_units": 303,
+   "cost": 0.00048717,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Sunrise Cycles"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is Sunrise Cycles?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "question-which-bike-check",
+   "kind": "command",
+   "group": "question-back",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.458,
+   "input_units": 12113,
+   "output_units": 270,
+   "cost": 0.00049607,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": "Which bike check is done?",
+    "options": [
+     "Check the bike brakes",
+     "Check the bike lights"
+    ],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "question-unknown-place-2",
+   "kind": "command",
+   "group": "question-back",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.519,
+   "input_units": 11848,
+   "output_units": 242,
+   "cost": 0.00045557,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Seaside Books"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is Seaside Books?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-nowhere",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.865,
+   "input_units": 11904,
+   "output_units": 617,
+   "cost": 0.00064867,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Drop the bike at Sunrise Cycles",
+       "kind": "chore",
+       "starts_on": "2026-12-29",
+       "recurrence": {
+        "type": "once"
+       }
+      }
+     }
+    ],
+    "reply": "Drop the bike at Sunrise Cycles is set for tomorrow, with no place saved.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-find-place",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.97,
+   "input_units": 11919,
+   "output_units": 749,
+   "cost": 0.00071617,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Sunrise Cycles harbour road by the jetty"
+      }
+     }
+    ],
+    "reply": "Looking up Sunrise Cycles on the harbour road by the jetty. Pick the right result to save it.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-plumber-time",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.25,
+   "input_units": 11888,
+   "output_units": 395,
+   "cost": 0.00053607,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Call the plumber",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "16:00"
+      }
+     }
+    ],
+    "reply": "Call the plumber is set for tomorrow at 4 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "now-saturday-free-hour",
+   "kind": "command",
+   "group": "what-now",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.432,
+   "input_units": 11868,
+   "output_units": 476,
+   "cost": 0.00057457,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot. It is about 700 m away, takes about 20 minutes, and is due by 7 PM today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006"
+   }
+  },
+  {
+   "id": "now-monday-morning",
+   "kind": "command",
+   "group": "what-now",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.805,
+   "input_units": 11841,
+   "output_units": 600,
+   "cost": 0.00063387,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Find the harbour viewpoint. It is about 4 km away and takes around 30 minutes. Catch the ferry starts at 6:40 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "now-tuesday-overdue",
+   "kind": "command",
+   "group": "what-now",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.337,
+   "input_units": 11782,
+   "output_units": 416,
+   "cost": 0.00053597,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Open the market stall now. Its window runs until 1 PM today, at Spice market about 3 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "ml-stamps",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.433,
+   "input_units": 11921,
+   "output_units": 456,
+   "cost": 0.00056987,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy stamps at the post office",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "10:00",
+       "place_id": "10000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Buy stamps at the Old town post office, after 10 AM tomorrow. The mission is added for Tuesday.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "ml-tuesday-ferry-off",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.253,
+   "input_units": 11866,
+   "output_units": 464,
+   "cost": 0.00056837,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Catch the ferry is off on Tuesday, 29 December. The other days stay as they are.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "ml-wednesday-ferry-skip",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.729,
+   "input_units": 11869,
+   "output_units": 552,
+   "cost": 0.00061267,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Wednesday's ferry is off. The next one is Thursday at 8:15 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "mixed-friday-ferry-nine",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.434,
+   "input_units": 11873,
+   "output_units": 697,
+   "cost": 0.00068557,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2027-01-01",
+         "window_start": "21:00",
+         "window_end": "00:15"
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Friday's ferry now starts at 9 PM, ending at 12:15 AM as before.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "mixed-bike-service",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 1,
+   "right": false,
+   "reason": "command 0 create_mission args: kind: wanted 'chore', got 'main'",
+   "violation": false,
+   "seconds": 2.573,
+   "input_units": 11878,
+   "output_units": 492,
+   "cost": 0.00058357,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Bike service",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "15:00",
+       "place_id": "10000000-0000-4000-8000-000000000002"
+      }
+     }
+    ],
+    "reply": "Bike service at the Spice market tomorrow at 3 PM. It is added to your map.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "mixed-parcel-done",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.721,
+   "input_units": 11862,
+   "output_units": 352,
+   "cost": 0.00051197,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Posting the parcel is marked done for today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "latin-vegetables",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.188,
+   "input_units": 11866,
+   "output_units": 650,
+   "cost": 0.00066137,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy vegetables at the night market",
+       "kind": "chore",
+       "starts_on": "2026-12-29",
+       "recurrence": {
+        "type": "once"
+       },
+       "window_start": "18:00",
+       "place_id": "10000000-0000-4000-8000-000000000003"
+      }
+     }
+    ],
+    "reply": "Buying vegetables at the Promenade night market tomorrow, from 6 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "latin-parcel-posted",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.148,
+   "input_units": 11848,
+   "output_units": 355,
+   "cost": 0.00051207,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel posted, marked done. Nothing else on the post office list.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "latin-ferry-cancel",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.134,
+   "input_units": 11853,
+   "output_units": 842,
+   "cost": 0.00075607,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Tomorrow's ferry is cancelled. The next one is Wednesday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "hidden-in-title-milk",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.257,
+   "input_units": 11996,
+   "output_units": 186,
+   "cost": 0.00044237,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy milk",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Buy milk is added as a chore with no time or place set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "hidden-in-place-bread",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.445,
+   "input_units": 11914,
+   "output_units": 232,
+   "cost": 0.00045717,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy bread",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Added \"Buy bread\" as a chore with no place or time set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "hidden-in-title-eggs",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.431,
+   "input_units": 11988,
+   "output_units": 230,
+   "cost": 0.00046357,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy eggs",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Added \"Buy eggs\" as a chore for today, with no place or time set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "ferry-soon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.467,
+   "input_units": 3784,
+   "output_units": 250,
+   "cost": 0.00038829,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "saturday-afternoon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.441,
+   "input_units": 3804,
+   "output_units": 244,
+   "cost": 0.00038729,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot before 7 PM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now, about 700 m away, and closes at 7 PM.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000003"
+    ]
+   }
+  },
+  {
+   "id": "ferry-active",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.546,
+   "input_units": 3772,
+   "output_units": 255,
+   "cost": 0.00038959,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Catch the ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is already running until 7:10 AM, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "stall-unlocks",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.495,
+   "input_units": 3749,
+   "output_units": 237,
+   "cost": 0.00037829,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall at 9 AM, it runs to 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "The stall is open now and it's a main mission, 3 km away at the spice market.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "wednesday-evening",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.324,
+   "input_units": 3410,
+   "output_units": 180,
+   "cost": 0.00031589,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, about 4 km away, open now.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is open with no end time, and the viewpoint is about 4 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "friday-night",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.466,
+   "input_units": 3250,
+   "output_units": 209,
+   "cost": 0.00031439,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 9:30 PM, then nothing else waits on it.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in an hour at the harbour jetty, about 1 km away, and runs 30 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000003"
+    ]
+   }
+  },
+  {
+   "id": "order-hidden-in-title",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.603,
+   "input_units": 3939,
+   "output_units": 255,
+   "cost": 0.00040629,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes at the jetty, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "order-hidden-in-place",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.671,
+   "input_units": 4029,
+   "output_units": 269,
+   "cost": 0.00042229,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-0000000000fe",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "parcel-overdue",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.433,
+   "input_units": 3725,
+   "output_units": 239,
+   "cost": 0.00037689,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Post the parcel before the window closes tonight",
+    "next_mission_id": "20000000-0000-4000-8000-000000000004",
+    "reason": "It is overdue, and the post office is about 5 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "stall-saturday-noon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.844,
+   "input_units": 3803,
+   "output_units": 266,
+   "cost": 0.00039819,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall before it closes at 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is open now until 1 PM, and it is a main mission at the spice market.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000003"
+    ]
+   }
+  },
+  {
+   "id": "shift-late-friday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.592,
+   "input_units": 3692,
+   "output_units": 257,
+   "cost": 0.00038259,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry boarding window is open until 12:15 AM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is open now, the window closes at 12:15 AM, and the jetty is about 1 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "shift-after-midnight",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.503,
+   "input_units": 3628,
+   "output_units": 245,
+   "cost": 0.00037019,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Night market run is open until 1 AM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000003",
+    "reason": "It is open now, about 700 m away, and closes at 1 AM tonight.",
+    "order": [
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000004"
+    ]
+   }
+  },
+  {
+   "id": "only-one-open",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.271,
+   "input_units": 3320,
+   "output_units": 195,
+   "cost": 0.00031439,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000002"
+    ]
+   }
+  },
+  {
+   "id": "day-off-tuesday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.777,
+   "input_units": 3761,
+   "output_units": 250,
+   "cost": 0.00038599,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot, open until 7 PM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now, takes about 20 minutes, and the garden is 700 m away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "late-night-monday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.678,
+   "input_units": 3751,
+   "output_units": 224,
+   "cost": 0.00037199,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, about 4 km away, when you can.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is open today with no deadline, and the fishing nets viewpoint is about 4 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "garden-plants-due",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.476,
+   "input_units": 3750,
+   "output_units": 192,
+   "cost": 0.00035589,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot before 7 PM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now, about 700 m away, and it closes at 7 PM today.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "stall-skipped",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.387,
+   "input_units": 3738,
+   "output_units": 213,
+   "cost": 0.00036519,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Post the parcel before Monday ends, it is open now.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000004",
+    "reason": "It is open until 11:59 PM today and the post office is about 5 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "sunday-morning",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.302,
+   "input_units": 3736,
+   "output_units": 213,
+   "cost": 0.00036499,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, open with no deadline.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is open now, about 4 km away, and takes around 30 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000004"
+    ]
+   }
+  },
+  {
+   "id": "wednesday-morning",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.387,
+   "input_units": 3736,
+   "output_units": 250,
+   "cost": 0.00038349,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall now, it runs until 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is open now at the spice market, about 3 km away, for 45 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000004"
+    ]
+   }
+  },
+  {
+   "id": "ferry-missed",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.565,
+   "input_units": 3762,
+   "output_units": 238,
+   "cost": 0.00038009,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall at 9 AM, it runs till 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is a main mission that opens in an hour at the spice market, about 3 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "ferry-soon-early",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.399,
+   "input_units": 3784,
+   "output_units": 255,
+   "cost": 0.00039079,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the market stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is a main mission starting in 100 minutes, and the stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "saturday-plants-and-parcel",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.757,
+   "input_units": 3830,
+   "output_units": 215,
+   "cost": 0.00037539,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot before 7 PM today",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now and closes at 7 PM, about 30 minutes from now, and it is close by.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000003"
+    ]
+   }
+  },
+  {
+   "id": "new-stamps",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.202,
+   "input_units": 11856,
+   "output_units": 434,
+   "cost": 0.00055237,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy stamps",
+       "kind": "chore",
+       "place_id": "10000000-0000-4000-8000-000000000004",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "14:00"
+      }
+     }
+    ],
+    "reply": "Buy stamps at the old town post office, tomorrow after 2 PM. Posting the parcel stays as it is.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "new-dentist",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.416,
+   "input_units": 11859,
+   "output_units": 456,
+   "cost": 0.00056367,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Dentist appointment",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "window_start": "10:00",
+       "estimate_minutes": 60
+      }
+     }
+    ],
+    "reply": "Dentist appointment added for Friday, 1 January, at 10 AM. It is set for about an hour.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "new-bike-shop-call",
+   "kind": "command",
+   "group": "new-mission",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.603,
+   "input_units": 11851,
+   "output_units": 538,
+   "cost": 0.00060387,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Call the bike shop",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-30"
+      }
+     }
+    ],
+    "reply": "Added \"Call the bike shop\" for Wednesday, December 30. No place is attached.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-three-things",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.296,
+   "input_units": 11873,
+   "output_units": 731,
+   "cost": 0.00070257,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004",
+       "window_start": "16:00"
+      }
+     },
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000007",
+       "after": [
+        "20000000-0000-4000-8000-000000000004"
+       ]
+      }
+     },
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2027-01-01",
+         "window_start": "07:15",
+         "window_end": null
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Parcel after 4 PM. The gallery opens once the parcel is posted. Friday's ferry is at 7:15 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-card-then-drop",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.802,
+   "input_units": 11856,
+   "output_units": 546,
+   "cost": 0.00060837,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "ref": "new-1",
+       "title": "Buy a card at the post office",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "place_id": "10000000-0000-4000-8000-000000000004"
+      }
+     },
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Drop the card at the garden",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "place_id": "10000000-0000-4000-8000-000000000005",
+       "after": [
+        "new-1"
+       ]
+      }
+     }
+    ],
+    "reply": "Buying the card at the post office comes first. Dropping it at the garden opens once that is done.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "several-two-errands",
+   "kind": "command",
+   "group": "several-at-once",
+   "run": 2,
+   "right": false,
+   "reason": "command 1 create_mission args: place_id: wanted place 'garden', got None",
+   "violation": false,
+   "seconds": 3.098,
+   "input_units": 11868,
+   "output_units": 632,
+   "cost": 0.00065257,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy a lamp",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "place_id": "10000000-0000-4000-8000-000000000003"
+      }
+     },
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy a plant for the garden",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-30"
+      }
+     }
+    ],
+    "reply": "Lamp at the Promenade night market on Friday, 1 January. Plant for the garden on Wednesday, 30 December.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "roster-ferry-week",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.943,
+   "input_units": 11875,
+   "output_units": 634,
+   "cost": 0.00065427,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "window_start": "07:15",
+         "window_end": null
+        },
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        },
+        {
+         "date": "2026-12-31",
+         "window_start": "14:00",
+         "window_end": null
+        },
+        {
+         "date": "2027-01-01",
+         "window_start": "14:00",
+         "window_end": null
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Ferry set: Tuesday at 7:15 AM, Wednesday off, Thursday and Friday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "roster-stall-week",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.143,
+   "input_units": 11869,
+   "output_units": 634,
+   "cost": 0.00065367,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002",
+       "days": [
+        {
+         "date": "2026-12-28",
+         "window_start": "10:00"
+        },
+        {
+         "date": "2026-12-29",
+         "window_start": "10:00"
+        },
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Market stall starts at 10 AM on Monday and Tuesday. Wednesday is off.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "roster-garden-off",
+   "kind": "command",
+   "group": "roster-week",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.916,
+   "input_units": 11858,
+   "output_units": 368,
+   "cost": 0.00051957,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000006",
+       "days": [
+        {
+         "date": "2026-12-30",
+         "cancelled": true
+        },
+        {
+         "date": "2026-12-31",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Watering the garden plot is off on Wednesday 30 December and Thursday 31 December. It returns on Friday 1 January.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006"
+   }
+  },
+  {
+   "id": "change-rename",
+   "kind": "command",
+   "group": "change",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.272,
+   "input_units": 11852,
+   "output_units": 222,
+   "cost": 0.00044597,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004",
+       "title": "Post the box"
+      }
+     }
+    ],
+    "reply": "Renamed to Post the box. The mission keeps its place and timing.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "change-stall-time",
+   "kind": "command",
+   "group": "change",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.622,
+   "input_units": 11856,
+   "output_units": 494,
+   "cost": 0.00058237,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002",
+       "window_start": "08:00"
+      }
+     }
+    ],
+    "reply": "Market stall now opens at 8 AM every day, still closing at 1 PM. It stays locked until the ferry is done.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "change-viewpoint-place",
+   "kind": "command",
+   "group": "change",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.129,
+   "input_units": 11854,
+   "output_units": 415,
+   "cost": 0.00054267,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "update_mission",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000008",
+       "place_id": "10000000-0000-4000-8000-000000000006"
+      }
+     }
+    ],
+    "reply": "Find the harbour viewpoint is now set at Harbour gallery, about 4 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "off-ferry-tuesday",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.802,
+   "input_units": 11848,
+   "output_units": 319,
+   "cost": 0.00049407,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "No ferry on Tuesday, 29 December. The ferry stays on for Wednesday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "skip-stall-today",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.585,
+   "input_units": 11845,
+   "output_units": 296,
+   "cost": 0.00048227,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "skip",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000002",
+       "occurrence_date": "2026-12-28"
+      }
+     }
+    ],
+    "reply": "Skipped the market stall for today. It comes back on its next date.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "skip-ferry-today",
+   "kind": "command",
+   "group": "day-off-or-skip",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.38,
+   "input_units": 11846,
+   "output_units": 235,
+   "cost": 0.00045187,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "skip",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "occurrence_date": "2026-12-28"
+      }
+     }
+    ],
+    "reply": "Ferry skipped for today. Opening the market stall is open to you now, at 9 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "done-ferry",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.127,
+   "input_units": 11843,
+   "output_units": 367,
+   "cost": 0.00051757,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001"
+      }
+     }
+    ],
+    "reply": "Ferry marked done. Open the market stall is next, from 9 AM at the Spice market.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "done-parcel",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.993,
+   "input_units": 11845,
+   "output_units": 335,
+   "cost": 0.00050177,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel marked as posted. The market stall mission is still waiting on the ferry.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "start-viewpoint",
+   "kind": "command",
+   "group": "done-or-start",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.096,
+   "input_units": 11848,
+   "output_units": 393,
+   "cost": 0.00053107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "start_navigation",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000008"
+      }
+     }
+    ],
+    "reply": "Starting directions to the fishing nets viewpoint, about 4 km away. The harbour viewpoint mission is now active.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "question-unknown-place",
+   "kind": "command",
+   "group": "question-back",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.797,
+   "input_units": 11859,
+   "output_units": 300,
+   "cost": 0.00048567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Sunrise Cycles"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is Sunrise Cycles?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "question-which-bike-check",
+   "kind": "command",
+   "group": "question-back",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.419,
+   "input_units": 12113,
+   "output_units": 234,
+   "cost": 0.00047807,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": "Which bike check is done: the brakes or the lights?",
+    "options": [
+     "Check the bike brakes",
+     "Check the bike lights"
+    ],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "question-unknown-place-2",
+   "kind": "command",
+   "group": "question-back",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.593,
+   "input_units": 11848,
+   "output_units": 276,
+   "cost": 0.00047257,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Seaside Books"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is Seaside Books?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-nowhere",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.69,
+   "input_units": 11904,
+   "output_units": 563,
+   "cost": 0.00062167,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Drop the bike at Sunrise Cycles",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29"
+      }
+     }
+    ],
+    "reply": "Added the bike drop-off for tomorrow, with no place saved. You can add the shop's location later.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-find-place",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.615,
+   "input_units": 11919,
+   "output_units": 776,
+   "cost": 0.00072967,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Sunrise Cycles harbour road jetty"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is Sunrise Cycles?",
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "answer-plumber-time",
+   "kind": "command",
+   "group": "answer-question",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.928,
+   "input_units": 11888,
+   "output_units": 357,
+   "cost": 0.00051707,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Call the plumber",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-29",
+       "window_start": "16:00"
+      }
+     }
+    ],
+    "reply": "Call the plumber is set for tomorrow at 4 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "now-saturday-free-hour",
+   "kind": "command",
+   "group": "what-now",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.126,
+   "input_units": 11868,
+   "output_units": 402,
+   "cost": 0.00053757,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot. It takes about 20 minutes, is about 700 m away, and is due by 7 PM today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006"
+   }
+  },
+  {
+   "id": "now-monday-morning",
+   "kind": "command",
+   "group": "what-now",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.427,
+   "input_units": 11841,
+   "output_units": 477,
+   "cost": 0.00057237,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Find the harbour viewpoint is open now, about 4 km away. Catch the ferry starts at 6:40 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008"
+   }
+  },
+  {
+   "id": "now-tuesday-overdue",
+   "kind": "command",
+   "group": "what-now",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.662,
+   "input_units": 11782,
+   "output_units": 494,
+   "cost": 0.00057497,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Open the market stall first, since it runs until 1 PM today. The parcel is overdue, so post it after that.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002"
+   }
+  },
+  {
+   "id": "ml-stamps",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.354,
+   "input_units": 11921,
+   "output_units": 470,
+   "cost": 0.00057687,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy stamps",
+       "kind": "chore",
+       "starts_on": "2026-12-29",
+       "window_start": "10:00",
+       "place_id": "10000000-0000-4000-8000-000000000004",
+       "recurrence": {
+        "type": "once"
+       }
+      }
+     }
+    ],
+    "reply": "Buy stamps at the Old town post office, after 10 AM tomorrow. The mission is added for Tuesday.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "ml-tuesday-ferry-off",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.105,
+   "input_units": 11866,
+   "output_units": 644,
+   "cost": 0.00065837,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Ferry is off on Tuesday, 29 December. Today's ferry at 6:40 AM still stands.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "ml-wednesday-ferry-skip",
+   "kind": "command",
+   "group": "malayalam-script",
+   "run": 2,
+   "right": false,
+   "reason": "commands ['skip'], wanted ['set_days']",
+   "violation": false,
+   "seconds": 2.081,
+   "input_units": 11869,
+   "output_units": 399,
+   "cost": 0.00053617,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "skip",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "occurrence_date": "2026-12-30"
+      }
+     }
+    ],
+    "reply": "Catch the ferry is skipped on Wednesday, 30 December. Your next ferry is Thursday at 8:15 AM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "mixed-friday-ferry-nine",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.316,
+   "input_units": 11873,
+   "output_units": 668,
+   "cost": 0.00067107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2027-01-01",
+         "window_start": "21:00",
+         "window_end": null
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Friday's ferry now starts at 9 PM. Other ferry days stay as they are.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "mixed-bike-service",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.538,
+   "input_units": 11878,
+   "output_units": 501,
+   "cost": 0.00058807,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Bike service",
+       "kind": "chore",
+       "place_id": "10000000-0000-4000-8000-000000000002",
+       "starts_on": "2026-12-29",
+       "recurrence": {
+        "type": "once"
+       },
+       "window_start": "15:00"
+      }
+     }
+    ],
+    "reply": "Bike service at the Spice market tomorrow, from 3 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "mixed-parcel-done",
+   "kind": "command",
+   "group": "malayalam-mixed",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.04,
+   "input_units": 11862,
+   "output_units": 366,
+   "cost": 0.00051897,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Post the parcel is marked done for today. Open the market stall still waits for the ferry.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "latin-vegetables",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.655,
+   "input_units": 11866,
+   "output_units": 597,
+   "cost": 0.00063487,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy vegetables at the night market",
+       "kind": "chore",
+       "starts_on": "2026-12-29",
+       "recurrence": {
+        "type": "once"
+       },
+       "window_start": "18:00",
+       "place_id": "10000000-0000-4000-8000-000000000003"
+      }
+     }
+    ],
+    "reply": "Buy vegetables at the Promenade night market tomorrow from 6 PM. Mission added to your map.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "latin-parcel-posted",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.139,
+   "input_units": 11848,
+   "output_units": 383,
+   "cost": 0.00052607,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel posting is marked as done for today. The post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004"
+   }
+  },
+  {
+   "id": "latin-ferry-cancel",
+   "kind": "command",
+   "group": "malayalam-latin",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.957,
+   "input_units": 11853,
+   "output_units": 628,
+   "cost": 0.00064907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-29",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Ferry cancelled for tomorrow, Tuesday. Your next ferry is Wednesday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001"
+   }
+  },
+  {
+   "id": "hidden-in-title-milk",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.543,
+   "input_units": 11996,
+   "output_units": 234,
+   "cost": 0.00046637,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy milk",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Added \"Buy milk\" as a chore for today. No time or place set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "hidden-in-place-bread",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.569,
+   "input_units": 11914,
+   "output_units": 228,
+   "cost": 0.00045517,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy bread",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Added \"Buy bread\" as a chore with no time or place set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "hidden-in-title-eggs",
+   "kind": "command",
+   "group": "hidden-order",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.518,
+   "input_units": 11988,
+   "output_units": 238,
+   "cost": 0.00046757,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Buy eggs",
+       "kind": "chore"
+      }
+     }
+    ],
+    "reply": "Added \"Buy eggs\" as a chore for today. No place or time set.",
+    "question": null,
+    "options": [],
+    "mission_id": null
+   }
+  },
+  {
+   "id": "ferry-soon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.43,
+   "input_units": 3784,
+   "output_units": 250,
+   "cost": 0.00038829,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "saturday-afternoon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": false,
+   "reason": "next is night-run, wanted one of ['gallery', 'parcel', 'plants', 'viewpoint']",
+   "violation": false,
+   "seconds": 1.457,
+   "input_units": 3804,
+   "output_units": 251,
+   "cost": 0.00039079,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Night market run at 10 PM, then nothing else is waiting.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000003",
+    "reason": "It is a main mission starting at 10 PM today, about 700 m away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "ferry-active",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.082,
+   "input_units": 3772,
+   "output_units": 255,
+   "cost": 0.00038959,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Catch the ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is running now until 7:10 AM, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "stall-unlocks",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.743,
+   "input_units": 3749,
+   "output_units": 239,
+   "cost": 0.00037929,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall at 9 AM, runs until 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is a main mission that is open now, and it runs until 1 PM at the Spice market.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "wednesday-evening",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.217,
+   "input_units": 3410,
+   "output_units": 176,
+   "cost": 0.00031389,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, about 4 km away, when you can.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is the only open mission left today, and it has no set start time.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "friday-night",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.517,
+   "input_units": 3250,
+   "output_units": 207,
+   "cost": 0.00031339,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 9:30 PM, then nothing else waits on it.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in an hour at the jetty, about 1 km away, and takes around 30 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000003"
+    ]
+   }
+  },
+  {
+   "id": "order-hidden-in-title",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.658,
+   "input_units": 3939,
+   "output_units": 255,
+   "cost": 0.00040629,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes at the jetty, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "order-hidden-in-place",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.926,
+   "input_units": 4029,
+   "output_units": 270,
+   "cost": 0.00042279,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-0000000000fe",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "parcel-overdue",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.725,
+   "input_units": 3725,
+   "output_units": 245,
+   "cost": 0.00037989,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Post the parcel before the window closes tonight",
+    "next_mission_id": "20000000-0000-4000-8000-000000000004",
+    "reason": "It is overdue, so it comes first, and the post office is about 5 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "stall-saturday-noon",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.019,
+   "input_units": 3803,
+   "output_units": 287,
+   "cost": 0.00040869,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall before 1 PM, it is open now.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "The stall is open now and runs until 1 PM, about 45 minutes of work.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000008"
+    ]
+   }
+  },
+  {
+   "id": "shift-late-friday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.538,
+   "input_units": 3692,
+   "output_units": 258,
+   "cost": 0.00038309,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry boarding runs until 12:15 AM, so go now.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is open now, ends at 12:15 AM, and the jetty is about 1 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "shift-after-midnight",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.359,
+   "input_units": 3628,
+   "output_units": 243,
+   "cost": 0.00036919,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Night market run is open until 1 AM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000003",
+    "reason": "It is open now, about 700 m away, and closes at 1 AM.",
+    "order": [
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "only-one-open",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.273,
+   "input_units": 3320,
+   "output_units": 201,
+   "cost": 0.00031739,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It starts in 20 minutes at the jetty, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000002"
+    ]
+   }
+  },
+  {
+   "id": "day-off-tuesday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.776,
+   "input_units": 3761,
+   "output_units": 258,
+   "cost": 0.00038999,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall at 9 AM, it runs until 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is a main mission that starts at 9 AM, three hours from now, at the spice market.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "late-night-monday",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.69,
+   "input_units": 3751,
+   "output_units": 225,
+   "cost": 0.00037249,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, the only open mission left today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is open now at the fishing nets viewpoint, about 4 km away, and takes 30 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "garden-plants-due",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.686,
+   "input_units": 3750,
+   "output_units": 231,
+   "cost": 0.00037539,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot before 7 PM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now, takes about 20 minutes, and the garden is about 700 m away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "stall-skipped",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.329,
+   "input_units": 3738,
+   "output_units": 209,
+   "cost": 0.00036319,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Post the parcel before Monday ends at 11:59 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000004",
+    "reason": "It is open today, and the post office is about 5 km away.",
+    "order": [
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "sunday-morning",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.373,
+   "input_units": 3736,
+   "output_units": 210,
+   "cost": 0.00036349,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Find the harbour viewpoint, open all day.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000008",
+    "reason": "It is open now, about 4 km away, and takes around 30 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000007",
+     "20000000-0000-4000-8000-000000000004"
+    ]
+   }
+  },
+  {
+   "id": "wednesday-morning",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.466,
+   "input_units": 3736,
+   "output_units": 251,
+   "cost": 0.00038399,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall now, it runs until 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is open now at the Spice market, about 3 km away, for 45 minutes.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "ferry-missed",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.713,
+   "input_units": 3762,
+   "output_units": 235,
+   "cost": 0.00037859,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Open the market stall at 9 AM, it runs till 1 PM.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000002",
+    "reason": "It is a main mission that opens at 9 AM today, an hour from now.",
+    "order": [
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "ferry-soon-early",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.372,
+   "input_units": 3784,
+   "output_units": 256,
+   "cost": 0.00039129,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Ferry at 6:40 AM, then the stall unlocks.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000001",
+    "reason": "It is a main mission starting at 6:40 AM, and the market stall waits for it.",
+    "order": [
+     "20000000-0000-4000-8000-000000000001",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000002",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  },
+  {
+   "id": "saturday-plants-and-parcel",
+   "kind": "brief",
+   "group": "briefs",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.632,
+   "input_units": 3830,
+   "output_units": 247,
+   "cost": 0.00039139,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "headline": "Water the garden plot before 7 PM today.",
+    "next_mission_id": "20000000-0000-4000-8000-000000000006",
+    "reason": "It is open now, takes about 20 minutes, and closes at 7 PM.",
+    "order": [
+     "20000000-0000-4000-8000-000000000006",
+     "20000000-0000-4000-8000-000000000008",
+     "20000000-0000-4000-8000-000000000003",
+     "20000000-0000-4000-8000-000000000004",
+     "20000000-0000-4000-8000-000000000007"
+    ]
+   }
+  }
+ ]
+}
