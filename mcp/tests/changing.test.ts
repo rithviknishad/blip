@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   FERRY,
+  FILTER,
   GALLERY,
+  NO_ANSWER,
   PARCEL,
   place,
+  PLANTS,
   STALL,
   start,
   type Agent,
@@ -57,7 +60,7 @@ describe("add_missions", () => {
 
     const undone = await agent.ok("undo", added.undo);
     expect(undone.done).toMatch(
-      /^Undone: adding "Paint the door" \(by agent\), /,
+      /^Undone: adding "Paint the door" \(by an agent\), /,
     );
     expect(titles()).toHaveLength(8);
   });
@@ -181,7 +184,46 @@ describe("update_mission", () => {
   });
 });
 
+describe("notes", () => {
+  it("can be written where there are none, and never replaced", async () => {
+    const args = { mission_id: PARCEL, notes: "Bring the slip" };
+    const { missions } = await agent.ok("update_mission", args);
+    expect(missions[0].has_notes).toBe(true);
+    expect(
+      await agent.refused("update_mission", { ...args, notes: "" }),
+    ).toMatch(/^notes: /);
+    expect(stored(PARCEL)?.notes).toBe("Bring the slip");
+    const plain = await agent.ok("get_mission", { mission_id: FERRY });
+    expect(plain.has_notes).toBeUndefined();
+  });
+});
+
 describe("set_days", () => {
+  it("shows a date that is weeks away", async () => {
+    const { missions } = await agent.ok("set_days", {
+      mission_id: FERRY,
+      days: [
+        { date: "2027-01-12", window_start: "07:15", window_end: "07:45" },
+        { date: "2027-01-13", cancelled: true },
+      ],
+    });
+    const seen = await agent.ok("get_mission", { mission_id: FERRY });
+    expect(seen.single_dates).toEqual(missions[0].single_dates);
+    expect(seen.single_dates).toEqual([
+      { date: "2026-12-28", start: "06:40", end: "07:10" },
+      { date: "2026-12-29", cancelled: true },
+      { date: "2026-12-30", start: "14:00", end: "14:30" },
+      { date: "2026-12-31", start: "08:15", end: null },
+      { date: "2027-01-01", start: "21:30", end: "00:15" },
+      { date: "2027-01-12", start: "07:15", end: "07:45" },
+      { date: "2027-01-13", cancelled: true },
+    ]);
+    const tool = (await agent.client.listTools()).tools.find(
+      ({ name }) => name === "get_mission",
+    );
+    expect(tool?.description).toContain("next 7 days only");
+  });
+
   it("sets a week", async () => {
     const { done, missions } = await agent.ok("set_days", {
       mission_id: FERRY,
@@ -233,7 +275,7 @@ describe("starting, finishing and skipping", () => {
     });
     const undone = await agent.ok("undo", finished.undo);
     expect(undone).toMatchObject({
-      done: 'Undone: finishing "Catch the ferry" (by agent).',
+      done: 'Undone: finishing "Catch the ferry" (by an agent).',
       missions: [{ id: FERRY, status: "active" }],
       also_changed: [{ id: STALL, was: "upcoming", status: "locked" }],
     });
@@ -252,6 +294,65 @@ describe("starting, finishing and skipping", () => {
       verb: "skipped",
       occurrence_date: "2026-12-30",
     });
+  });
+
+  it("never counts for a date on which the mission does not happen", async () => {
+    // It was meant for Saturday, and is done on Monday.
+    world.clock.now = new Date("2026-12-28T11:00:00+05:30");
+    const today = { occurrence_date: "2026-12-28" };
+    const late = { mission_id: PARCEL, ...today };
+    expect(await agent.refused("complete_mission", late)).toBe(
+      '"Post the parcel" happens once and counts for 2026-12-26, also when it is done on another day. Leave out occurrence_date.',
+    );
+    expect(
+      await agent.refused("skip_mission", { mission_id: PLANTS, ...today }),
+    ).toBe(
+      '"Water the garden plot" does not happen on 2026-12-28. Its next dates are 2026-12-29, 2027-01-01.',
+    );
+    expect(
+      await agent.refused("complete_mission", {
+        mission_id: FERRY,
+        occurrence_date: "2026-12-29",
+      }),
+    ).toMatch(/^"Catch the ferry" does not happen on 2026-12-29\. Its next/);
+    expect(world.api.writes).toEqual([]);
+
+    const { done, missions } = await agent.ok("complete_mission", {
+      ...late,
+      occurrence_date: "2026-12-26",
+    });
+    expect([done, missions[0].status]).toEqual([
+      'Finished "Post the parcel".',
+      "done",
+    ]);
+    const filter = await agent.ok("complete_mission", {
+      mission_id: FILTER,
+      occurrence_date: "2026-12-31",
+    });
+    expect(filter.done).toBe(
+      'Finished "Change the water filter" for 2026-12-31.',
+    );
+  });
+
+  it("asks which day is meant when the same words come after midnight", async () => {
+    world.clock.now = new Date("2026-12-28T23:56:00+05:30");
+    const { missions } = await agent.ok("add_missions", {
+      missions: [
+        { title: "Pills", kind: "chore", recurrence: { type: "daily" } },
+      ],
+    });
+    const args = { mission_id: missions[0].id };
+    await agent.ok("complete_mission", args);
+    later(7);
+    expect(await agent.ok("complete_mission", args)).toMatchObject({
+      changed: false,
+      done: '"Pills" was finished for 2026-12-28 a moment ago, so nothing was changed. If the person means its turn of 2026-12-29 too, send that as occurrence_date.',
+    });
+    const second = await agent.ok("complete_mission", {
+      ...args,
+      occurrence_date: "2026-12-29",
+    });
+    expect(second.missions[0].status).toBe("done");
   });
 
   it("asks for a date when there is nothing to do today", async () => {
@@ -287,7 +388,7 @@ describe("deleting", () => {
     });
     expect(stored(FERRY)).toBeUndefined();
     const { done, missions } = await agent.ok("undo", gone.undo);
-    expect(done).toBe('Undone: deleting "Catch the ferry" (by agent).');
+    expect(done).toBe('Undone: deleting "Catch the ferry" (by an agent).');
     expect(missions).toMatchObject([{ id: FERRY, status: "upcoming" }]);
   });
 
@@ -371,7 +472,7 @@ describe("undo", () => {
     await agent.ok("complete_mission", { mission_id: PARCEL });
     later(1);
     expect((await agent.ok("undo")).done).toBe(
-      'Undone: finishing "Post the parcel" (by agent).',
+      'Undone: finishing "Post the parcel" (by an agent).',
     );
     later(1);
     const second = await agent.ok("undo");
@@ -404,6 +505,115 @@ describe("undo", () => {
   });
 });
 
+describe("undo of what no agent did", () => {
+  const added = (title: string) =>
+    world.api.person(
+      "POST",
+      "mission/",
+      { title, kind: "chore", starts_on: "2026-12-28" },
+      { at: world.clock.now },
+    );
+
+  it("says that it can't be undone", async () => {
+    const { tools } = await agent.client.listTools();
+    const undo = tools.find(({ name }) => name === "undo");
+    expect(undo?.description).toContain("An undo can't be undone.");
+    expect(agent.client.getInstructions()).toContain("can't be undone");
+  });
+
+  it("needs a yes", async () => {
+    const event = await added("Call the bank");
+    const args = { event_id: event.id };
+    expect(await agent.refused("undo", args)).toBe(
+      `Nothing was undone. This would take away what no agent did: adding "Call the bank" (by the person). An undo can't be undone. Ask the person, and after a clear yes send event_id ${event.id} with confirm: true.`,
+    );
+    expect(titles()).toContain("Call the bank");
+    await agent.ok("undo", { ...args, confirm: true });
+    expect(titles()).not.toContain("Call the bank");
+  });
+
+  it("without an id takes the agent's own change, and names the newer one", async () => {
+    await agent.ok("complete_mission", { mission_id: PARCEL });
+    later(1);
+    const event = await added("Call the bank");
+    const undone = await agent.ok("undo");
+    expect(undone).toMatchObject({
+      done: 'Undone: finishing "Post the parcel" (by an agent).',
+      newer: {
+        event_id: event.id,
+        is: 'adding "Call the bank" (by the person)',
+      },
+    });
+    expect(undone.newer.next).toMatch(/Somebody else did this later/);
+    expect(titles()).toContain("Call the bank");
+    later(1);
+    // Nothing of an agent is left, and it does not go on with the person's.
+    const { done, changed } = await agent.ok("undo");
+    expect(changed).toBe(false);
+    expect(done).toBe(
+      `No agent changed anything that can be undone. The last change is adding "Call the bank" (by the person): if the person means that one, call undo with event_id ${event.id}.`,
+    );
+    expect(titles()).toContain("Call the bank");
+  });
+
+  it("needs a yes when the person worked on it since", async () => {
+    const { undo, missions } = await agent.ok("add_missions", {
+      missions: [{ title: "Paint the door", kind: "main" }],
+    });
+    const path = `mission/${missions[0].id}/`;
+    await world.api.person(
+      "PATCH",
+      path,
+      { window_start: "15:00" },
+      { at: world.clock.now },
+    );
+    expect(await agent.refused("undo", undo)).toMatch(
+      /^Nothing was undone\..*: changing "Paint the door" \(by the person\)\./,
+    );
+    expect(titles()).toContain("Paint the door");
+    await agent.ok("undo", { ...undo, confirm: true });
+    expect(titles()).not.toContain("Paint the door");
+  });
+
+  it("needs a yes when it would change back a change of the person", async () => {
+    const args = { mission_id: PARCEL, window_start: "16:00" };
+    const { undo } = await agent.ok("update_mission", args);
+    const path = `mission/${PARCEL}/`;
+    await world.api.person(
+      "PATCH",
+      path,
+      { window_start: "15:00" },
+      { at: world.clock.now, source: "voice" },
+    );
+    expect(await agent.refused("undo", undo)).toMatch(
+      /changing "Post the parcel" \(by Blip's own AI\)/,
+    );
+    expect(stored(PARCEL)?.window_start).toBe("15:00");
+  });
+
+  it("needs a yes when a mission would lose its place", async () => {
+    const { results } = await agent.ok("search_places", { query: "gallery" });
+    const saved = await agent.ok("save_place", {
+      name: "Art",
+      result_id: results[0].result_id,
+    });
+    await agent.ok("undo", saved.undo);
+    const again = await agent.ok("save_place", {
+      name: "Art",
+      result_id: results[0].result_id,
+    });
+    await world.api.person(
+      "PATCH",
+      `mission/${GALLERY}/`,
+      { place: again.places[0].id },
+      { at: world.clock.now },
+    );
+    expect(await agent.refused("undo", again.undo)).toMatch(
+      /: the place of "See the new gallery"\. An undo/,
+    );
+  });
+});
+
 describe("a repeated call", () => {
   const missions = [
     { ref: "new-1", title: "Buy paint", kind: "chore" },
@@ -433,12 +643,40 @@ describe("a repeated call", () => {
     expect(titles()).toHaveLength(10);
   });
 
+  it("never says that nothing was changed when nobody can know", async () => {
+    // The change went through, and only its answer was lost.
+    const { db } = world.api;
+    world.api.intercept = ({ method }) =>
+      method === "PATCH" ? Response.json(null, { status: 502 }) : undefined;
+    const args = { mission_id: PARCEL, window_start: "16:00" };
+    expect(await agent.refused("update_mission", args)).toBe(NO_ANSWER);
+    world.api.intercept = ({ method }) =>
+      method === "PATCH" ? "hang up" : undefined;
+    expect(await agent.refused("update_mission", args)).toBe(NO_ANSWER);
+
+    // The second is refused, and taking back the first gets no answer.
+    world.api.intercept = ({ path }) =>
+      path.endsWith("/undo/") ? "hang up" : undefined;
+    const said = await agent.refused("add_missions", {
+      missions: [
+        { title: "Buy paint", kind: "chore" },
+        { title: "Paint the door", kind: "main", place_id: place(99) },
+      ],
+    });
+    const batch = db.state.events.at(-1)?.event.batch_id;
+    expect(said).toBe(
+      `Number 2: place: There is no such place. What came before it may still be there: look with get_history, and take it back with undo and the batch_id ${batch}.`,
+    );
+    expect(titles()).toHaveLength(9);
+  });
+
   it("does the rest when the answer was lost in the middle", async () => {
     let writes = 0;
     world.api.intercept = ({ method }) =>
       method === "POST" && ++writes === 2 ? "hang up" : undefined;
-    expect(await agent.refused("add_missions", { missions })).toMatch(
-      /did not answer\. Try the same call again/,
+    // The first one is there, so it must not say that nothing was changed.
+    expect(await agent.refused("add_missions", { missions })).toBe(
+      "Number 2 got no answer from Blip's API, so a part of this may be done. Send exactly the same call again within 10 minutes: it does nothing twice, and does the rest.",
     );
     expect(titles()).toHaveLength(9);
     world.api.intercept = () => undefined;
@@ -494,11 +732,37 @@ describe("a repeated call", () => {
     }
   });
 
+  it("of a delete says that it worked", async () => {
+    for (const [tool, args] of [
+      ["delete_mission", { mission_id: FERRY, confirm: true }],
+      ["delete_place", { place_id: place(4), confirm: true }],
+    ] as const) {
+      const first = await agent.ok(tool, args);
+      const again = await agent.ok(tool, args);
+      expect(again.done).toBe(
+        "That is deleted. This is a repeat of a call that worked: nothing was done twice.",
+      );
+      expect(again.undo).toEqual(first.undo);
+      later(11);
+      expect(await agent.refused(tool, args)).toMatch(/^There is no /);
+    }
+  });
+
+  it("has its limit of 10 minutes in the instructions", () => {
+    expect(agent.client.getInstructions()).toContain("within 10 minutes");
+  });
+
   it("saves a place once", async () => {
     const { results } = await agent.ok("search_places", { query: "gallery" });
     const args = { name: "Art", result_id: results[0].result_id };
-    await agent.ok("save_place", args);
-    await agent.ok("save_place", args);
+    const first = await agent.ok("save_place", args);
+    // The search finds something else now, which is no reason to say that it failed.
+    world.api.intercept = ({ path }) =>
+      path.includes("search_external")
+        ? Response.json({ results: [] })
+        : undefined;
+    const again = await agent.ok("save_place", args);
+    expect(again.places).toEqual(first.places);
     expect(world.api.db.state.places).toHaveLength(8);
   });
 });

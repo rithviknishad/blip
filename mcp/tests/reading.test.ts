@@ -105,6 +105,23 @@ describe("get_day", () => {
     ]);
   });
 
+  it("shows a full day whole", async () => {
+    const [, , , parcel] = world.api.db.state.missions;
+    world.api.db.state.missions = Array.from({ length: 75 }, (_, index) => ({
+      ...parcel!,
+      place: null,
+      starts_on: "2026-12-2" + (index % 10),
+      due_on: null,
+      id: `20000000-0000-4000-8000-${String(1000 + index)}00000000`,
+    }));
+    const day = await agent.ok("get_day");
+    // Those of the 29th are for another day.
+    expect(day.today.available).toHaveLength(68);
+    expect(day.other_missions).toBe(7);
+    const { total } = await agent.ok("list_missions", { status: "available" });
+    expect(total).toBe(68);
+  });
+
   it("says so when there is nothing to do", async () => {
     world.api.db.state.missions = [];
     const day = await agent.ok("get_day");
@@ -244,8 +261,8 @@ describe("lists", () => {
       category: "transport",
     });
     const search = world.api.sent.find(({ path }) => path.includes("search_"));
-    // One decimal, and the middle of the place book: not where anyone is.
-    expect(search?.path).toMatch(/q=harbour&near=10\.0%2C76\.3$/);
+    // The API works out where to look. This server never knows a position.
+    expect(search?.path).toMatch(/\?q=harbour$/);
     expect(await agent.refused("search_places", { query: "a" })).toBe(
       "query: Type at least 2 letters.",
     );

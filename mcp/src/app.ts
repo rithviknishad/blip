@@ -15,6 +15,8 @@ export interface AppOptions {
   version?: string;
   now?: () => Date;
   note?: Note;
+  /** How long a request may take to arrive, in milliseconds. */
+  patience?: number;
 }
 
 /** Enough for 50 missions with long notes. */
@@ -57,6 +59,7 @@ export function createApp({
   version = "dev",
   now = () => new Date(),
   note = () => {},
+  patience = 30_000,
 }: AppOptions) {
   const handler = createMcpHandler(
     ({ authInfo }) => {
@@ -106,14 +109,20 @@ export function createApp({
     await mcp(Object.assign(request, { auth }), response);
   }
 
-  const server = http.createServer((request, response) => {
-    serve(request, response).catch(() => {
-      if (!response.headersSent) refuse(response, 500, "Something broke.");
-      else response.destroy();
-    });
-  });
-  // The whole of a request has to arrive in this time.
-  server.requestTimeout = 30_000;
+  const server = http.createServer(
+    {
+      // Node looks only now and then whether somebody is too slow.
+      connectionsCheckingInterval: patience / 10,
+      headersTimeout: patience,
+      requestTimeout: patience,
+    },
+    (request, response) => {
+      serve(request, response).catch(() => {
+        if (!response.headersSent) refuse(response, 500, "Something broke.");
+        else response.destroy();
+      });
+    },
+  );
   server.on("close", () => void handler.close());
   return server;
 }

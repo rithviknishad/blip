@@ -71,6 +71,71 @@ it("says what it would do, and changes nothing", async () => {
   expect(asked.body).not.toMatch(/latitude|notes/);
 });
 
+it("plans calls that the tools here take as they stand", async () => {
+  reply = {
+    commands: [
+      {
+        name: "create_mission",
+        args: { ref: "new-1", title: "Buy paint", kind: "chore" },
+      },
+      ...commands,
+      {
+        name: "create_mission",
+        args: { title: "Paint the door", kind: "main", after: ["new-1"] },
+      },
+    ],
+    reply: "Done.",
+  };
+  const { would_do, next } = await agent.ok("ask_blip", { text });
+  expect(would_do.map(({ tool }: { tool: string }) => tool)).toEqual([
+    "add_missions",
+    "update_mission",
+    "set_days",
+  ]);
+  expect(next).toMatch(/plans again, so it can do something else than this/);
+  for (const { tool, args } of would_do)
+    expect((await agent.ok(tool, args)).changed).toBe(true);
+  const titles = world.api.db.state.missions.map(({ title }) => title);
+  expect(titles).toContain("Paint the door");
+});
+
+it("says what only the app can do, and where a new id goes", async () => {
+  reply = {
+    commands: [
+      {
+        name: "save_place",
+        args: { ref: "new-1", name: "Here", use_current_location: true },
+      },
+      {
+        name: "update_mission",
+        args: { mission_id: PARCEL, place_id: "new-1" },
+      },
+    ],
+  };
+  const { would_do, next } = await agent.ok("ask_blip", { text });
+  expect(would_do[0].problem).toMatch(/^Only the app on the phone knows/);
+  expect(would_do[1].problem).toBeUndefined();
+  expect(next).toMatch(/put the id that the call before it returned\.$/);
+});
+
+it("says what is left when an answer was lost in the middle", async () => {
+  reply = { commands, reply: "Done." };
+  const ai = world.api.intercept;
+  world.api.intercept = (sent) =>
+    sent.path.endsWith("/set_days/") ? "hang up" : ai(sent);
+  const said = await agent.ok("ask_blip", { text, run: true });
+  expect(said).toMatchObject({
+    changed: "unknown",
+    done: "Blip's API stopped answering, so a part of this plan may be done, or all of it.",
+    would_do: [{ tool: "update_mission" }, { tool: "set_days" }],
+  });
+  expect(said.next).toMatch(/^Look with get_history what is done/);
+  expect(said.next).toMatch(/Don't send this to ask_blip again\.$/);
+  // What was done is there, and a repeat of its call changes nothing.
+  const [first] = said.would_do;
+  expect((await agent.ok(first.tool, first.args)).changed).toBe(false);
+});
+
 it("does it with run, as one change of the agent", async () => {
   reply = { commands, reply: "Parcel after 4 PM. No ferry on Wednesday." };
   const done = await agent.ok("ask_blip", { text, run: true });
@@ -123,6 +188,13 @@ it("never deletes, never takes a position, and never does half", async () => {
   const [fine] = commands;
   for (const [command, sentence] of [
     [
+      {
+        name: "complete",
+        args: { mission_id: FERRY, occurrence_date: "2026-12-29" },
+      },
+      /^Nothing was changed\. Number 2: "Catch the ferry" does not happen/,
+    ],
+    [
       { name: "delete_mission", args: { mission_id: FERRY } },
       /^Nothing was changed\..*use delete_mission/,
     ],
@@ -151,6 +223,24 @@ it("never deletes, never takes a position, and never does half", async () => {
     const parcel = world.api.db.state.missions.find(({ id }) => id === PARCEL);
     expect(parcel?.window_start).toBeNull();
   }
+});
+
+it("never takes back a change by itself", async () => {
+  const event = await world.api.person(
+    "POST",
+    "mission/",
+    { title: "Call the bank", kind: "chore", starts_on: "2026-12-28" },
+    { at: world.clock.now },
+  );
+  reply = { commands: [commands[0], { name: "undo", args: {} }] };
+  expect(await agent.refused("ask_blip", { text, run: true })).toBe(
+    "Nothing was changed. This takes something back: call undo, which says first what would be lost.",
+  );
+  expect(changes()).toEqual([]);
+  const { would_do } = await agent.ok("ask_blip", { text });
+  expect(would_do[1]).toEqual({ tool: "undo", args: {} });
+  const { done } = await agent.ok("undo", would_do[1].args);
+  expect(done).toContain(`call undo with event_id ${event.id}`);
 });
 
 it("says when the AI is off, has no budget left or has failed", async () => {

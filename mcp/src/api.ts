@@ -104,14 +104,19 @@ export class Api {
           .on("data", (chunk: Buffer) => chunks.push(chunk))
           .on("end", () => {
             const status = incoming.statusCode ?? 500;
-            resolve(
-              new Response(status === 204 ? null : Buffer.concat(chunks), {
-                status,
-                headers: {
-                  "Content-Type": incoming.headers["content-type"] ?? "",
-                },
-              }),
-            );
+            // It refuses a status such as 304. Thrown here, that would stop the server.
+            try {
+              resolve(
+                new Response(status === 204 ? null : Buffer.concat(chunks), {
+                  status,
+                  headers: {
+                    "Content-Type": incoming.headers["content-type"] ?? "",
+                  },
+                }),
+              );
+            } catch (error) {
+              fail(error as Error);
+            }
           });
       });
       outgoing.end(body);

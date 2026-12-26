@@ -41,12 +41,15 @@ export const quoted = (value: string) => `"${plain(value)}"`;
 /** Something that the agent can put right. The message is one sentence that says how. */
 export class Refusal extends Error {}
 
+/** A change that got no answer, so nobody here knows how much of it is done. */
+export class Unfinished extends Refusal {}
+
 export const WRONG_KEY =
   "This key is wrong or was ended. The person can make a new one in Blip, under Settings, Agents.";
 const READ_ONLY =
   "This key may only read. The person can make one that may change things in Blip, under Settings, Agents.";
 const NO_ANSWER =
-  "Blip's API did not answer. Try the same call again in a minute: a change that went through is not made twice.";
+  "Blip's API did not answer. Try the same call again in a minute. A change that went through is not made twice within 10 minutes.";
 
 /** One sentence for whatever went wrong. */
 export function sentenceFor(error: unknown): string {
@@ -62,6 +65,17 @@ export function sentenceFor(error: unknown): string {
       : first.msg;
   }
   return "Something broke in Blip's MCP server. Tell the person, and try something else.";
+}
+
+/** Whether the API may have done it, although it did not say so. */
+export function noAnswerTo({ code, cause }: CommandError) {
+  if (code === "offline" || code === "unknown") return true;
+  // Its own errors say what went wrong. One without words comes from something in between.
+  return (
+    cause instanceof HTTPError &&
+    cause.status >= 500 &&
+    cause.errors.length === 0
+  );
 }
 
 /** The same for a command that did not work. */
