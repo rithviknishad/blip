@@ -8,18 +8,31 @@ import {
 
 import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
 
-/** The mock server takes any name and password. */
-export function credentials({ project }: TestInfo) {
+/**
+ * The mock server takes any name and password. `sample` is the account that
+ * has the sample world (`make check-e2e-real`); the default has no places.
+ */
+export function credentials(
+  { project }: TestInfo,
+  account: "empty" | "sample" = "empty",
+) {
   if (project.name !== "real") return { username: "player", password: "mock" };
-  const username = process.env.BLIP_E2E_USERNAME;
+  const username =
+    account === "sample"
+      ? process.env.BLIP_E2E_SAMPLE_USERNAME
+      : process.env.BLIP_E2E_USERNAME;
   const password = process.env.BLIP_E2E_PASSWORD;
   if (!username || !password)
     throw new Error("Set BLIP_E2E_USERNAME and BLIP_E2E_PASSWORD.");
   return { username, password };
 }
 
-export async function signIn(page: Page, info: TestInfo) {
-  const { username, password } = credentials(info);
+export async function signIn(
+  page: Page,
+  info: TestInfo,
+  account: "empty" | "sample" = "empty",
+) {
+  const { username, password } = credentials(info, account);
   await page.goto("/");
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
@@ -99,6 +112,20 @@ export async function expectAccessible(page: Page) {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/**
+ * Notes what the page logs as an error or a warning. Call the returned check at
+ * the end of a journey: it fails on anything that was logged.
+ */
+export function quietConsole(page: Page) {
+  const logged: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" || message.type() === "warning")
+      logged.push(`${message.type()}: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => logged.push(`uncaught: ${error.message}`));
+  return () => expect(logged, "console output").toEqual([]);
 }
 
 /** The map's markers, which have no name, so they are found by class. */

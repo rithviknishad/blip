@@ -20,7 +20,7 @@ const iphone = {
 
 const real: Project = {
   name: "real",
-  testMatch: "place.spec.ts",
+  testMatch: ["place.spec.ts", "day.spec.ts"],
   use: { ...iphone, baseURL: realUrl },
 };
 // Workers load this file too. Only the first process says it.
