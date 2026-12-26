@@ -7,7 +7,7 @@ import type { EarlierTurn } from "@/ai/types";
 import {
   aiCommandSchemas,
   COMMAND_NAMES,
-  type CommandName,
+  type AiCommandName,
 } from "@/commands/schemas";
 import aiApi from "@/types/ai/aiApi";
 import { HTTPError } from "@/Utils/request/types";
@@ -37,8 +37,11 @@ const FAILED =
 const REPEATED =
   "These words were run already, a moment ago, and not again now. This is what they changed. If something is missing, use the other tools.";
 
-/** What the tools here are called, for each command that the AI can propose. */
-const TOOL_OF: Record<CommandName, string> = {
+/**
+ * What the tools here are called, for each command that the AI can propose.
+ * `arrive` is not one: only the position of the phone says it.
+ */
+const TOOL_OF: Record<AiCommandName, string> = {
   create_mission: "add_missions",
   update_mission: "update_mission",
   set_days: "set_days",
@@ -52,7 +55,7 @@ const TOOL_OF: Record<CommandName, string> = {
   find_place: "search_places",
   list_missions: "list_missions",
 };
-const LOOKS = new Set<CommandName>(["find_place", "list_missions"]);
+const LOOKS = new Set<AiCommandName>(["find_place", "list_missions"]);
 
 /** One proposal, named after the tool that does the same. */
 const planned = ({ name, args }: Proposal) => ({ tool: TOOL_OF[name], args });

@@ -102,3 +102,33 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 3l -->
+### `make check # after merging 3l`
+
+Exit code **2**, 2026-12-26 22:38, on `2d2311f`.
+
+```text
+check-repo: 1125 files, no problems
+check-packets: 37 packets, no problems
+All checks passed!
+Ran 306 tests in 4.902s
+OK
+[...]
+  ✓   98 [desktop] › tests/journeys/states.spec.ts:45:1 › saved places open while the server is out of reach (3.2s)
+  ✓  102 [desktop] › tests/journeys/states.spec.ts:106:3 › I'm here › offers the pin when the phone refuses (2.5s)
+  ✓  103 [desktop] › tests/journeys/states.spec.ts:117:3 › I'm here › saves where the phone is (2.1s)
+  ✓   95 [desktop] › tests/journeys/settings.spec.ts:5:1 › the look, the AI and signing out (6.8s)
+  ✓  106 [desktop] › tests/journeys/states.spec.ts:195:1 › the app opens without any network (2.3s)
+  ✓  107 [desktop] › tests/journeys/states.spec.ts:210:1 › a sign-out in one tab empties the other tab too (2.4s)
+  ✓  105 [desktop] › tests/journeys/states.spec.ts:146:1 › the saved spot is the one under the pin (3.1s)
+  ✓   93 [desktop] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (10.4s)
+  ✓  104 [desktop] › tests/journeys/states.spec.ts:136:1 › the smallest phone fits every screen (4.4s)
+  ✓  108 [desktop] › tests/journeys/audio.spec.ts:23:1 › sound comes from the microphone until it is closed (2.4s)
+
+  108 passed (1.5m)
+
+All checks passed in 92.0s
+make: *** [check] Error 2
+```
+<!-- end -->

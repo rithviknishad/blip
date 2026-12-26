@@ -482,7 +482,8 @@ export const aiCommandSchemas = Object.fromEntries(
 
 export type CommandName = keyof typeof commandSchemas;
 /** The commands of the contract file: all but the hidden ones. */
-export const COMMAND_NAMES = Object.keys(aiCommandSchemas) as CommandName[];
+export type AiCommandName = Exclude<CommandName, "arrive">;
+export const COMMAND_NAMES = Object.keys(aiCommandSchemas) as AiCommandName[];
 
 /** What a caller passes. Defaults may be left out. */
 export type CommandInput<Name extends CommandName> = z.input<
