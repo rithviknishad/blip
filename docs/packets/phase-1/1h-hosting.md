@@ -19,7 +19,7 @@ None, supporting work.
 
 ## Build
 1. `deploy/README.md`: what runs where, every setting, first install, update, restore, and how to go back one version. Example hostnames end in `example.com`. No real hostname, IP, tailnet name, cluster name or user name is in any file.
-2. `deploy/web/Dockerfile`, built from the root of the repo: stage 1 runs `npm ci` and `npm run build` in `frontend/` with the design and contract files it needs; stage 2 is `nginxinc/nginx-unprivileged:1.29-alpine` with `dist/`.
+2. `deploy/web/Dockerfile`, built from the root of the repo: stage 1 runs `npm ci` and `npm run build` in `frontend/` with the design and contract files it needs; the build argument `VERSION` becomes `VITE_VERSION`, which the settings show; stage 2 is `nginxinc/nginx-unprivileged:1.29-alpine` with `dist/`.
 3. `deploy/web/default.conf.template`:
    - Unknown paths give `/index.html`. `/assets/` is cached for a year (`immutable`). `/index.html`, `/service-worker.js` and `/config.json` get `no-store`.
    - Headers on every answer: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: geolocation=(self), microphone=(self), camera=()`, and this `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ${BLIP_CONNECT_SRC}; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`.

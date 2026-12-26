@@ -97,3 +97,98 @@ Running 1 test using 1 worker
   1 passed (9.9s)
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1f -->
+### `make check # after merging 1f`
+
+Exit code **0**, 2026-12-26 16:26, on `066f041`.
+
+```text
+check-repo: 622 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 14.931s
+OK
+  34 passed (25.2s)
+[...]
+All checks passed in 28.8s
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-redis-1 Healthy
+ Container blip-blip-3227927078-db-1 Healthy
+Created player.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (7.1s)
+
+  1 passed (9.3s)
+```
+<!-- end -->
+
+<!-- run: make check # after merging 1m -->
+### `make check # after merging 1m`
+
+Exit code **2**, 2026-12-26 16:28, on `391b370`.
+
+```text
+check-repo: 629 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 18.149s
+OK
+  36 passed (26.1s)
+All checks passed in 28.8s
+  ✘  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (4.2s)
+[...]
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo ─────────────────
+INFO 2026-12-26 10:57:53,818 django.server "GET /health/ HTTP/1.1" 200 16
+INFO 2026-12-26 10:57:56,803 django.server "OPTIONS /api/v1/auth/login/ HTTP/1.1" 200 0
+INFO 2026-12-26 10:57:56,931 django.server "POST /api/v1/auth/login/ HTTP/1.1" 200 766
+INFO 2026-12-26 10:57:57,005 django.server "GET /api/v1/user/me/ HTTP/1.1" 200 82
+INFO 2026-12-26 10:57:57,120 django.server "GET /api/v1/place/ HTTP/1.1" 200 24
+INFO 2026-12-26 10:57:59,882 django.server "POST /api/v1/place/ HTTP/1.1" 200 364
+INFO 2026-12-26 10:57:59,897 django.server "GET /api/v1/place/ HTTP/1.1" 200 388
+INFO 2026-12-26 10:57:59,913 django.server "GET /api/v1/mission/ HTTP/1.1" 200 24
+make[1]: *** [check-e2e-real] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->
+
+<!-- run: make check # after merging 1m, again, with the fixed colour check -->
+### `make check # after merging 1m, again, with the fixed colour check`
+
+Exit code **0**, 2026-12-26 16:31, on `24085fb`.
+
+```text
+check-repo: 629 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 19.783s
+OK
+  36 passed (27.3s)
+[...]
+All checks passed in 30.1s
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-db-1 Healthy
+ Container blip-blip-3227927078-redis-1 Healthy
+Created player.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (8.7s)
+
+  1 passed (10.9s)
+```
+<!-- end -->
