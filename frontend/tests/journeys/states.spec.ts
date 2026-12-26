@@ -156,9 +156,10 @@ test("the saved spot is the one under the pin", async ({ page }, info) => {
     }, name);
   const save = async (name: string) => {
     // Sooner than the last notice goes away, so it must not lie on the button.
-    await page
-      .getByRole("button", { name: "Use this spot" })
-      .click({ timeout: 3000 });
+    // A trial waits until nothing covers the button, and does not click.
+    const use = page.getByRole("button", { name: "Use this spot" });
+    await use.click({ trial: true, timeout: 3000 });
+    await use.click();
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByRole("button", { name: "Save place" }).click();
     await expect(page.getByText(`${name} saved`)).toBeVisible();

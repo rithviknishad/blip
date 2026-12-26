@@ -130,6 +130,9 @@ export async function expectAccessible(page: Page) {
  */
 export function quietConsole(page: Page, allowed: RegExp[] = []) {
   const logged: string[] = [];
+  // Says only that the machine is slow, and GitHub's machines are.
+  if (process.env.CI)
+    allowed = [...allowed, /preloaded using link preload but not used within/];
   page.on("console", (message) => {
     const text = `${message.type()}: ${message.text()}`;
     if (

@@ -46,7 +46,7 @@ const preview = (
 // GitHub's machines have no graphics card, so they draw the map slowly. The limit is there
 // to end a test that hangs, not to measure speed.
 const slow = !!process.env.CI;
-// Such as 1/3: a third of the tests, so that three machines share them.
+// Such as 1/4: a quarter of the tests, so that four machines share them.
 const [current, total] = (process.env.BLIP_SHARD ?? "").split("/").map(Number);
 
 export default defineConfig({
@@ -54,6 +54,8 @@ export default defineConfig({
   globalSetup: "./tests/helpers/oneAtATime.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // One browser at a time gets the whole slow machine. Otherwise, half the cores.
+  workers: slow ? 1 : undefined,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   timeout: slow ? 120_000 : 30_000,
