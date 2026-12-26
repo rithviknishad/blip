@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const config = {
   api_url: "https://api.example.com/",
+  tiles_base: "https://api.example.com/tiles",
   tiles_url: "/tiles/town.pmtiles",
   map_center: { latitude: 1, longitude: 2 },
   map_zoom: 12,
@@ -19,6 +20,7 @@ describe("loadConfig", () => {
     expect(getConfig()).toEqual({
       ...config,
       api_url: "https://api.example.com",
+      tiles_base: "https://api.example.com/tiles/",
     });
 
     answer(() => HttpResponse.error());
@@ -29,6 +31,7 @@ describe("loadConfig", () => {
     answer(() => HttpResponse.json({ api_url: "" }));
     await expect(loadConfig()).resolves.toMatchObject({
       api_url: "",
+      tiles_base: "/tiles/",
       map_center: { latitude: 0, longitude: 0 },
     });
   });

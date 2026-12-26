@@ -14,6 +14,13 @@ const here = import.meta.dirname;
 const contracts = path.resolve(here, "../docs/contracts");
 const design = path.resolve(here, "../docs/design");
 
+/** One small extract does for the city file and for the area it lies in. */
+const CITY = "tests/fixtures/map.pmtiles";
+const MAP_FIXTURES: Record<string, string> = {
+  "city.pmtiles": CITY,
+  "areas/10-728-483-20261224.pmtiles": CITY,
+};
+
 /** Reads one colour out of the design tokens, for files that cannot use CSS variables. */
 function token(name: string) {
   const css = readFileSync(path.join(design, "tokens.css"), "utf8");
@@ -27,8 +34,8 @@ function token(name: string) {
  *
  * - `/config.json`: your `public/config.json` if there is one, else the example.
  *   BLIP_CONFIG_API_URL puts the API on another origin, as a deployment does.
- * - `/tiles/city.pmtiles`: what `npm run tiles` linked, else a small extract of
- *   public map data, so a fresh clone has a map too.
+ * - `/tiles/`: what is in your `public/tiles/`, where `npm run tiles` links the
+ *   city, else small extracts of public map data, so a fresh clone has a map too.
  *
  * Browser tests set BLIP_FIXTURES, which leaves out your own files. Neither is
  * part of the build.
@@ -49,13 +56,16 @@ function localFiles(): Plugin {
       res.setHeader("Cache-Control", "no-store");
       return res.end(JSON.stringify(api_url ? { ...config, api_url } : config));
     }
-    if (url === "/tiles/city.pmtiles")
-      return sendPart(
-        choose("public/tiles/city.pmtiles", "tests/fixtures/map.pmtiles"),
-        req,
-        res,
-      );
-    return next();
+    const map = /^\/tiles\/((?:[\w-]+\/)*[\w-]+\.pmtiles)$/.exec(
+      url ?? "",
+    )?.[1];
+    if (!map) return next();
+    const file = choose(
+      `public/tiles/${map}`,
+      MAP_FIXTURES[map] ?? `tests/fixtures/${map}`,
+    );
+    if (existsSync(file)) return sendPart(file, req, res);
+    return res.writeHead(404).end();
   };
   return {
     name: "blip-local-files",
