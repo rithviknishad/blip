@@ -1,5 +1,5 @@
 # 1L Desktop HUD
-Phase 1, wave 2, the last one, depends on: 1A, 1G, 1K, 1N and 1P
+Phase 1, wave 2, depends on: 1A, 1G, 1K, 1N, 1P. It is the last one of the wave
 Goal: on a wide screen the map has a mission board, the day from left to right, and a key for everything I do often.
 
 ## Serves
