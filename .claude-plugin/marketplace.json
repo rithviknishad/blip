@@ -1,0 +1,12 @@
+{
+  "name": "blip",
+  "description": "Blip for agents: your day as missions on a map.",
+  "owner": { "name": "rithviknishad" },
+  "plugins": [
+    {
+      "name": "blip",
+      "source": "./plugin",
+      "description": "Lets an agent read your day in Blip, plan it with you and change it, plus the skill for doing that well."
+    }
+  ]
+}

@@ -23,7 +23,7 @@ test("the look, the AI and signing out", async ({ page }, info) => {
 
   await test.step("every row is at least 48 px high", async () => {
     const rows = page.locator("[data-row]");
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
     for (const row of await rows.all()) {
       const box = await row.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);

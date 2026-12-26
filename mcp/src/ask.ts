@@ -1,5 +1,5 @@
 /** Passes the person's words to Blip's own AI, and does what it proposes only when told. */
-import { change } from "./changes.ts";
+import { change, doneBefore } from "./changes.ts";
 import { argumentSentence, plain, Refusal } from "./words.ts";
 import type { Session } from "./world.ts";
 import { buildSnapshot } from "@/ai/snapshot";
@@ -33,6 +33,9 @@ const LIMIT =
   "The budget of Blip's own AI is used up for this month. Work out the changes yourself and use the other tools.";
 const FAILED =
   "Blip's own AI gave no answer that can be used. Work out the changes yourself and use the other tools.";
+
+const REPEATED =
+  "These words were run already, a moment ago, and not again now. This is what they changed. If something is missing, use the other tools.";
 
 /** What the tools here are called, for each command that the AI can propose. */
 const TOOL_OF: Record<CommandName, string> = {
@@ -88,6 +91,10 @@ export async function askBlip(
   session: Session,
 ): Promise<object> {
   const day = await session.day();
+  const call = { tool: "ask_blip", args: { text, earlier } };
+  // The AI may plan it differently the second time, so a repeat does not ask it again.
+  const before = run ? doneBefore(session, day, call, REPEATED) : null;
+  if (before) return before;
   const answer = await answerTo(session, text, earlier, buildSnapshot(day));
   const looks = answer.commands.filter(({ name }) => LOOKS.has(name));
   const changes = answer.commands.filter(({ name }) => !LOOKS.has(name));
@@ -123,7 +130,7 @@ export async function askBlip(
     ...(await change(
       session,
       day,
-      { tool: "ask_blip", args: { text, earlier } },
+      call,
       changes,
       () =>
         `Did ${changes.length === 1 ? "1 change" : `${changes.length} changes`}.`,

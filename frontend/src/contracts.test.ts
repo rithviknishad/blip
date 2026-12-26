@@ -58,6 +58,7 @@ describe("the mock server", () => {
     auth_login: { username: "player", password: "any" },
     auth_token_refresh: { refresh: "mock-refresh.a" },
     user_me_update: { timezone: "Asia/Tokyo" },
+    user_token_create: { name: "Laptop agent" },
     place_create: { name: "A", latitude: 1, longitude: 2, source: "pin" },
     place_partial_update: { notes: "New" },
     mission_create: { title: "A", kind: "chore", starts_on: "2027-01-01" },
@@ -99,11 +100,19 @@ describe("the mock server", () => {
         bodies.mission_record,
       );
       const event = (await recorded.json()) as { id: string };
+      const made = await send(
+        "POST",
+        "/api/v1/user/token/",
+        bodies.user_token_create,
+      );
+      const token = (await made.json()) as { id: string };
       const target = path.includes("/event/")
         ? event.id
-        : path.includes("/place/")
-          ? placeId
-          : id;
+        : path.includes("/token/")
+          ? token.id
+          : path.includes("/place/")
+            ? placeId
+            : id;
       const query = operation === "place_search_external" ? "?q=a" : "";
       const response = await send(
         method,

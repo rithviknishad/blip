@@ -1,6 +1,7 @@
 #!/bin/sh
-# One agent against the real API: real.mjs, with the bundle that is shipped. The API runs
-# with the settings of production and a database that exists only for this run.
+# One agent against the real API: real.mjs, or another script that is named, with the
+# bundle that is shipped. The API runs with the settings of production and a database that
+# exists only for this run.
 #
 #   BLIP_MCP_IMAGE=blip-mcp:dev mcp/scripts/check-real.sh    the same, with the image
 set -eu
@@ -74,7 +75,7 @@ until curl --silent --fail --output /dev/null "$BLIP_API/health/" &&
   sleep 0.2
 done
 
-node mcp/scripts/real.mjs || { tail -40 "$logs/api" "$logs/mcp" >&2; exit 1; }
+node "mcp/scripts/${1:-real.mjs}" || { tail -40 "$logs/api" "$logs/mcp" >&2; exit 1; }
 
 # Neither server may write down a key.
 if grep -E 'blip_[a-z]{8}' "$logs/api" "$logs/mcp"; then

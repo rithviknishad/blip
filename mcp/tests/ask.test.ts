@@ -86,6 +86,18 @@ it("does it with run, as one change of the agent", async () => {
   expect((await agent.ok("undo", done.undo)).missions).toHaveLength(2);
 });
 
+it("does not run the same words twice, even when the AI would plan it differently", async () => {
+  reply = { commands, reply: "Done." };
+  const first = await agent.ok("ask_blip", { text, run: true });
+  reply = { commands: commands.slice(1), reply: "Done." };
+  const { length } = world.api.writes;
+  const again = await agent.ok("ask_blip", { text, run: true });
+  expect(again.done).toMatch(/run already/);
+  expect(again.undo).toEqual(first.undo);
+  expect(again.missions).toEqual(first.missions);
+  expect(world.api.writes).toHaveLength(length);
+});
+
 it("passes a question on to the person", async () => {
   reply = {
     question: "Which parcel?",

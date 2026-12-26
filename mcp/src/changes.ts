@@ -86,10 +86,9 @@ function idsOf({ api, me, now }: Session, call: Call, day: Day) {
   );
   for (const newest of [...newestFirst, undefined]) {
     const first = recent.get(idsAfter(newest)());
-    if (first && stands(first, day))
-      return { newId: idsAfter(newest), repeated: true };
+    if (first && stands(first, day)) return { newId: idsAfter(newest), first };
   }
-  return { newId: idsAfter(newestFirst[0]), repeated: false };
+  return { newId: idsAfter(newestFirst[0]), first: null };
 }
 
 /**
@@ -210,6 +209,17 @@ function changeFrom(
 const REPEATED =
   "This is a repeat of a call that worked: nothing was done twice.";
 
+/** What the same call did a moment ago, or null when it is new. */
+export function doneBefore(
+  session: Session,
+  day: Day,
+  call: Call,
+  done: string,
+): Change | null {
+  const { first } = idsOf(session, call, day);
+  return first && changeFrom(day, day, first, done, first[0]!.batch_id);
+}
+
 /**
  * Runs the commands of one call. All or nothing: when one is refused, what was done
  * before it is taken back.
@@ -222,7 +232,7 @@ export async function change(
   done: () => string,
   { mayDelete = false } = {},
 ): Promise<Change> {
-  const { newId, repeated } = idsOf(session, call, day);
+  const { newId, first } = idsOf(session, call, day);
   const deps = depsFor(session, day, newId, mayDelete);
   const batch = await createDispatcher(deps).dispatchBatch(
     commands as readonly Command[],
@@ -253,7 +263,7 @@ export async function change(
     day,
     after,
     after.events.filter((event) => event.batch_id === batch_id),
-    repeated ? `${done()} ${REPEATED}` : done(),
+    first ? `${done()} ${REPEATED}` : done(),
     batch_id,
   );
 }
