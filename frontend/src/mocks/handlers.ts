@@ -1,0 +1,484 @@
+import type { Brief, DirectorReply } from "@/ai/types";
+import type { CommandInfo, MockDb } from "@/mocks/db";
+import { bodies } from "@/mocks/schemas";
+import type { EventRead, EventSource } from "@/types/event/event";
+import type { MissionRead } from "@/types/mission/mission";
+import type { PlaceRead } from "@/types/place/place";
+import type { ApiErrorItem } from "@/Utils/request/types";
+import { http, HttpResponse, type HttpHandler } from "msw";
+import type { z } from "zod";
+
+class ApiError extends Error {
+  readonly status: number;
+  readonly errors: ApiErrorItem[];
+  constructor(status: number, type: string, msg: string, loc?: string[]) {
+    super(msg);
+    this.status = status;
+    this.errors = [{ type, msg, ...(loc && { loc }) }];
+  }
+}
+const invalid = (msg: string, ...loc: string[]) =>
+  new ApiError(400, "validation_error", msg, loc.length ? loc : undefined);
+const notFound = () =>
+  new ApiError(404, "object_not_found", "There is no such object.");
+const notSignedIn = () =>
+  new ApiError(401, "not_authenticated", "Sign in first.");
+
+/** The password that the mock server refuses. Any other one works. */
+export const WRONG_PASSWORD = "wrong-password";
+const ACCESS_MS = 15 * 60_000;
+const STATUS_WINDOW_MS = 40 * 24 * 60 * 60_000;
+
+/** Tokens hold only their expiry, so they still work after a reload. */
+const newTokens = () => ({
+  access: `mock-access.${Date.now() + ACCESS_MS}.${crypto.randomUUID()}`,
+  refresh: `mock-refresh.${crypto.randomUUID()}`,
+});
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const SOURCES = ["form", "text", "voice", "suggestion", "map", "gps"];
+
+/** Half a second of silence, as a WAV file. */
+function silence() {
+  const samples = 4000;
+  const view = new DataView(new ArrayBuffer(44 + samples));
+  const text = (at: number, value: string) =>
+    [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  view.setUint32(4, 36 + samples, true);
+  text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, "data");
+  view.setUint32(40, samples, true);
+  new Uint8Array(view.buffer, 44).fill(128);
+  return view.buffer;
+}
+
+export function createHandlers(db: MockDb): HttpHandler[] {
+  /** What `for_status` keeps: recent events, and all of missions that happen once. */
+  const countsNow = ({ occurred_at, mission }: EventRead) =>
+    Date.now() - Date.parse(occurred_at) <= STATUS_WINDOW_MS ||
+    db.state.missions.some(
+      ({ id, recurrence }) => id === mission && recurrence.type === "once",
+    );
+
+  interface Call {
+    request: Request;
+    url: URL;
+    id: string;
+  }
+  type Answer = { status?: number; body: unknown } | Response;
+
+  function route(
+    method: "get" | "post" | "patch" | "delete",
+    path: string,
+    answer: (call: Call) => Answer | Promise<Answer>,
+    { open = false } = {},
+  ) {
+    return http[method](`*/api/v1/${path}`, async ({ request, params }) => {
+      try {
+        if (!open) {
+          const token = /^Bearer mock-access\.(\d+)\./.exec(
+            request.headers.get("Authorization") ?? "",
+          );
+          if (!token || Number(token[1]) < Date.now()) throw notSignedIn();
+        }
+        const result = await answer({
+          request,
+          url: new URL(request.url),
+          id: String(params.id),
+        });
+        if (result instanceof Response) return result;
+        const { status = 200, body } = result;
+        return status === 204
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json(body as Record<string, unknown>, { status });
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        return HttpResponse.json(
+          { errors: error.errors },
+          { status: error.status },
+        );
+      }
+    });
+  }
+
+  async function read<Schema extends z.ZodType>(
+    request: Request,
+    schema: Schema,
+  ): Promise<z.output<Schema>> {
+    const text = await request.text();
+    const result = schema.safeParse(text ? JSON.parse(text) : {});
+    if (result.success) return result.data;
+    const [issue] = result.error.issues;
+    const unknown = issue.code === "unrecognized_keys" ? issue.keys : [];
+    throw invalid(issue.message, ...issue.path.map(String), ...unknown);
+  }
+
+  function commandInfo({ headers }: Request): CommandInfo {
+    const command_id = headers.get("Blip-Command-Id") ?? "";
+    const batch_id = headers.get("Blip-Batch-Id");
+    const source = headers.get("Blip-Source") ?? "form";
+    if (!UUID.test(command_id))
+      throw invalid("The Blip-Command-Id header is required.");
+    if (batch_id !== null && !UUID.test(batch_id))
+      throw invalid("The Blip-Batch-Id header is not valid.");
+    if (!SOURCES.includes(source))
+      throw invalid("The Blip-Source header is not valid.");
+    return {
+      command_id,
+      batch_id,
+      source: source as EventSource,
+      occurred_at: headers.get("Blip-Occurred-At") ?? new Date().toISOString(),
+    };
+  }
+
+  /** A write: it happens once per command ID and is all or nothing. */
+  function command(
+    method: "post" | "patch" | "delete",
+    path: string,
+    action: (
+      call: Call,
+      info: CommandInfo,
+    ) => Promise<{ status?: number; body: unknown }>,
+  ) {
+    return route(method, path, async (call) => {
+      const info = commandInfo(call.request);
+      const first = db.state.events.find(
+        ({ event }) => event.command_id === info.command_id,
+      );
+      if (first) return first.response;
+      const saved = structuredClone(db.state);
+      try {
+        const { status = 200, body } = await action(call, info);
+        const stored = db.state.events.find(
+          ({ event }) => event.command_id === info.command_id,
+        );
+        if (stored) stored.response = structuredClone({ status, body });
+        return { status, body };
+      } catch (error) {
+        db.reset(saved);
+        throw error;
+      }
+    });
+  }
+
+  function list<Item>({ url }: Call, items: Item[]) {
+    const limit = Math.min(Number(url.searchParams.get("limit") ?? 100), 500);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const newestFirst = items.toReversed();
+    return {
+      body: {
+        count: items.length,
+        results: newestFirst.slice(offset, offset + limit),
+      },
+    };
+  }
+
+  function find<Kind extends "places" | "missions">(kind: Kind, id: string) {
+    const rows: { id: string }[] = db.state[kind];
+    const row = rows.find((item) => item.id === id);
+    if (!row) throw notFound();
+    return row as (typeof db.state)[Kind][number];
+  }
+
+  const now = () => new Date().toISOString();
+  const stamps = () => ({ created_date: now(), modified_date: now() });
+  const newId = (kind: "places" | "missions", id?: string) => {
+    if (id && db.state[kind].some((row) => row.id === id))
+      throw invalid("This id is already used.", "id");
+    return id ?? crypto.randomUUID();
+  };
+
+  function checkMission(mission: MissionRead) {
+    const { state } = db;
+    const { starts_on, due_on, ends_on } = mission;
+    const once = mission.recurrence.type === "once";
+    if (mission.place && !state.places.some(({ id }) => id === mission.place))
+      throw invalid("There is no such place.", "place");
+    if (once && ends_on)
+      throw invalid("Only a repeating mission has a last day.", "ends_on");
+    if (!once && due_on)
+      throw invalid(
+        "Only a mission that happens once has a due date.",
+        "due_on",
+      );
+    if (due_on && due_on < starts_on)
+      throw invalid("The due date is before the start date.", "due_on");
+    if (ends_on && ends_on < starts_on)
+      throw invalid("The last day is before the start date.", "ends_on");
+
+    // Everything that this mission waits for, directly or through others.
+    const queue = [...mission.after];
+    const seen = new Set<string>();
+    for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+      if (id === mission.id)
+        throw new ApiError(
+          409,
+          "cycle",
+          "These missions would wait for each other.",
+          ["after"],
+        );
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const next = state.missions.find((item) => item.id === id);
+      if (!next) throw invalid("There is no such mission.", "after");
+      queue.push(...next.after);
+    }
+  }
+
+  return [
+    /* Auth and user */
+    route(
+      "post",
+      "auth/login/",
+      async ({ request }) => {
+        const { username, password } = await read(request, bodies.login);
+        if (!username || !password || password === WRONG_PASSWORD)
+          throw new ApiError(
+            401,
+            "not_authenticated",
+            "Wrong username or password.",
+          );
+        return { body: newTokens() };
+      },
+      { open: true },
+    ),
+    route(
+      "post",
+      "auth/token/refresh/",
+      async ({ request }) => {
+        const { refresh } = await read(request, bodies.refresh);
+        if (!refresh.startsWith("mock-refresh.")) throw notSignedIn();
+        return { body: newTokens() };
+      },
+      { open: true },
+    ),
+    route("post", "auth/logout/", () => ({ status: 204, body: null })),
+    route("get", "user/me/", () => ({ body: db.state.user })),
+    route("patch", "user/me/", async ({ request }) => {
+      Object.assign(db.state.user, await read(request, bodies.userUpdate));
+      return { body: db.state.user };
+    }),
+
+    /* Places */
+    route("get", "place/search_external/", ({ url }) => {
+      const words = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+      if (!words) throw invalid("Say what to look for.", "q");
+      const near = url.searchParams.get("near");
+      if (near && !/^-?\d+(\.\d)?,-?\d+(\.\d)?$/.test(near))
+        throw invalid("Round near to one decimal.", "near");
+      const results = db.state.places
+        .filter((place) => place.name.toLowerCase().includes(words))
+        .slice(0, 8)
+        .map(({ id, name, latitude, longitude, category }) => ({
+          name,
+          address: "Old town",
+          latitude,
+          longitude,
+          category,
+          osm_id: `node/${Number.parseInt(id.slice(-6), 16)}`,
+        }));
+      return { body: { results } };
+    }),
+    route("get", "place/", (call) => list(call, db.state.places)),
+    route("get", "place/:id/", ({ id }) => ({ body: find("places", id) })),
+    command("post", "place/", async ({ request }, info) => {
+      const { id, ...fields } = await read(request, bodies.placeCreate);
+      const place = {
+        ...fields,
+        id: newId("places", id),
+        ...stamps(),
+      } as PlaceRead;
+      db.put("places", place);
+      db.addEvent(info, "created", { place: place.id }, { place: null });
+      return { body: place };
+    }),
+    command("patch", "place/:id/", async ({ id, request }, info) => {
+      const before = find("places", id);
+      const changes = await read(request, bodies.placeUpdate);
+      const place = {
+        ...before,
+        ...changes,
+        modified_date: now(),
+      } as PlaceRead;
+      db.put("places", place);
+      db.addEvent(info, "updated", { place: id }, { place: before });
+      return { body: place };
+    }),
+    command("delete", "place/:id/", async ({ id }, info) => {
+      const place = find("places", id);
+      const unlinked = db.unlinkPlace(id);
+      db.remove("places", id);
+      db.addEvent(info, "deleted", { place: id }, { place, unlinked });
+      return { status: 204, body: null };
+    }),
+
+    /* Missions */
+    route("get", "mission/", (call) => list(call, db.state.missions)),
+    route("get", "mission/:id/", ({ id }) => ({ body: find("missions", id) })),
+    command("post", "mission/", async ({ request }, info) => {
+      const { id, ...fields } = await read(request, bodies.missionCreate);
+      const mission = {
+        ...fields,
+        id: newId("missions", id),
+        overrides: [],
+        ...stamps(),
+      } as MissionRead;
+      checkMission(mission);
+      db.put("missions", mission);
+      db.addEvent(info, "created", { mission: mission.id }, { mission: null });
+      return { body: mission };
+    }),
+    command("patch", "mission/:id/", async ({ id, request }, info) => {
+      const before = find("missions", id);
+      const changes = await read(request, bodies.missionUpdate);
+      const mission = {
+        ...before,
+        ...changes,
+        // A mission that happens once has no times for single days.
+        ...(changes.recurrence?.type === "once" && { overrides: [] }),
+        modified_date: now(),
+      } as MissionRead;
+      checkMission(mission);
+      db.put("missions", mission);
+      db.addEvent(info, "updated", { mission: id }, { mission: before });
+      return { body: mission };
+    }),
+    command("delete", "mission/:id/", async ({ id }, info) => {
+      const mission = find("missions", id);
+      db.remove("missions", id);
+      db.addEvent(info, "deleted", { mission: id }, { mission });
+      return { status: 204, body: null };
+    }),
+    command("post", "mission/:id/set_days/", async ({ id, request }, info) => {
+      const before = find("missions", id);
+      const { days } = await read(request, bodies.setDays);
+      if (before.recurrence.type === "once")
+        throw invalid("Only a repeating mission has times for single days.");
+      const sent = new Set(days.map(({ date }) => date));
+      const overrides = [
+        ...before.overrides.filter(({ date }) => !sent.has(date)),
+        ...days,
+      ].sort((a, b) => a.date.localeCompare(b.date));
+      const mission = { ...before, overrides, modified_date: now() };
+      db.put("missions", mission);
+      db.addEvent(info, "updated", { mission: id }, { mission: before });
+      return { body: mission };
+    }),
+    command("post", "mission/:id/record/", async ({ id, request }, info) => {
+      find("missions", id);
+      const { verb, occurrence_date } = await read(request, bodies.record);
+      const { event } = db.addEvent(info, verb, {
+        mission: id,
+        occurrence_date,
+      });
+      return { body: event };
+    }),
+
+    /* Events */
+    route("get", "event/", (call) => {
+      const { searchParams } = call.url;
+      const [mission, since, verb] = ["mission", "since", "verb"].map((name) =>
+        searchParams.get(name),
+      );
+      const events = db.state.events
+        .map(({ event }) => event)
+        .filter(
+          (event) =>
+            (!mission || event.mission === mission) &&
+            (!verb || event.verb === verb) &&
+            (!since || Date.parse(event.occurred_at) >= Date.parse(since)) &&
+            (searchParams.get("for_status") !== "true" || countsNow(event)),
+        );
+      return list(call, events);
+    }),
+    command("post", "event/:id/undo/", async ({ id, request }, info) => {
+      const { scope } = await read(request, bodies.undo);
+      const target = db.state.events.find(({ event }) => event.id === id);
+      if (!target) throw notFound();
+      if (target.event.verb === "undone" || db.isUndone(id))
+        throw new ApiError(409, "already_undone", "This was already undone.");
+      const { batch_id } = target.event;
+      const targets =
+        scope === "batch" && batch_id
+          ? db.state.events.filter(
+              ({ event }) =>
+                event.batch_id === batch_id &&
+                event.verb !== "undone" &&
+                !db.isUndone(event.id),
+            )
+          : [target];
+      const events = targets.toReversed().map((stored, index) => {
+        db.revert(stored);
+        const { mission, place, occurrence_date } = stored.event;
+        // Only the first one can carry the command ID of the request.
+        const own = index === 0 ? {} : { command_id: crypto.randomUUID() };
+        return db.addEvent({ ...info, ...own }, "undone", {
+          mission,
+          place,
+          occurrence_date,
+          reverts: stored.event.id,
+        }).event;
+      });
+      return { body: { events } };
+    }),
+
+    /* AI and voice: canned, and the same for every sentence */
+    route("post", "ai/command/", async ({ request }) => {
+      const { text } = await read(request, bodies.aiCommand);
+      const reply: DirectorReply = {
+        commands: [
+          {
+            name: "create_mission",
+            args: { title: text.slice(0, 120), kind: "chore" },
+          },
+        ],
+        reply: "It's on the map.",
+        question: null,
+      };
+      return { body: reply };
+    }),
+    route("post", "ai/brief/", async ({ request }) => {
+      const { snapshot } = await read(request, bodies.aiBrief);
+      const order = snapshot.missions.map(({ id }) => id);
+      const brief: Brief = {
+        headline: `${order.length} missions on the map.`,
+        next_mission_id: order[0] ?? null,
+        reason: "It comes first.",
+        order,
+      };
+      return { body: brief };
+    }),
+    route("get", "ai/status/", () => ({
+      body: {
+        text: "ready",
+        stt: "ready",
+        tts: "ready",
+        spent_this_month: 1.25,
+        monthly_limit: 10,
+      },
+    })),
+    route("post", "voice/session/", () => ({
+      body: {
+        provider: "fake",
+        token: "mock-voice-token",
+        expires_at: new Date(Date.now() + 180_000).toISOString(),
+        max_seconds: 180,
+        options: {},
+      },
+    })),
+    route("post", "voice/speak/", async ({ request }) => {
+      await read(request, bodies.speak);
+      return new HttpResponse(silence(), {
+        headers: { "Content-Type": "audio/wav" },
+      });
+    }),
+  ];
+}

@@ -1,0 +1,69 @@
+import { defineConfig, devices, type Project } from "@playwright/test";
+
+import { worktreePort } from "./scripts/worktree.ts";
+
+/**
+ * - `iphone` and `desktop` run against the production build with the mock
+ *   server in the page (`npm run build:mock`).
+ * - `real` runs the same journey against the plain production build and a real
+ *   backend on another origin, as in a deployment. `make check-e2e-real` starts
+ *   one with a database of its own. It needs `npm run build` first.
+ */
+const api = process.env.BLIP_E2E_API;
+const mockUrl = `http://localhost:${worktreePort(1)}`;
+const realUrl = `http://localhost:${worktreePort(2)}`;
+
+const iphone = {
+  ...devices["iPhone 14"],
+  viewport: { width: 390, height: 844 },
+};
+
+const real: Project = {
+  name: "real",
+  testMatch: "place.spec.ts",
+  use: { ...iphone, baseURL: realUrl },
+};
+// Workers load this file too. Only the first process says it.
+if (!api && process.env.TEST_WORKER_INDEX === undefined)
+  console.log("Project `real` is skipped: BLIP_E2E_API is not set.\n");
+
+// Vite lets one preview run for each mode of a project.
+const preview = (
+  mode: "mock" | "real",
+  outDir: string,
+  url: string,
+  env?: Record<string, string>,
+) => ({
+  command: `npx vite preview --mode ${mode} --outDir ${outDir} --port ${new URL(url).port} --strictPort`,
+  url,
+  env,
+  reuseExistingServer: false,
+});
+
+export default defineConfig({
+  testDir: "./tests/journeys",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: [["list"], ["html", { open: "never" }]],
+  timeout: 30_000,
+  use: { baseURL: mockUrl, locale: "en-US", trace: "retain-on-failure" },
+  projects: [
+    { name: "iphone", use: iphone },
+    {
+      name: "desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        channel: "chromium",
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    ...(api ? [real] : []),
+  ],
+  webServer: [
+    preview("mock", "dist-mock", mockUrl),
+    ...(api
+      ? [preview("real", "dist", realUrl, { BLIP_CONFIG_API_URL: api })]
+      : []),
+  ],
+});

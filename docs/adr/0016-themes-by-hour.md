@@ -9,7 +9,7 @@ The city in the reference game changes with the hour. A dark map is hard to read
 
 ## Decision
 
-Three map styles from one generator. Sunset colours from 5:30 and 17:15, day from 6:45, night from 19:00, in the user's timezone. A setting can fix one. **The HUD stays dark in all three.**
+Three map styles from one generator. Sunset colours from 5:30 and 17:15, day from 6:45, night from 19:00, by the device's clock. A setting can fix one. **The HUD stays dark in all three.**
 
 ## Options considered
 

@@ -1,0 +1,73 @@
+/**
+ * What the text director reads and returns. Frozen: packet 1J fills it in.
+ * Built only by `src/ai/snapshot.ts`. The server rejects unknown keys.
+ */
+import type { CommandName } from "@/commands/schemas";
+import type { LocalDateTime, LockReason, MissionStatus } from "@/engine/types";
+import type { MissionKind, Recurrence } from "@/types/mission/mission";
+import type { PlaceCategory } from "@/types/place/place";
+
+export interface SnapshotDay {
+  date: string;
+  start: string | null;
+  end: string | null;
+}
+
+export interface SnapshotMission {
+  id: string;
+  title: string;
+  kind: MissionKind;
+  status: MissionStatus;
+  reason: LockReason | null;
+  waiting_for: string[];
+  starts_at: LocalDateTime | null;
+  ends_at: LocalDateTime | null;
+  unlocks_at: LocalDateTime | null;
+  repeats: Recurrence["type"];
+  next_days: SnapshotDay[];
+  /** The place's name, never its position. */
+  place: string | null;
+  /** Rough, such as "about 2 km". */
+  distance: string | null;
+  estimate_minutes: number | null;
+}
+
+export interface SnapshotPlace {
+  id: string;
+  name: string;
+  aliases: string[];
+  category: PlaceCategory;
+  distance: string | null;
+}
+
+/** Never holds coordinates, notes, addresses or past movement. */
+export interface Snapshot {
+  now: LocalDateTime;
+  /** English name, such as "Monday". */
+  weekday: string;
+  timezone: string;
+  missions: SnapshotMission[];
+  places: SnapshotPlace[];
+}
+
+/** Checked against the engine before it is shown. */
+export interface Brief {
+  headline: string;
+  next_mission_id: string | null;
+  reason: string;
+  /** Mission IDs. */
+  order: string[];
+}
+
+/** Unchecked until the dispatcher has validated `args`. */
+export interface CommandProposal {
+  name: CommandName;
+  args: Record<string, unknown>;
+}
+
+export interface DirectorReply {
+  commands: CommandProposal[];
+  reply: string;
+  /** Set, with `commands` empty, when one more fact is needed. */
+  question: string | null;
+}

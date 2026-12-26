@@ -18,7 +18,7 @@ A map app that makes real life feel like opening the map in GTA 6, run by AI. On
 
 | Command | What it does |
 |---|---|
-| `make check` | Lint, types, tests, contracts and browser tests for both halves |
+| `make check` | Lint, types, tests, contracts, browser tests, and one browser journey on the real API |
 | `make check-fast path=<folder>` | One area |
 | `make contracts` | Rewrites the generated files in `docs/contracts/` |
 | `make -C backend run` | API on port 8000, with this worktree's own Postgres and Redis |

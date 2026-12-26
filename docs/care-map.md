@@ -604,7 +604,7 @@ It is registered in `src/index.tsx:40-42`.
 - Care's worker makes the app installable but not usable offline. We need the map, missions and brief readable offline, so add a `NavigationRoute` that serves `index.html`, and runtime caching for map tiles, fonts and icons.
 - Set `globPatterns` to include translations and fonts. The plugin's default is only JS, CSS and HTML.
 - Declare `workbox-core`, `workbox-precaching` and `workbox-routing` in `package.json`.
-- Never cache `/api/` responses in the worker. Offline data comes from saved TanStack queries (`meta: { persist: true }`, `src/Utils/request/queryClient.ts:50-57`).
+- Never cache `/api/` responses in the worker. Offline data comes only from saved TanStack queries (`meta: { persist: true }`, `src/Utils/request/queryClient.ts:50-57`).
 - Drop the push and notification handlers (`src/service-worker.ts:26-92`) in Phase 1.
 
 ## 12. AGENTS.md and CLAUDE.md

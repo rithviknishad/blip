@@ -67,9 +67,9 @@ Every request that changes a place or a mission sends these. The server writes o
 
 `POST mission/{id}/record/` takes `{"verb": "started" | "arrived" | "completed" | "skipped", "occurrence_date": "YYYY-MM-DD"}` and returns the Event.
 
-**Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (occurred_at) and `verb`, newest first.
+**Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (`occurred_at`, the instant itself included) and `verb`, newest first. `for_status=true` returns only what can still change a status: the last 40 days, and everything about `once` missions. The app loads that, not all history.
 
-`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. A batch is undone newest first, all or nothing. Undoing an `undone` event or one already undone returns 409 `already_undone`.
+`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. Undoing an update puts back only the fields that event changed. A batch is undone newest first, all or nothing, and leaves out what was already undone on its own. 409 `already_undone` when nothing is left to undo, or for an `undone` event.
 
 **User** `GET` and `PATCH user/me/`: `{id, username, timezone}`. Only `timezone` can change.
 
@@ -115,5 +115,7 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 | `undo` | optional `event_id`. Default is the last batch | No | POST `event/{id}/undo/` |
 | `find_place` | `query` | Read only | GET `place/search_external/` |
 | `list_missions` | optional `kind, status` | Read only | none, answered from the engine |
+
+**Refs.** `create_mission` and `save_place` may carry `ref`, from `new-1` to `new-99`. A later command of the same request may use it in `after` or `place_id`, so "post the parcel, then see the gallery" works in one go. The dispatcher puts the real ID in its place, and the API never sees a ref.
 
 If `occurrence_date` is left out, the dispatcher fills it from the engine. Coordinates are never an argument: the form and the pin drop call `save_place` with a `position` that is marked as not allowed for AI, and it is left out of `commands.schema.json`.

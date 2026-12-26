@@ -60,7 +60,7 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | The map is the home screen | `/` renders the map first and the HUD over it. Lists, forms, places and settings are sheets on phones and docked panels from 1024 px |
 | A city with depth | Opens at 60 degrees of tilt with 3D buildings. The 2D button flies to 0 degrees in 700 ms and changes to 3D. "Open the map in 2D" in settings keeps it |
 | A HUD that gets out of the way | After 6 s without a touch, legend and map controls fade to 30%. The objective, the bar and the mic stay. Any touch, a new notice, or a mission becoming `overdue` brings them back |
-| The world changes with the hour | Sunset colours from 5:30, day from 6:45, sunset again from 17:15, night from 19:00, in the user's timezone. Settings can fix one |
+| The world changes with the hour | Sunset colours from 5:30, day from 6:45, sunset again from 17:15, night from 19:00, by the device's clock. Settings can fix one |
 | Markers I can read at a glance | 56 px art, which is also the touch target. Kind is the shape: diamond, rounded square, notched circle. State is fill and badge: clock, lock, "!", check, white ring |
 | One current objective | The slanted tag: title, time or "Open", distance, and an arrow that turns with the map and the phone |
 | A waypoint | A straight coral line with a dark edge and the distance on it. Off screen, an arrow sits at the edge with the distance |

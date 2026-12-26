@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@import "../../../docs/design/tokens.css";
+/* In a layer, so a utility class can still adjust one part of a HUD class. */
+@import "../../../docs/design/hud.css" layer(components);
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "maplibre-gl/dist/maplibre-gl.css" layer(base);
+
+/* The map styles name these two families. MapLibre draws the letters from
+   them on the device, so no glyph server is needed. */
+@font-face {
+  font-family: "Figtree Medium";
+  src: url("@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 300 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Barlow Condensed SemiBold";
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2")
+    format("woff2");
+  font-display: block;
+}
+
+/* Every colour comes from docs/design/tokens.css. Tailwind's own palette is
+   removed, so a class such as `bg-gray-500` does nothing. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-hud: var(--hud);
+  --color-hud-glass: var(--hud-glass);
+  --color-hud-raised: var(--hud-raised);
+  --color-hud-press: var(--hud-press);
+  --color-hud-line: var(--hud-line);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-on-bright: var(--ink-on-bright);
+  --color-kind-main: var(--kind-main);
+  --color-kind-chore: var(--kind-chore);
+  --color-kind-exploration: var(--kind-exploration);
+  --color-kind-suggestion: var(--kind-suggestion);
+  --color-route: var(--route);
+  --color-me: var(--me);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+
+  --font-body: var(--font-body);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+
+  --text-*: initial;
+  --text-xs: var(--text-xs);
+  --text-xs--line-height: 1.35;
+  --text-sm: var(--text-sm);
+  --text-sm--line-height: 1.4;
+  --text-md: var(--text-md);
+  --text-md--line-height: 1.45;
+  --text-lg: var(--text-lg);
+  --text-lg--line-height: 1.2;
+  --text-xl: var(--text-xl);
+  --text-xl--line-height: 1.05;
+  --text-2xl: var(--text-2xl);
+  --text-2xl--line-height: 1;
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-hud: var(--shadow-hud);
+  --shadow-glow-route: var(--glow-route);
+
+  --ease-out: var(--ease-out);
+  --ease-drop: var(--ease-drop);
+}
+
+@utility bg-sun {
+  background-image: var(--sun);
+}
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  :root {
+    /* How much of the page the on-screen keyboard covers: useKeyboardInset. */
+    --keyboard: 0px;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--hud-press);
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* The pin that stays still while the map moves under it. */
+@utility aim {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -100%);
+}
+/* The spot on the ground below a pin. */
+@utility pin-foot {
+  width: 16px;
+  height: 8px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: var(--scrim);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility animate-sweep {
+  animation: sweep 1.4s linear infinite;
+}
+@utility animate-drop {
+  animation: drop var(--t-slow) var(--ease-drop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -21,7 +21,7 @@ Writing the cases changed four rules in the plan: windows and opening hours may 
 
 ## Evidence
 
-71 cases, worked out by hand and checked against a separate Python version in `spikes/engine/`: 0 disagreements. A JavaScript version in the prototype also gives 71 of 71.
+74 cases, worked out by hand and checked against a separate Python version in `spikes/engine/`: 0 disagreements. A JavaScript version in the prototype also gives 74 of 74.
 
 ## Consequences
 

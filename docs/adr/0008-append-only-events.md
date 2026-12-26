@@ -9,10 +9,11 @@ AI will sometimes change the wrong thing. Undo has to be reliable, and history f
 
 ## Decision
 
-Each change writes one Event in the same transaction, with the state before it. Undo restores that state and writes an `undone` event that points at the first. Commands from one request share a `batch_id` and are undone together, newest first. A repeated `command_id` returns the first result and changes nothing.
+Each change writes one Event in the same transaction, with the state before it. Undo puts back the fields that the event changed, so later changes to other fields survive, and writes an `undone` event that points at the first. Commands from one request share a `batch_id` and are undone together, newest first. A repeated `command_id` returns the first result and changes nothing.
 
 ## Options considered
 
+- **Put the whole object back.** Simpler, but undoing an old change would also throw away newer ones.
 - **Delete the event on undo.** Loses history, and a late sync could bring it back.
 - **A version table per model.** More complete, but it covers fields nobody will undo and doubles the tables.
 - **Full event sourcing.** Rebuilding every read from events is too much for this size.

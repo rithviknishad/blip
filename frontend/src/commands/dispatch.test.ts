@@ -1,0 +1,506 @@
+import { createDispatcher } from "@/commands/dispatch";
+import { passThroughOutbox, type OutgoingWrite } from "@/commands/outbox";
+import type { DispatchDeps } from "@/commands/types";
+import type { DerivedWorld } from "@/engine/types";
+import { LocationError } from "@/lib/geolocation";
+import { db, server } from "@/mocks/server";
+import type { EventSource } from "@/types/event/event";
+import type { PlaceRead } from "@/types/place/place";
+import { queries } from "@/Utils/request/queries";
+import { createQueryClient } from "@/Utils/request/queryClient";
+import { startSession } from "@/Utils/request/session";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const NOW = new Date("2027-03-01T20:00:00.000Z");
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const position = { latitude: 1.23456789, longitude: 2, source: "pin" } as const;
+
+function setUp(replace: Partial<DispatchDeps> = {}) {
+  const sent: OutgoingWrite[] = [];
+  const deps: DispatchDeps = {
+    queryClient: createQueryClient(),
+    outbox: {
+      ...passThroughOutbox,
+      send: (write) => {
+        sent.push(write);
+        return passThroughOutbox.send(write);
+      },
+    },
+    confirm: vi.fn(() => Promise.resolve(true)),
+    locate: vi.fn(() => Promise.resolve({ latitude: 3, longitude: 4 })),
+    searchNear: () => null,
+    openDirections: vi.fn(),
+    deriveWorld: () => ({}),
+    now: () => NOW,
+    newId: () => crypto.randomUUID(),
+    ...replace,
+  };
+  return { ...createDispatcher(deps), deps, sent };
+}
+
+const header = (write: OutgoingWrite, name: string) =>
+  (write.headers as Record<string, string>)[name];
+const events = () => db.state.events.map(({ event }) => event);
+const [place] = db.state.places;
+const [mission] = db.state.missions;
+
+beforeEach(() => {
+  startSession({
+    access: `mock-access.${Date.now() + 60_000}.a`,
+    refresh: "mock-refresh.a",
+  });
+});
+
+describe("checking", () => {
+  it("sends nothing when the arguments are wrong", async () => {
+    const { dispatch, sent, deps } = setUp();
+    const result = await dispatch("save_place", { name: "" });
+    expect(result).toMatchObject({
+      ok: false,
+      undo: null,
+      error: { code: "invalid" },
+    });
+    expect(!result.ok && result.error.fields.map(({ path }) => path)).toContain(
+      "name",
+    );
+    expect(sent).toEqual([]);
+    expect(deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it("runs nothing of a batch when one command is wrong", async () => {
+    const { dispatchBatch, sent } = setUp();
+    const { ok, results } = await dispatchBatch([
+      { name: "delete_place", args: { place_id: place.id } },
+      { name: "launch_rocket", args: {} },
+    ]);
+    expect(ok).toBe(false);
+    expect(results.map((item) => !item.ok && item.error.code)).toEqual([
+      "not_run",
+      "invalid",
+    ]);
+    expect(sent).toEqual([]);
+  });
+
+  it.each(["text", "voice", "suggestion"] as const)(
+    "refuses a position from the AI (%s) and sends nothing",
+    async (source) => {
+      const { dispatch, sent } = setUp();
+      const args = { name: "Somewhere", position };
+      const result = await dispatch("save_place", args, { source });
+      expect(result).toMatchObject({ ok: false, error: { code: "invalid" } });
+      expect(sent).toEqual([]);
+      expect(events()).toEqual([]);
+    },
+  );
+
+  it("takes the same position from the map, rounded to six decimals", async () => {
+    const { dispatch, sent } = setUp();
+    const args = { name: "Somewhere", position };
+    const result = await dispatch("save_place", args, { source: "map" });
+    expect(result.ok).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toMatchObject({ latitude: 1.234568, source: "pin" });
+  });
+});
+
+describe("the yes", () => {
+  it("stops everything when the user says no", async () => {
+    const { dispatchBatch, sent, deps } = setUp({
+      confirm: vi.fn(() => Promise.resolve(false)),
+    });
+    const { results, undo } = await dispatchBatch(
+      [
+        { name: "save_place", args: { name: "A", use_current_location: true } },
+        { name: "delete_place", args: { place_id: place.id } },
+      ],
+      { source: "voice" },
+    );
+    expect(deps.confirm).toHaveBeenCalledExactlyOnceWith({
+      source: "voice",
+      commands: [{ name: "delete_place", args: { place_id: place.id } }],
+    });
+    expect(results.map((item) => !item.ok && item.error.code)).toEqual([
+      "declined",
+      "declined",
+    ]);
+    expect(undo).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it("is not asked for a harmless command", async () => {
+    const { dispatch, deps } = setUp();
+    await dispatch("save_place", { name: "A", use_current_location: true });
+    expect(deps.confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("headers", () => {
+  it("names the command, the batch, the source and the time", async () => {
+    const { dispatch, sent } = setUp();
+    const source: EventSource = "map";
+    const { batch_id } = await dispatch(
+      "save_place",
+      { name: "A", position },
+      { source },
+    );
+    expect(sent[0].headers).toEqual({
+      "Blip-Command-Id": expect.stringMatching(UUID) as string,
+      "Blip-Batch-Id": batch_id,
+      "Blip-Source": "map",
+      "Blip-Occurred-At": NOW.toISOString(),
+    });
+    expect(batch_id).toMatch(UUID);
+    expect(events()).toMatchObject([
+      { verb: "created", batch_id, source, occurred_at: NOW.toISOString() },
+    ]);
+  });
+
+  it("gives a batch one batch ID and every write its own command ID", async () => {
+    const { dispatchBatch, sent } = setUp();
+    const { batch_id, ok } = await dispatchBatch(
+      [
+        {
+          name: "create_mission",
+          args: {
+            title: "Shift",
+            kind: "main",
+            recurrence: { type: "roster" },
+            days: [{ date: "2027-03-02", window_start: "09:00" }],
+          },
+        },
+        { name: "save_place", args: { name: "A", use_current_location: true } },
+      ],
+      { source: "text" },
+    );
+    expect(ok).toBe(true);
+    // A mission with days takes two writes.
+    expect(sent).toHaveLength(3);
+    expect(new Set(sent.map((w) => header(w, "Blip-Batch-Id")))).toEqual(
+      new Set([batch_id]),
+    );
+    expect(new Set(sent.map((w) => header(w, "Blip-Command-Id"))).size).toBe(3);
+
+    const other = await dispatchBatch([
+      { name: "save_place", args: { name: "B", use_current_location: true } },
+    ]);
+    expect(other.batch_id).not.toBe(batch_id);
+  });
+
+  it("uses the same IDs when an unanswered create is tried again", async () => {
+    let lost = true;
+    const sent: OutgoingWrite[] = [];
+    const { dispatch } = setUp({
+      outbox: {
+        ...passThroughOutbox,
+        async send(write) {
+          sent.push(write);
+          const answer = await passThroughOutbox.send(write);
+          if (!lost) return answer as never;
+          lost = false;
+          const { NetworkError } = await import("@/Utils/request/types");
+          throw new NetworkError();
+        },
+      },
+    });
+    const before = db.state.places.length;
+    const args = { name: "Once", position };
+    expect(await dispatch("save_place", args)).toMatchObject({
+      ok: false,
+      error: { code: "offline" },
+    });
+    expect((await dispatch("save_place", args)).ok).toBe(true);
+    expect(sent[1].command_id).toBe(sent[0].command_id);
+    expect(sent[1].body).toEqual(sent[0].body);
+    expect(db.state.places).toHaveLength(before + 1);
+
+    // After an answer, the same words mean a new place.
+    await dispatch("save_place", args);
+    expect(sent[2].command_id).not.toBe(sent[0].command_id);
+  });
+});
+
+describe("undo", () => {
+  it("brings back a deleted place and its missions", async () => {
+    const { dispatch, deps } = setUp();
+    const used = db.state.missions.find((item) => item.place !== null)!;
+    const place_id = used.place!;
+    const cached = () => deps.queryClient.fetchQuery(queries.places());
+    await cached();
+    const result = await dispatch("delete_place", { place_id });
+    expect(result.ok).toBe(true);
+    expect(
+      deps.queryClient
+        .getQueryData<PlaceRead[]>(queries.places().queryKey)
+        ?.some(({ id }) => id === place_id),
+    ).toBe(false);
+
+    const undone = await result.undo!();
+    expect(undone).toMatchObject({ ok: true, data: [{ verb: "undone" }] });
+    expect(db.state.places.some(({ id }) => id === place_id)).toBe(true);
+    expect(db.state.missions.find(({ id }) => id === used.id)?.place).toBe(
+      place_id,
+    );
+    expect((await cached()).some(({ id }) => id === place_id)).toBe(true);
+  });
+
+  it("reverts a whole batch at once, and nothing else", async () => {
+    const { dispatch, dispatchBatch } = setUp();
+    await dispatch("save_place", { name: "Stays", position });
+    const names = () => db.state.places.map(({ name }) => name);
+    const before = names();
+    const { undo } = await dispatchBatch(
+      [
+        { name: "save_place", args: { name: "A", use_current_location: true } },
+        { name: "save_place", args: { name: "B", use_current_location: true } },
+      ],
+      { source: "voice" },
+    );
+    expect(names()).toEqual([...before, "A", "B"]);
+    expect(await undo!()).toMatchObject({ ok: true });
+    expect(names()).toEqual(before);
+    const last = events().slice(-2);
+    expect(last.map(({ verb, source }) => [verb, source])).toEqual([
+      ["undone", "voice"],
+      ["undone", "voice"],
+    ]);
+  });
+
+  it("can revert one command of a batch", async () => {
+    const { dispatchBatch } = setUp();
+    const { results } = await dispatchBatch([
+      { name: "save_place", args: { name: "A", position } },
+      { name: "save_place", args: { name: "B", position } },
+    ]);
+    expect((await results[0].undo!()).ok).toBe(true);
+    const names = db.state.places.map(({ name }) => name);
+    expect(names).toContain("B");
+    expect(names).not.toContain("A");
+  });
+
+  it("still covers what was done before a failure", async () => {
+    const { dispatchBatch } = setUp();
+    const missing = "20000000-0000-4000-8000-0000000000ff";
+    const before = db.state.places.length;
+    const { ok, results, undo } = await dispatchBatch([
+      { name: "save_place", args: { name: "A", position } },
+      {
+        name: "complete",
+        args: { mission_id: missing, occurrence_date: "2027-03-01" },
+      },
+      { name: "delete_place", args: { place_id: place.id } },
+    ]);
+    expect(ok).toBe(false);
+    expect(results.map((item) => item.ok || item.error.code)).toEqual([
+      true,
+      "not_found",
+      "not_run",
+    ]);
+    expect(db.state.places).toHaveLength(before + 1);
+    await undo!();
+    expect(db.state.places).toHaveLength(before);
+  });
+
+  it("without an event takes back the last request that still counts", async () => {
+    const { dispatch } = setUp();
+    await dispatch("save_place", { name: "First", position });
+    await dispatch("save_place", { name: "Second", position });
+    const names = () => db.state.places.map(({ name }) => name);
+    expect((await dispatch("undo", {})).ok).toBe(true);
+    expect(names()).toContain("First");
+    expect(names()).not.toContain("Second");
+    expect((await dispatch("undo", {})).ok).toBe(true);
+    expect(names()).not.toContain("First");
+    expect(await dispatch("undo", {})).toMatchObject({
+      ok: false,
+      error: { code: "nothing_to_undo" },
+    });
+  });
+});
+
+describe("refs", () => {
+  const create = (args: object) => ({
+    name: "create_mission",
+    args: { title: "New", kind: "chore", ...args },
+  });
+
+  it("lets a new mission wait for another one of the same request, at a new place", async () => {
+    const { dispatchBatch, sent } = setUp();
+    const here = {
+      name: "save_place",
+      args: { ref: "new-1", name: "Here", use_current_location: true },
+    };
+    const { ok, results } = await dispatchBatch(
+      [
+        here,
+        create({ ref: "new-2", place_id: "new-1" }),
+        create({ after: ["new-2", mission.id] }),
+      ],
+      { source: "text" },
+    );
+    expect(ok).toBe(true);
+    const [place, first, second] = results.map(
+      (item) => (item.ok ? item.data : null) as { id: string },
+    );
+    expect(first).toMatchObject({ place: place.id });
+    expect(second).toMatchObject({ after: [first.id, mission.id] });
+    expect(JSON.stringify(sent)).not.toMatch(/new-\d|"ref"/);
+  });
+
+  it.each([
+    {
+      why: "nothing made it",
+      commands: [create({ after: ["new-1"] })],
+      bad: 0,
+    },
+    {
+      why: "it comes later",
+      commands: [create({ after: ["new-1"] }), create({ ref: "new-1" })],
+      bad: 0,
+    },
+    {
+      why: "it is another kind of thing",
+      commands: [create({ ref: "new-1" }), create({ place_id: "new-1" })],
+      bad: 1,
+    },
+    {
+      why: "two have the same name",
+      commands: [create({ ref: "new-1" }), create({ ref: "new-1" })],
+      bad: 1,
+    },
+  ])("runs nothing when $why", async ({ commands, bad }) => {
+    const { dispatchBatch, sent } = setUp();
+    const { results } = await dispatchBatch(commands, { source: "text" });
+    expect(results.map((item) => !item.ok && item.error.code)).toEqual(
+      commands.map((_, index) => (index === bad ? "invalid" : "not_run")),
+    );
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("commands", () => {
+  it("fills in today, in the user's own timezone", async () => {
+    const { dispatch } = setUp();
+    db.state.user.timezone = "Asia/Tokyo";
+    const result = await dispatch("create_mission", {
+      title: "Post it",
+      kind: "chore",
+      place_id: place.id,
+    });
+    expect(result.ok && result.data).toMatchObject({
+      starts_on: "2027-03-02",
+      place: place.id,
+      after: [],
+    });
+  });
+
+  it("leaves out what was not said when it changes something", async () => {
+    const { dispatch, sent } = setUp();
+    await dispatch("update_mission", { mission_id: mission.id, title: "New" });
+    expect(JSON.parse(JSON.stringify(sent[0].body))).toEqual({ title: "New" });
+  });
+
+  it("asks the device only for `use_current_location`", async () => {
+    const { dispatch, deps, sent } = setUp();
+    await dispatch("save_place", { name: "Pin", position });
+    expect(deps.locate).not.toHaveBeenCalled();
+    await dispatch("save_place", { name: "Here", use_current_location: true });
+    expect(sent[1].body).toMatchObject({
+      latitude: 3,
+      longitude: 4,
+      source: "current_location",
+    });
+  });
+
+  it("says why when the device will not tell its position", async () => {
+    const { dispatch, sent } = setUp({
+      locate: () => Promise.reject(new LocationError("denied")),
+    });
+    expect(
+      await dispatch("save_place", {
+        name: "Here",
+        use_current_location: true,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "location_denied" } });
+    expect(sent).toEqual([]);
+  });
+
+  it("searches near the centre of the map, to one decimal, and saves by ID", async () => {
+    let near: string | null | undefined;
+    server.events.on("request:start", ({ request }) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/search_external/"))
+        near = url.searchParams.get("near");
+    });
+    const { dispatch, sent } = setUp({
+      searchNear: () => ({ latitude: 9.96789, longitude: 76.04321 }),
+    });
+    const found = await dispatch("find_place", { query: place.name });
+    expect(near).toBe("10.0,76.0");
+    const [result] = found.ok ? found.data : [];
+    await dispatch("save_place", {
+      name: "Saved",
+      search_result_id: result.osm_id,
+    });
+    expect(sent[0].body).toMatchObject({
+      name: "Saved",
+      source: "osm",
+      latitude: result.latitude,
+    });
+
+    const noMap = setUp();
+    await noMap.dispatch("find_place", { query: place.name });
+    expect(near).toBeNull();
+    server.events.removeAllListeners();
+  });
+
+  it("records the turn that counts now and opens the way there", async () => {
+    const target = db.state.missions.find((item) => item.place !== null)!;
+    const world = {
+      [target.id]: { occurrence_date: "2027-03-02" },
+    } as unknown as DerivedWorld;
+    const { dispatch, deps } = setUp({ deriveWorld: () => world });
+    const result = await dispatch("start_navigation", {
+      mission_id: target.id,
+    });
+    expect(result.ok && result.data.event).toMatchObject({
+      verb: "started",
+      occurrence_date: "2027-03-02",
+    });
+    expect(deps.openDirections).toHaveBeenCalledOnce();
+    expect(
+      await dispatch("complete", {
+        mission_id: db.state.missions.find(({ id }) => id !== target.id)!.id,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "no_occurrence" } });
+  });
+
+  it("passes on the server's own sentence", async () => {
+    server.use(
+      http.patch("*/api/v1/mission/:id/", () =>
+        HttpResponse.json(
+          {
+            errors: [
+              { type: "cycle", msg: "These would wait.", loc: ["after"] },
+            ],
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { dispatch } = setUp();
+    const result = await dispatch("update_mission", {
+      mission_id: mission.id,
+      after: [mission.id],
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      undo: null,
+      error: {
+        code: "server",
+        detail: "These would wait.",
+        fields: [{ path: "after", message: "These would wait." }],
+      },
+    });
+  });
+});

@@ -19,7 +19,7 @@ A mission has a repeat pattern (`once`, `daily`, `weekly`, `monthly` or `roster`
 
 ## Evidence
 
-71 engine cases, including roster days off, added days, night windows seen from both sides, short months and chains of three. The roster week is set in one sentence in the prototype.
+74 engine cases, including roster days off, added days, night windows seen from both sides, short months and chains of three. The roster week is set in one sentence in the prototype.
 
 ## Consequences
 

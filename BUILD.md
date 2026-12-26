@@ -179,7 +179,7 @@ The server enforces: same owner on every link, no cycles in `after`, one overrid
 | `mission/`, `mission/{id}/` | GET, POST, PATCH, DELETE |
 | `mission/{id}/record/` | POST `started`, `arrived`, `completed` or `skipped` |
 | `mission/{id}/set_days/` | POST per-date times. Merges by date, so one day can change alone |
-| `event/`, `event/{id}/undo/` | GET, POST. Undo takes `scope`: `event` or `batch` |
+| `event/`, `event/{id}/undo/` | GET, POST. Undo takes `scope`: `event` or `batch`. The app lists with `for_status=true`, which leaves out old history |
 | `voice/session/` | POST, returns a short-lived speech-to-text token |
 | `voice/speak/` | POST a sentence, returns audio |
 | `ai/command/` | POST a sentence and a snapshot, returns proposed commands |
@@ -384,13 +384,14 @@ Packets in the same wave can run in parallel. A wave starts only when the previo
 |---|---|---|---|
 | 1A Engine | 1 | `frontend/src/engine/` | `deriveStatus` passing every case in `engine-cases.json` |
 | 1B Map | 1 | `frontend/src/map/` | Tilted 3D map with a 2D switch, the three themes, my position, markers for each kind and state, the legend filter, the waypoint line and the edge arrow, driven by fixture data |
-| 1C Mission API | 1 | backend `mission` and `event` specs, viewsets, authorization and tests | Mission routes, `record`, `undo`, repeat-safe commands |
+| 1C Mission API | 1 | backend `mission` and `event` specs, viewsets, authorization and tests | Mission routes, `record`, `set_days`, and undo of mission changes: add `restore_mission` to `backend/blip/world/undo.py`. Phase 0 already built the event list, undo of places and batches, and repeat-safe commands |
 | 1D Place search | 1 | backend `place_search` module and tests | `search_external` behind an interface, cached, following the usage policy |
 | 1J AI core | 1 | `frontend/src/ai/`, backend `ai` module and tests | Snapshot builder, tool declarations made from the command schemas, dispatcher, yes/no policy, `ai/command/` and `ai/brief/` with real and fake providers, spending limit, plain fallback |
 | 1E Place book | 2 | `frontend/src/components/Place/` | List, edit, drop a pin, "I'm here", search |
 | 1F Mission form | 2 | `frontend/src/components/MissionForm/` | Create and edit, with time, repeat and "after" |
 | 1G Mission card | 2 | `frontend/src/components/MissionCard/`, `MissionList/`, `Hud/` | Card, list, objective line, mission-complete banner, Start, Done, Skip, Undo, Google Maps link |
 | 1K Director bar | 2 | `frontend/src/components/Director/` | The brief on the HUD and the "Tell me what to do" bar, with draft, confirm, error and AI-off states |
+| 1M Settings | 2 | `frontend/src/components/Settings/` | Map look, 2D start, timezone, language, AI status and spending, sign out |
 | 1L Desktop HUD | 2 | `frontend/src/components/Desktop/` | Docked mission board, day timeline and keyboard shortcuts for wide screens |
 | 1H Hosting | 2 | `deploy/` | Images, k3s manifests, HTTPS, nightly database backup with a tested restore |
 | 1I Join up | 3 | `frontend/src/pages/Map/`, a command that loads the sample world into a test account, `tests/journeys/`, `evals/director/` | The full app with the sample world, readable offline. At least 30 typed requests and 20 snapshots with a runner |

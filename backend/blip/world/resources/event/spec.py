@@ -56,6 +56,7 @@ class EventFilterSpec(Spec):
     mission: UUID | None = None
     since: Instant | None = None
     verb: EventVerb | None = None
+    for_status: bool = False
 
 
 class UndoSpec(Spec):

@@ -324,6 +324,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "for_status",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only what can still change a status: the last 40 days, and everything about missions that happen once."
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
@@ -354,7 +362,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "Compared to `occurred_at`."
+            "description": "Compared to `occurred_at`. The instant itself is included."
           },
           {
             "in": "query",

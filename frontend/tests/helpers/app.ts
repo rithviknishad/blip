@@ -1,0 +1,60 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+
+/** The mock server takes any name and password. */
+export function credentials({ project }: TestInfo) {
+  if (project.name !== "real") return { username: "player", password: "mock" };
+  const username = process.env.BLIP_E2E_USERNAME;
+  const password = process.env.BLIP_E2E_PASSWORD;
+  if (!username || !password)
+    throw new Error("Set BLIP_E2E_USERNAME and BLIP_E2E_PASSWORD.");
+  return { username, password };
+}
+
+export async function signIn(page: Page, info: TestInfo) {
+  const { username, password } = credentials(info);
+  await page.goto("/");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Places" })).toBeVisible();
+}
+
+/** Acts as if the private network is off. Only for the mock server. */
+export async function setServerDown(page: Page, down: boolean) {
+  await page.evaluate(
+    (value) => sessionStorage.setItem("blip.mock.down", value),
+    down ? "1" : "",
+  );
+}
+
+/** No known accessibility problem, and nothing wider than the screen. */
+export async function expectAccessible(page: Page) {
+  // Colours are measured wrongly while something fades.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          ({ effect }) => effect?.getComputedTiming().iterations !== Infinity,
+        )
+        .map(({ finished }) => finished.catch(() => undefined)),
+    ),
+  );
+  const { violations } = await new AxeBuilder({ page })
+    // Base UI's invisible focus traps. In Safari they are nameless buttons on
+    // purpose, or VoiceOver would walk out of an open dialog. They pass the
+    // focus on at once, so nobody ever hears them.
+    .exclude("[data-base-ui-focus-guard]")
+    .analyze();
+  expect(
+    violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.map(({ html, failureSummary }) => [html, failureSummary]),
+    })),
+  ).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}

@@ -1,0 +1,27 @@
+// Makes every translation key a type, so a wrong key fails `npm run typecheck`.
+import type auth from "../public/locale/en/auth.json";
+import type common from "../public/locale/en/common.json";
+import type director from "../public/locale/en/director.json";
+import type hud from "../public/locale/en/hud.json";
+import type map from "../public/locale/en/map.json";
+import type mission from "../public/locale/en/mission.json";
+import type place from "../public/locale/en/place.json";
+import type settings from "../public/locale/en/settings.json";
+import type voice from "../public/locale/en/voice.json";
+
+declare module "i18next" {
+  interface CustomTypeOptions {
+    defaultNS: "common";
+    resources: {
+      auth: typeof auth;
+      common: typeof common;
+      director: typeof director;
+      hud: typeof hud;
+      map: typeof map;
+      mission: typeof mission;
+      place: typeof place;
+      settings: typeof settings;
+      voice: typeof voice;
+    };
+  }
+}

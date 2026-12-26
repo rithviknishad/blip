@@ -1,5 +1,3 @@
-from django.utils import timezone
-
 from blip.security.authorization import AuthorizationController
 from blip.world.api.viewsets.base import (
     BaseViewSet,
@@ -10,12 +8,13 @@ from blip.world.api.viewsets.base import (
     UpdateMixin,
 )
 from blip.world.api.viewsets.command import CommandMixin
-from blip.world.models import Mission, Place
+from blip.world.models import Place
 from blip.world.resources.place.spec import (
     PlaceCreateSpec,
     PlaceReadSpec,
     PlaceUpdateSpec,
 )
+from blip.world.undo import clear_place_of_missions
 
 
 class PlaceViewSet(
@@ -52,11 +51,6 @@ class PlaceViewSet(
     def perform_destroy(self, instance):
         """Missions here lose their place. The event lists them, so undo can restore it."""
         super().perform_destroy(instance)
-        missions = Mission.objects.filter(owner=instance.owner, place=instance)
-        self.event.before["missions"] = [
-            {"id": str(mission.external_id), "place": str(instance.external_id)}
-            for mission in missions.select_for_update().order_by("id")
-        ]
-        missions.update(
-            place=None, updated_by=self.request.user, modified_date=timezone.now()
+        self.event.before["missions"] = clear_place_of_missions(
+            instance, self.request.user
         )

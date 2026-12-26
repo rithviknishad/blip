@@ -118,10 +118,15 @@
       "x-blip": { "confirm": "never", "read_only": false },
       "type": "object",
       "properties": {
+        "ref": {
+          "description": "A name for this new mission, \"new-1\" to \"new-99\". Give it only when a later command of the same request points to it.",
+          "type": "string",
+          "pattern": "^new-[1-9]\\d?$"
+        },
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 200,
+          "maxLength": 120,
           "description": "Short and active, such as a verb and a thing."
         },
         "kind": {
@@ -130,8 +135,16 @@
           "description": "`main`: fixed commitments that shape the day. `chore`: small tasks to get done. `exploration`: optional, for pleasure or curiosity."
         },
         "place_id": {
-          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }],
-          "description": "ID of a saved place from the snapshot. Null for no place. Never invent one."
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string", "format": "uuid" },
+                { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+              ]
+            },
+            { "type": "null" }
+          ],
+          "description": "ID of a saved place from the snapshot. Null for no place. Never invent one. For a place saved earlier in the same request, use its `ref`."
         },
         "starts_on": {
           "type": "string",
@@ -292,8 +305,13 @@
         "after": {
           "maxItems": 10,
           "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "description": "IDs of missions that must be done or skipped before this one unlocks. This replaces the old list."
+          "items": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+            ]
+          },
+          "description": "IDs of missions that must be done or skipped before this one unlocks. This replaces the old list. For a mission made earlier in the same request, use its `ref`."
         },
         "estimate_minutes": {
           "anyOf": [
@@ -323,7 +341,7 @@
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 200,
+          "maxLength": 120,
           "description": "Short and active, such as a verb and a thing."
         },
         "kind": {
@@ -332,8 +350,16 @@
           "description": "`main`: fixed commitments that shape the day. `chore`: small tasks to get done. `exploration`: optional, for pleasure or curiosity."
         },
         "place_id": {
-          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }],
-          "description": "ID of a saved place from the snapshot. Null for no place. Never invent one."
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string", "format": "uuid" },
+                { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+              ]
+            },
+            { "type": "null" }
+          ],
+          "description": "ID of a saved place from the snapshot. Null for no place. Never invent one. For a place saved earlier in the same request, use its `ref`."
         },
         "starts_on": {
           "type": "string",
@@ -449,8 +475,13 @@
         "after": {
           "maxItems": 10,
           "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "description": "IDs of missions that must be done or skipped before this one unlocks. This replaces the old list."
+          "items": {
+            "anyOf": [
+              { "type": "string", "format": "uuid" },
+              { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+            ]
+          },
+          "description": "IDs of missions that must be done or skipped before this one unlocks. This replaces the old list. For a mission made earlier in the same request, use its `ref`."
         },
         "estimate_minutes": {
           "anyOf": [
@@ -545,6 +576,11 @@
       "x-blip": { "confirm": "never", "read_only": false },
       "type": "object",
       "properties": {
+        "ref": {
+          "description": "A name for this new place, \"new-1\" to \"new-99\". Give it only when a later command of the same request points to it.",
+          "type": "string",
+          "pattern": "^new-[1-9]\\d?$"
+        },
         "name": {
           "type": "string",
           "minLength": 1,

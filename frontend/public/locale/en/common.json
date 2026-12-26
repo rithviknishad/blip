@@ -1,0 +1,50 @@
+{
+  "app_name": "Blip",
+  "actions": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "update": "Update"
+  },
+  "errors": {
+    "invalid": "Something in that request doesn't fit. Check it and try again.",
+    "declined": "Nothing was changed.",
+    "offline": "Can't reach Blip. Nothing was saved.",
+    "session_ended": "You were signed out. Sign in and try again.",
+    "location_denied": "Blip can't see where you are. Turn on location for this app in your device settings.",
+    "location_unavailable": "Your position can't be found right now.",
+    "not_found": "That is no longer there.",
+    "no_occurrence": "This mission has nothing to do today.",
+    "nothing_to_undo": "There is nothing to undo.",
+    "not_implemented": "Blip can't do that yet.",
+    "server": "That didn't go through. Try again.",
+    "not_run": "This was not done, because an earlier step failed.",
+    "unknown": "That didn't work. Try again."
+  },
+  "change_mission": "Change \"{{title}}\"",
+  "this_one": "this one",
+  "start_failed": {
+    "title": "Blip can't start",
+    "text": "The settings of this site didn't load. Check your connection and try again."
+  },
+  "crashed": {
+    "title": "That didn't work",
+    "text": "This screen stopped. Your missions and places are safe."
+  },
+  "not_found_page": {
+    "title": "Nothing here",
+    "text": "This page doesn't exist.",
+    "action": "Back to the map"
+  },
+  "update_ready": "A new version of Blip is ready.",
+  "validation": {
+    "id": "This link isn't valid.",
+    "time": "Use a time such as 09:30.",
+    "date": "Use a real date.",
+    "days": "Pick at least one day.",
+    "days_repeated": "A day is listed twice.",
+    "every": "Use a number from 1 to 52.",
+    "day_of_month": "Use a day from 1 to 31.",
+    "nothing_to_change": "Nothing would change."
+  }
+}

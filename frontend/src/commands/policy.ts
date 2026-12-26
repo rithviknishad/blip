@@ -1,0 +1,64 @@
+/**
+ * Which commands need a yes before they run.
+ *
+ * Deleting always asks, whoever calls it. `update_mission` asks when the AI
+ * changes more than one mission in the same batch.
+ */
+import type { CommandName, ValidCommand } from "@/commands/schemas";
+import type { EventSource } from "@/types/event/event";
+
+export type ConfirmRule = "never" | "always" | "if_many";
+
+export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
+  create_mission: "never",
+  update_mission: "if_many",
+  set_days: "never",
+  delete_mission: "always",
+  save_place: "never",
+  delete_place: "always",
+  start_navigation: "never",
+  complete: "never",
+  skip: "never",
+  undo: "never",
+  find_place: "never",
+  list_missions: "never",
+};
+
+/** Commands that change nothing. They write no event and have no undo. */
+export const READ_ONLY_COMMANDS: ReadonlySet<CommandName> = new Set([
+  "find_place",
+  "list_missions",
+]);
+
+/** Sources where the AI chose the command and the user only saw the result. */
+const AI_SOURCES: ReadonlySet<EventSource> = new Set([
+  "text",
+  "voice",
+  "suggestion",
+]);
+
+export function isAiSource(source: EventSource) {
+  return AI_SOURCES.has(source);
+}
+
+/** The commands of one batch that need a yes. Empty means: go ahead. */
+export function commandsNeedingYes(
+  commands: readonly ValidCommand[],
+  source: EventSource,
+): ValidCommand[] {
+  const updated = new Set(
+    commands.flatMap((command) =>
+      command.name === "update_mission" ? [command.args.mission_id] : [],
+    ),
+  );
+  return commands.filter((command) => {
+    switch (CONFIRM_RULES[command.name]) {
+      case "always":
+        return true;
+      case "if_many":
+        return isAiSource(source) && updated.size > 1;
+      default:
+        return false;
+    }
+  });
+}

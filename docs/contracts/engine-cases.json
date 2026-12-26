@@ -439,6 +439,93 @@
   },
   {
    "id": 20,
+   "rule": "settled",
+   "title": "Skipped stays skipped for the rest of its window",
+   "mission": "ferry",
+   "now": "2026-12-28T06:50:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T06:30:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "skipped",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 21,
+   "rule": "settled",
+   "title": "A skipped turn is not missed when its window ends",
+   "mission": "ferry",
+   "now": "2026-12-28T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T06:30:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "skipped",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 22,
+   "rule": "settled",
+   "title": "A skipped errand never becomes overdue",
+   "mission": "parcel",
+   "now": "2026-12-31T12:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "parcel",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T10:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "skipped",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 23,
    "rule": "waiting-for",
    "title": "Two predecessors, both settled",
    "mission": "viewpoint",
@@ -482,7 +569,7 @@
    }
   },
   {
-   "id": 21,
+   "id": 24,
    "rule": "waiting-for",
    "title": "A once predecessor that starts tomorrow blocks today",
    "mission": "viewpoint",
@@ -513,7 +600,7 @@
    }
   },
   {
-   "id": 22,
+   "id": 25,
    "rule": "waiting-for",
    "title": "An overdue predecessor still blocks",
    "mission": "viewpoint",
@@ -541,7 +628,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 26,
    "rule": "active",
    "title": "Started and still going after the window ends",
    "mission": "stall",
@@ -578,7 +665,7 @@
    }
   },
   {
-   "id": 24,
+   "id": 27,
    "rule": "done",
    "title": "Finished before its window opened",
    "mission": "ferry",
@@ -607,7 +694,7 @@
    }
   },
   {
-   "id": 25,
+   "id": 28,
    "rule": "done",
    "title": "A once mission finished before its start date is done, not dormant",
    "mission": "parcel",
@@ -640,7 +727,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 29,
    "rule": "done",
    "title": "Yesterday's completion does not count today",
    "mission": "stall",
@@ -669,7 +756,7 @@
    }
   },
   {
-   "id": 27,
+   "id": 30,
    "rule": "done",
    "title": "A once mission stays done on later days",
    "mission": "parcel",
@@ -698,7 +785,7 @@
    }
   },
   {
-   "id": 28,
+   "id": 31,
    "rule": "undo",
    "title": "Completed, then undone",
    "mission": "parcel",
@@ -735,7 +822,7 @@
    }
   },
   {
-   "id": 29,
+   "id": 32,
    "rule": "undo",
    "title": "Undoing the completion returns to started",
    "mission": "parcel",
@@ -780,7 +867,7 @@
    }
   },
   {
-   "id": 30,
+   "id": 33,
    "rule": "latest-event",
    "title": "A late GPS arrival does not reopen a finished mission",
    "mission": "viewpoint",
@@ -817,7 +904,7 @@
    }
   },
   {
-   "id": 31,
+   "id": 34,
    "rule": "latest-event",
    "title": "Arriving without starting changes nothing",
    "mission": "viewpoint",
@@ -846,7 +933,7 @@
    }
   },
   {
-   "id": 32,
+   "id": 35,
    "rule": "latest-event",
    "title": "Skipped, then started after all",
    "mission": "viewpoint",
@@ -883,7 +970,7 @@
    }
   },
   {
-   "id": 33,
+   "id": 36,
    "rule": "latest-event",
    "title": "Events that synced out of order are read by when they happened",
    "mission": "viewpoint",
@@ -920,7 +1007,7 @@
    }
   },
   {
-   "id": 34,
+   "id": 37,
    "rule": "midnight",
    "title": "Before midnight, inside the window",
    "mission": "night-run",
@@ -940,7 +1027,7 @@
    }
   },
   {
-   "id": 35,
+   "id": 38,
    "rule": "midnight",
    "title": "After midnight it is still last night's mission",
    "mission": "night-run",
@@ -960,7 +1047,7 @@
    }
   },
   {
-   "id": 36,
+   "id": 39,
    "rule": "midnight",
    "title": "At the end it is over, and Sunday has no turn",
    "mission": "night-run",
@@ -980,7 +1067,7 @@
    }
   },
   {
-   "id": 37,
+   "id": 40,
    "rule": "midnight",
    "title": "On Saturday at 01:00 Friday's turn ends and tonight's is next",
    "mission": "night-run",
@@ -1000,7 +1087,7 @@
    }
   },
   {
-   "id": 38,
+   "id": 41,
    "rule": "midnight",
    "title": "Done after midnight stays done until the window ends",
    "mission": "night-run",
@@ -1029,7 +1116,7 @@
    }
   },
   {
-   "id": 39,
+   "id": 42,
    "rule": "six-hours",
    "title": "Started just before midnight stays active the next day",
    "mission": "plants",
@@ -1066,7 +1153,7 @@
    }
   },
   {
-   "id": 40,
+   "id": 43,
    "rule": "six-hours",
    "title": "A start forgotten since yesterday morning does not hide today",
    "mission": "plants",
@@ -1103,7 +1190,7 @@
    }
   },
   {
-   "id": 41,
+   "id": 44,
    "rule": "place-closed",
    "title": "Closed on Mondays, with the next opening",
    "mission": "gallery",
@@ -1123,7 +1210,7 @@
    }
   },
   {
-   "id": 42,
+   "id": 45,
    "rule": "place-closed",
    "title": "Opens on the minute",
    "mission": "gallery",
@@ -1143,7 +1230,7 @@
    }
   },
   {
-   "id": 43,
+   "id": 46,
    "rule": "place-closed",
    "title": "Closes on the minute",
    "mission": "gallery",
@@ -1163,7 +1250,7 @@
    }
   },
   {
-   "id": 44,
+   "id": 47,
    "rule": "place-closed",
    "title": "A place open past midnight on its last night",
    "mission": "viewpoint",
@@ -1187,7 +1274,7 @@
    }
   },
   {
-   "id": 45,
+   "id": 48,
    "rule": "place-closed",
    "title": "The same place a minute later",
    "mission": "viewpoint",
@@ -1211,7 +1298,7 @@
    }
   },
   {
-   "id": 46,
+   "id": 49,
    "rule": "place-closed",
    "title": "00:00 to 00:00 means open all day",
    "mission": "gallery",
@@ -1243,7 +1330,7 @@
    }
   },
   {
-   "id": 47,
+   "id": 50,
    "rule": "order",
    "title": "Before its start a mission is upcoming, even if the place is closed",
    "mission": "stall",
@@ -1263,7 +1350,7 @@
    }
   },
   {
-   "id": 48,
+   "id": 51,
    "rule": "order",
    "title": "Waiting is reported before a closed place",
    "mission": "gallery",
@@ -1291,7 +1378,7 @@
    }
   },
   {
-   "id": 49,
+   "id": 52,
    "rule": "overdue",
    "title": "Due today is not overdue",
    "mission": "parcel",
@@ -1311,7 +1398,7 @@
    }
   },
   {
-   "id": 50,
+   "id": 53,
    "rule": "overdue",
    "title": "Overdue the next day, once the post office is open",
    "mission": "parcel",
@@ -1331,7 +1418,7 @@
    }
   },
   {
-   "id": 51,
+   "id": 54,
    "rule": "overdue",
    "title": "Overdue but closed reads as locked",
    "mission": "parcel",
@@ -1351,7 +1438,7 @@
    }
   },
   {
-   "id": 52,
+   "id": 55,
    "rule": "overdue",
    "title": "No due date and no window end: never overdue",
    "mission": "viewpoint",
@@ -1371,7 +1458,7 @@
    }
   },
   {
-   "id": 53,
+   "id": 56,
    "rule": "overdue",
    "title": "A once window that crosses midnight is due the next day",
    "mission": "viewpoint",
@@ -1396,7 +1483,7 @@
    }
   },
   {
-   "id": 54,
+   "id": 57,
    "rule": "overdue",
    "title": "And overdue when it ends",
    "mission": "viewpoint",
@@ -1421,7 +1508,7 @@
    }
   },
   {
-   "id": 55,
+   "id": 58,
    "rule": "dormant",
    "title": "A once mission that starts tomorrow",
    "mission": "viewpoint",
@@ -1446,7 +1533,7 @@
    }
   },
   {
-   "id": 56,
+   "id": 59,
    "rule": "window-start",
    "title": "The window start applies only on the first day",
    "mission": "viewpoint",
@@ -1471,7 +1558,7 @@
    }
   },
   {
-   "id": 57,
+   "id": 60,
    "rule": "pattern",
    "title": "Every third day: on",
    "mission": "plants",
@@ -1491,7 +1578,7 @@
    }
   },
   {
-   "id": 58,
+   "id": 61,
    "rule": "pattern",
    "title": "Every third day: off",
    "mission": "plants",
@@ -1511,7 +1598,7 @@
    }
   },
   {
-   "id": 59,
+   "id": 62,
    "rule": "pattern",
    "title": "The 31st moves to the last day of a short month",
    "mission": "filter",
@@ -1531,7 +1618,7 @@
    }
   },
   {
-   "id": 60,
+   "id": 63,
    "rule": "pattern",
    "title": "The 30th of a long month is not the 31st",
    "mission": "filter",
@@ -1551,7 +1638,7 @@
    }
   },
   {
-   "id": 61,
+   "id": 64,
    "rule": "pattern",
    "title": "Every second week: the off week",
    "mission": "plants",
@@ -1590,7 +1677,7 @@
    }
   },
   {
-   "id": 62,
+   "id": 65,
    "rule": "pattern",
    "title": "Every second week: Monday of the on week",
    "mission": "plants",
@@ -1629,7 +1716,7 @@
    }
   },
   {
-   "id": 63,
+   "id": 66,
    "rule": "pattern",
    "title": "A pattern stops after ends_on",
    "mission": "stall",
@@ -1653,7 +1740,7 @@
    }
   },
   {
-   "id": 64,
+   "id": 67,
    "rule": "override",
    "title": "An override adds a day the pattern does not have",
    "mission": "stall",
@@ -1685,7 +1772,7 @@
    }
   },
   {
-   "id": 65,
+   "id": 68,
    "rule": "override",
    "title": "An added day does not open a place that is closed that day",
    "mission": "stall",
@@ -1716,7 +1803,7 @@
    }
   },
   {
-   "id": 66,
+   "id": 69,
    "rule": "override",
    "title": "An override replaces both times",
    "mission": "stall",
@@ -1747,7 +1834,7 @@
    }
   },
   {
-   "id": 67,
+   "id": 70,
    "rule": "override",
    "title": "An override cancels a pattern day",
    "mission": "stall",
@@ -1778,7 +1865,7 @@
    }
   },
   {
-   "id": 68,
+   "id": 71,
    "rule": "timezone",
    "title": "The date comes from the user's timezone, not UTC",
    "mission": "ferry",
@@ -1798,7 +1885,7 @@
    }
   },
   {
-   "id": 69,
+   "id": 72,
    "rule": "timezone",
    "title": "The same instant is still Sunday in New York",
    "mission": "ferry",
@@ -1818,7 +1905,7 @@
    }
   },
   {
-   "id": 70,
+   "id": 73,
    "rule": "timezone",
    "title": "Clocks jump forward: 01:15Z reads 02:15 in London, still open",
    "mission": "night-run",
@@ -1856,7 +1943,7 @@
    }
   },
   {
-   "id": 71,
+   "id": 74,
    "rule": "timezone",
    "title": "Clocks jump forward: 01:30Z reads 02:30, over",
    "mission": "night-run",

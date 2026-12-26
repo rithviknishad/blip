@@ -9,7 +9,7 @@ A model that invents a time or a mission sends someone to the wrong place.
 
 ## Decision
 
-The engine builds a snapshot: mission ids, titles, kinds, statuses with reasons, windows, place names, rough distances and the time. The model returns commands that match a schema, or a brief that points at a mission id. The server checks both, and the app checks again before running anything. Unknown ids, unknown fields and finished missions are rejected. When unsure, the model asks one question. The snapshot is marked as data, never as instructions.
+The engine builds a snapshot: mission ids, titles, kinds, statuses with reasons, windows, place names, rough distances and the time. The model returns commands that match a schema, or a brief that points at a mission id. The server checks both, and the app checks again before running anything. Unknown ids, unknown fields and finished missions are rejected. Commands in one request can point to each other with a `ref`, such as `new-1`. A coordinate in a command from the AI is refused. When unsure, the model asks one question. The snapshot is marked as data, never as instructions.
 
 ## Options considered
 

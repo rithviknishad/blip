@@ -1,0 +1,16 @@
+{
+  "me": "You",
+  "switch_2d": "Switch to 2D",
+  "switch_3d": "Switch to 3D",
+  "go_to_me": "Go to me",
+  "loading": "Opening the map",
+  "load_failed": "The map didn't load. Your missions still work.",
+  "retry": "Try again",
+  "gps_denied": "Blip can't see where you are. Turn on location for this app in your device settings.",
+  "gps_weak": "Your position is rough right now, about {{metres}} m.",
+  "gps_waiting": "Finding you",
+  "label": "Map",
+  "credit": "© OpenStreetMap",
+  "no_tiles": "The city map isn't set up on this site yet. Your places and missions still work.",
+  "no_webgl": "This browser can't draw the map. Your missions still work."
+}

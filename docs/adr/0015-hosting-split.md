@@ -21,6 +21,8 @@ The static frontend is served on a public hostname. The API and the map tiles ar
 
 **Unverified in a real browser:** Chrome treats private network addresses as local, and asks permission when a public page calls one. The API has to allow the page's origin. No sign was found that Safari does the same. Read on 2026-12-26 in the WICG Local Network Access draft of 7 August 2026.
 
+The Place journey runs in Safari's engine with the page and the API on different origins, so CORS and the command headers work across them.
+
 ## Consequences
 
 A stranger who finds the page sees a login screen that cannot reach anything. Harder: the first visit in Chrome shows a permission question, HTTPS certificates are needed on the private host, and "can't reach Blip" must be a clear message of its own.

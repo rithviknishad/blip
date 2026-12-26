@@ -19,7 +19,7 @@ Python 3.13, Django 6.0, DRF 3.16, Pydantic 2.12, simplejwt 5.5, psycopg 3.3, Po
 
 ## Evidence
 
-`docs/care-map.md`, "Versions" and sections 1 to 7. The backend checks in `docs/evidence/phase-0/skeleton.md`.
+`docs/care-map.md`, "Versions" and sections 1 to 7. The checks in `docs/evidence/phase-0/backend.md` and `skeleton.md`.
 
 ## Consequences
 

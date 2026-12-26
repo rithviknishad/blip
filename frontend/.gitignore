@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-mock/
+coverage/
+playwright-report/
+test-results/
+
+# Deployment settings and map data are never committed
+public/config.json
+public/tiles/

@@ -16,6 +16,8 @@ BUILT = {
     "auth_login",
     "auth_logout",
     "auth_token_refresh",
+    "event_list",
+    "event_undo",
     "place_create",
     "place_destroy",
     "place_list",
