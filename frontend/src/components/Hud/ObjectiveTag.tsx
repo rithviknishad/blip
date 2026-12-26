@@ -1,5 +1,6 @@
 import { plainNext } from "@/ai/plainNext";
 import { barTextAtom, briefNextAtom } from "@/atoms/hud";
+import { BlipMark } from "@/components/Common/BlipMark";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { distanceText, endText, whenText } from "@/lib/format";
 import { bearingBetween } from "@/lib/geo";
@@ -55,7 +56,10 @@ export function ObjectiveTag() {
         <div className="obj-tag">
           <span className="t disp">{t("empty_title")}</span>
         </div>
-        <p className="brief glass">{t("empty_body")}</p>
+        <p className="brief glass">
+          <BlipMark />
+          <span>{t("empty_body")}</span>
+        </p>
         <button
           type="button"
           className="glass mt-2 min-h-12 rounded-md px-4 focus-ring"
@@ -125,21 +129,21 @@ function ObjectiveLink({
           {mission.title}
         </span>
         <span className="m">
-          <span>{when}</span>
+          <b>{when}</b>
           {mission.distance_m !== null && (
-            <b>{distanceText(mission.distance_m)}</b>
+            <span>{distanceText(mission.distance_m)}</span>
+          )}
+          {world.position && place && (
+            <Navigation2Icon
+              aria-hidden
+              className="arrow"
+              style={{
+                transform: `rotate(${bearingBetween(world.position, place) - bearing}deg)`,
+              }}
+            />
           )}
         </span>
       </div>
-      {world.position && place && (
-        <Navigation2Icon
-          aria-hidden
-          className="arrow"
-          style={{
-            transform: `rotate(${bearingBetween(world.position, place) - bearing}deg)`,
-          }}
-        />
-      )}
     </Link>
   );
 }

@@ -1,12 +1,15 @@
 import { hiddenKindsAtom } from "@/atoms/hud";
+import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
+import { positionAtom } from "@/atoms/position";
 import { useIdle } from "@/components/Hud/useIdle";
+import { frameMap, mapAtom } from "@/map/mapAtom";
 import { MissionMarkers } from "@/map/markers/MissionMarkers";
 import { NavLayer } from "@/map/nav/NavLayer";
 import type { WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 /**
  * Connects the world to the markers and the waypoint. Draws nothing until the
@@ -21,6 +24,7 @@ export function WorldLayer() {
     select: (params) => params.missionId ?? null,
   });
   useIdle();
+  useFlyToMeOnce();
 
   const visible = useMemo(
     () => world.missions.filter((mission) => !hidden.includes(mission.kind)),
@@ -55,4 +59,37 @@ function activeMission(missions: readonly WorldMission[]) {
     if (!latest || start > (latest.derived.starts_at ?? "")) latest = mission;
   }
   return latest;
+}
+
+/**
+ * The map flies to the user once, when the first position arrives after the
+ * app opens. Not when a sheet, a form or a picker is open, and not when the
+ * user has moved the map already. Later positions never fly it.
+ */
+function useFlyToMeOnce() {
+  const map = useAtomValue(mapAtom);
+  const position = useAtomValue(positionAtom);
+  const insets = useAtomValue(mapInsetsAtom);
+  const picking = useAtomValue(pickingAtom);
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const decided = useRef(false);
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (!map) return;
+    const onDrag = () => {
+      moved.current = true;
+    };
+    map.on("dragstart", onDrag);
+    return () => {
+      map.off("dragstart", onDrag);
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (decided.current || !map || !position) return;
+    decided.current = true;
+    if (path === "/" && !picking && !moved.current)
+      frameMap(map, insets, position);
+  }, [map, position, insets, picking, path]);
 }

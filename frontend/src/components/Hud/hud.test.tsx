@@ -170,13 +170,13 @@ describe("the objective", () => {
       longitude: place.longitude,
     });
     renderHud(createStore());
-    expect(document.querySelector(".m b")?.textContent).toBe("700 m");
+    expect(document.querySelector(".m > span")?.textContent).toBe("700 m");
     expect(document.querySelector(".arrow")).not.toBeNull();
 
     cleanup();
     fake.world = world([{ ...ferry, distance_m: null }], null);
     renderHud(createStore());
-    expect(document.querySelector(".m b")).toBeNull();
+    expect(document.querySelector(".m > span")).toBeNull();
     expect(document.querySelector(".arrow")).toBeNull();
   });
 
