@@ -9,8 +9,8 @@ import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
-import { ListIcon, Navigation2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Navigation2Icon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** Titles longer than this many characters step down to a smaller size. */
@@ -40,7 +40,7 @@ export function ObjectiveTag() {
     };
   }, [map]);
 
-  let body;
+  let body: ReactNode;
   if (world.failed) {
     body = (
       <div className="obj-tag">
@@ -81,12 +81,7 @@ export function ObjectiveTag() {
     );
   }
 
-  return (
-    <aside className="flex min-w-0 flex-1 items-start gap-2.5">
-      <div className="objective">{body}</div>
-      <PhoneListLink />
-    </aside>
-  );
+  return body;
 }
 
 function ObjectiveLink({
@@ -145,21 +140,6 @@ function ObjectiveLink({
           }}
         />
       )}
-    </Link>
-  );
-}
-
-/** On phones, the way from the objective to the list of missions. */
-function PhoneListLink() {
-  const { t } = useTranslation("hud");
-  return (
-    <Link
-      to="/missions"
-      aria-label={t("all_missions")}
-      title={t("all_missions")}
-      className="ib glass phone-only focus-ring"
-    >
-      <ListIcon aria-hidden />
     </Link>
   );
 }

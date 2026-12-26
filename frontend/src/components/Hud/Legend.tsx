@@ -29,15 +29,7 @@ export function Legend() {
 
   if (picking || insets.bottom > 0) return null;
   return (
-    <div
-      className="legend fade"
-      style={{
-        position: "absolute",
-        left: "calc(var(--safe-l) + 12px)",
-        bottom: "calc(var(--safe-b) + 22px + var(--tap-hero) + 10px)",
-        zIndex: 2,
-      }}
-    >
+    <div className="legend fade">
       {KINDS.map(({ kind, word }, index) => {
         const shown = !hidden.includes(kind);
         const count = world.missions.filter(
