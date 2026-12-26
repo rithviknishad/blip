@@ -50,7 +50,7 @@ Goal: one tap shows a mission, says exactly why it is in its state, and offers t
 4. `MissionCard/MissionCard.tsx`: reads `missionId` from the route and the mission from `useWorld()`.
    - A `section` with class `card glass`, in a `div` with class `bottom` on phones. `aria-label` is the title. The heading takes the focus when the card opens, like `SheetHeader`. `Escape` closes it.
    - On a phone the card takes the place of the bar and the legend. Like `HudSheet`, it reports its height: a `ResizeObserver` sets `mapInsetsAtom` to `{ left: 0, bottom: height + 22 }`, and closing sets it back to 0. On wide screens it leaves the insets alone.
-   - Header: `MissionIcon`, the title (`h2`, class `disp`, and `long` over 28 characters), a line with place, distance and `estimate`, joined with commas; `anywhere` without a place; `you_are_here` instead of the distance when it is within the place's `arrival_radius_m`. An icon link to `/missions/$missionId/edit` (`mission:edit`), and a close button to `/`.
+   - Header: `MissionIcon`, the title (`h2`, class `disp`, and `long` over 28 characters), a line with place, distance and `estimate`, joined with commas; `anywhere` without a place; `you_are_here` instead of the distance when it is within the place's `arrival_radius_m`. A close button to `/`, and nothing else: more buttons here crush the title on a phone.
    - The state line: icon (`LockIcon`, `ClockIcon`, `CircleDotIcon`), the text of `statusLine`, class `state` with `warn` or `bad`, `role="status"`.
    - Buttons in `.acts`:
 
@@ -61,11 +61,11 @@ Goal: one tap shows a mission, says exactly why it is in its state, and offers t
      | the same, without a place | Done | Skip |
      | `locked`, waiting | Go to the first blocker: `go_to_blocker` | Skip |
      | `locked`, place closed | none | Skip |
-     | `done`, `skipped`, `missed`, `dormant` | none | Delete |
+     | `done`, `skipped`, `missed`, `dormant` | none | none |
 
    - The Start button has `data-key="s"` and the Done button `data-key="d"`, each with a `<kbd>` that shows the letter. Take both from one constant, `<kbd>{START_KEY.toUpperCase()}</kbd>`: a letter in the code counts as text for the linter. Desktop keys press them (1L).
-   - Directions is a link to `directionsUrl(place)`, exported by `@/commands/registry`, in a new tab with `rel="noreferrer"`.
-   - Delete is also in the card of every other status, as a quiet icon button in the header with `mission:delete`.
+   - Directions is a link to `directionsUrl(place)`, exported by `@/commands`, in a new tab with `rel="noreferrer"`.
+   - Below the buttons, in every status, a row of two quiet text buttons, 44 px high, in the soft ink colour: Edit, a link to `/missions/$missionId/edit` (`mission:edit`), and Delete (`mission:delete`) in the danger colour at the other end.
    - Offline: `ConnectionNote` in the card, and the buttons that write are disabled.
    - Unknown ID: `mission:missing.*`. Not ready: two skeleton lines.
 5. `MissionList/groups.ts`: `groupMissions(world, hiddenKinds)` returns the groups that are not empty, in this order: `group_now` (`active`, `overdue`, `available`), `group_later` (`upcoming`), `group_locked`, `group_done` (`done`, `skipped`, `missed`), `group_other` (`dormant`). Within a group: `active` first, then `overdue`, then by `starts_at`, then by title. `dormant` by `unlocks_at`, null last.
