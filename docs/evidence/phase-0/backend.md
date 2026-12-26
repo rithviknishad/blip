@@ -1,4 +1,6 @@
 # Backend skeleton evidence
+
+> Written before the pieces were joined. `skeleton.md` has the later results: the event list and undo were built, and three rules in the mission spec changed.
 Commit: not committed yet. Built on `749683f`, branch `p0/foundation`.
 Date: 2026-12-26
 

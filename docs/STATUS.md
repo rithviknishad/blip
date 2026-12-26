@@ -10,10 +10,10 @@ After approval: write the packets (step 7), then prove two of them with a cheap 
 
 ## Phase 0 checklist
 
-- [ ] `make check` passes on a fresh clone
-- [ ] All 23 ADRs are Accepted, or marked "Proposed, unverified" with the reason
+- [x] `make check` passes on a fresh clone (`docs/evidence/phase-0/skeleton.md`)
+- [x] All 23 ADRs are Accepted, or marked "Proposed, unverified" with the reason
 - [ ] The user played the prototype and approved the feel, the AI's role and the mockups
-- [ ] The Place slice works end to end, with its Playwright run saved
+- [x] The Place slice works end to end, with its Playwright run saved
 - [ ] Every Phase 1 and 2 packet passes the checklist in BUILD.md section 9
 - [ ] Both trial packets passed without help
 

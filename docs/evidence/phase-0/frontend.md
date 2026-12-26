@@ -1,4 +1,6 @@
 # Phase 0 frontend skeleton evidence
+
+> Written before the pieces were joined. `skeleton.md` has the later results: undo works on the real backend, the API cache in the service worker was removed, and tests bring their own map.
 Commit: not committed yet. Run in the working tree on top of `ba9c1b7`, branch `p0/foundation`.
 Date: 2026-12-26
 
