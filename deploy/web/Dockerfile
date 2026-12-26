@@ -3,7 +3,8 @@
 # Only dist/ reaches the image. deploy/web/Dockerfile.dockerignore keeps local files out.
 
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS build
+# The built page is the same for every processor, so this part runs on the builder's own.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /repo
 COPY frontend/ ./frontend/
 COPY docs/contracts/ ./docs/contracts/

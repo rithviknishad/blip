@@ -82,7 +82,7 @@ and HTTPS turned on for the tailnet.
    docker buildx build --platform linux/amd64 --push -f deploy/backup/Dockerfile -t registry.example.com/blip/backup:1.0.0 deploy/backup
    ```
    For a private registry, make a pull secret in the namespace and add it to the default
-   service account.
+   service account. Some registries keep a new image private until you change that by hand.
 3. Make the namespace, because the secrets go into it:
    `kubectl apply -f deploy/k8s/base/namespace.yaml`
 4. Make the three secrets of the table above. The password is the same in the first two:
@@ -101,6 +101,25 @@ and HTTPS turned on for the tailnet.
    kubectl -n blip create job --from=cronjob/blip-backup first-backup
    kubectl -n blip wait --for=condition=complete job/first-backup --timeout=5m
    ```
+
+### A cluster without cert-manager or the Tailscale operator
+
+The base needs neither. It only needs one public HTTPS origin for the page, and a private one
+for the API and the map. The local overlay can reach that in other ways:
+
+- **The page through a tunnel.** The tunnel ends HTTPS and sends plain HTTP to the ingress
+  controller. Leave `tls` and the issuer out of the page's ingress.
+- **The API and the map through `tailscale serve` on the host.** Leave both ingresses out, so
+  that the ingress controller never answers for them. Give the services `blip-api` and
+  `blip-tiles` a fixed `clusterIP`, and point the host at the two addresses. One origin is
+  enough: with the map under `/tiles`, `tiles_url` ends in `/tiles/city.pmtiles`.
+
+Two more settings that belong in the local overlay:
+
+- **The storage class of the database**, if the default one deletes the data with the
+  namespace. Set it before the first install. It cannot be changed afterwards.
+- **`suspend: true` on the CronJob**, as long as there is no place for the backups. Then the
+  database is the only copy.
 
 ## Update
 

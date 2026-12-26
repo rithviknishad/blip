@@ -3,6 +3,8 @@
 # there. The example names end in example.com and mean nothing.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Also for ingress.yaml, which would land in the namespace `default` without it.
+namespace: blip
 resources:
   - ../../base
   - ../../../backup

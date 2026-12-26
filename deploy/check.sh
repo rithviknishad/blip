@@ -254,5 +254,18 @@ else
   fail "kubeconform rejected the example overlay"
 fi
 
+# An object without a namespace goes to `default`, where it finds none of the others.
+strays=$(python3 -I -c '
+import re, sys
+for doc in open(sys.argv[1]).read().split("\n---\n"):
+    kind, name, space = (re.search(p, doc, re.M) for p in (r"^kind: (\S+)", r"^  name: (\S+)", r"^  namespace: (\S+)"))
+    if kind and kind[1] != "Namespace" and not (space and space[1] == "blip"):
+        print(kind[1], name[1])' "$work/example.yaml")
+if [ -s "$work/example.yaml" ] && [ -z "$strays" ]; then
+  pass "every object of the example overlay is in the namespace blip"
+else
+  fail "not in the namespace blip: ${strays:-nothing was rendered}"
+fi
+
 echo "Checks passed: $ok. Failed: $bad."
 [ "$bad" = 0 ]

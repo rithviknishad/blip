@@ -38,7 +38,9 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Open                |
 | At least 90% of the requests right, no brief to a locked mission     | 93.2%, none (`docs/evidence/phase-1/1r.md`)                        | -                   |
 
-What only the user can do: allow the deployment (`deploy/README.md` says what the cluster needs), install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
+The deployment is prepared (2026-12-26): the settings for the user's cluster are in the git-ignored overlay, and they work on a throwaway Kubernetes. Nothing is pushed or deployed.
+
+What only the user can do: allow each outward step of the deployment, install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
 
 ## Phase 0 checklist
 
