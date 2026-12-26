@@ -1,12 +1,12 @@
 # Status
 
-Current phase and wave: **Phase 0, steps 7 and 8: writing the packets, then proving two of them with a cheap model.**
+Current phase and wave: **Phase 0 is done. Phase 1 has not started: it waits for the user's word.**
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
 | Packet | State | Branch | Evidence | Reviewer result |
 |---|---|---|---|---|
-| Phase 0 skeleton | Approved | `p0/foundation` | `docs/evidence/phase-0/` | - |
+| Phase 0 skeleton and packets | Done | `p0/foundation` | `docs/evidence/phase-0/` | - |
 
 ## Phase 0 checklist
 
@@ -15,7 +15,7 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 - [x] The user approved the prototype, the AI's role, the mockups and the decisions on 2026-12-26
 - [x] The Place slice works end to end, with its Playwright run saved
 - [x] Every Phase 1 and 2 packet passes the checklist in BUILD.md section 9 (`scripts/check_packets.py`, 24 packets). Phases 3 and 4 are outlines
-- [ ] Both trial packets passed without help
+- [x] Both trial packets passed without help, in the second round (`docs/evidence/phase-0/packets.md`)
 
 ## Frozen file changes
 

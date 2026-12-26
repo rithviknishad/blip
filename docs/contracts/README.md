@@ -69,7 +69,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (`occurred_at`, the instant itself included) and `verb`, newest first. `for_status=true` returns only what can still change a status: the last 40 days, and everything about `once` missions. The app loads that, not all history.
 
-`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. Undoing an update puts back only the fields that event changed. A batch is undone newest first, all or nothing, and leaves out what was already undone on its own. 409 `already_undone` when nothing is left to undo, or for an `undone` event.
+`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. Undoing an update puts back only the fields that event changed. A batch is undone newest first, all or nothing, and leaves out what was already undone on its own. 409 `already_undone` when nothing is left to undo, or for an `undone` event. 409 `cycle` when old links would now make missions wait for each other.
 
 **User** `GET` and `PATCH user/me/`: `{id, username, timezone}`. Only `timezone` can change.
 

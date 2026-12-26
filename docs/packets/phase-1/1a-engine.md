@@ -29,7 +29,7 @@ Do not open `spikes/engine/` or `docs/design/prototype/engine.mjs`. The value of
    - `windowOn(mission: EngineMission, date: string): { starts_at: LocalDateTime; ends_at: LocalDateTime | null; crosses: boolean }`. No `window_start` means `00:00`. An override replaces both times, so its null means none. `once` ignores overrides.
    - `isOpenAt(place: EnginePlace | null, at: LocalDateTime): boolean`. No place or no rules means open. Look at the rules of that date and of the day before.
    - `nextOpening(place: EnginePlace, after: LocalDateTime): LocalDateTime | null`, looking 7 days ahead.
-3. `frontend/src/engine/index.ts`: replace the two stubs. Keep their signatures and the `export type *` line. `deriveWorld` derives predecessors first, each mission once.
+3. `frontend/src/engine/index.ts`: replace the two stubs. Keep their signatures and the `export type *` line. `deriveWorld` derives predecessors first, each mission once. The server allows no cycle in `after`. If one comes anyway, leave out the link that closes it: never loop.
 4. What each status returns besides `status`. A field that is not named is null, and `waiting_for` is then `[]`:
 
    | Status | Fields |
@@ -53,7 +53,7 @@ Do not open `spikes/engine/` or `docs/design/prototype/engine.mjs`. The value of
 ## Acceptance
 - [ ] All 74 cases in `engine-cases.json` pass in `frontend/src/engine/engine.test.ts`, one `it` for each, named by `rule` and `title`. Build each case the way `note` says. Compare the whole result with `toEqual`
 - [ ] No file in `frontend/src/engine/` calls `Date.now()`, `new Date()` without an argument, or imports React, jotai or `@/Utils`
-- [ ] `deriveWorld` gives the same result for missions and events in any order (one test that shuffles)
+- [ ] `deriveWorld` gives the same result for missions and events in any order (one test that shuffles), and it ends for two missions that wait for each other
 - [ ] `frontend/src/world/world.test.tsx`: `joinWorld` joins places and distances; `useWorld` is not ready at first, then ready, and changes after `dispatch("complete", ...)` on the mock server. Wrap it in `QueryClientProvider` with the shared `queryClient`. Set the clock with `vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T00:50:00Z") })`: only the date is fake, so requests still finish. Undo it with `vi.useRealTimers()` after each test
 
 ## Checks
