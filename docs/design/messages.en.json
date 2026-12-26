@@ -1,0 +1,46 @@
+{
+  "_note": "Exact wording for every message. Each top-level key is a feature file in frontend/public/locale/en/. {{x}} is filled in. Sentence case, short, no jargon, no blame. The AI is called Blip on screen.",
+  "map": {
+    "me": "You", "switch_2d": "Switch to 2D", "switch_3d": "Switch to 3D", "go_to_me": "Go to me",
+    "loading": "Opening the map", "load_failed": "The map didn't load. Your missions still work.", "retry": "Try again",
+    "gps_denied": "Blip can't see where you are. Turn on location for this app in your device settings.", "gps_weak": "Your position is rough right now, about {{metres}} m.", "gps_waiting": "Finding you"
+  },
+  "hud": {
+    "all_clear": "All clear", "now": "Now", "until": "Until {{time}}", "open": "Open", "overdue": "Overdue", "all_missions": "All missions",
+    "main": "Main", "chores": "Chores", "explore": "Explore", "left": "{{kind}}, {{count}} left",
+    "mission_complete": "Mission complete", "unlocked": "Unlocked: {{title}}", "undo": "Undo", "undone": "Undone",
+    "offline": "Offline. Changes need a connection.", "offline_plain_next": "Next: {{title}}, {{time}}", "server_unreachable": "Can't reach Blip. Check that your private network is on.",
+    "empty_title": "A fresh map", "empty_body": "Tell me one thing you need to do, and where.", "empty_example": "Post the parcel tomorrow after four"
+  },
+  "mission": {
+    "start": "Start", "done": "Done", "skip": "Skip", "directions": "Directions", "edit": "Edit", "delete": "Delete", "close": "Close",
+    "status_active": "On the way", "status_active_until": "On the way, until {{time}}", "status_any_time": "Any time", "status_any_time_today": "Any time today", "status_available_until": "Open now, until {{time}}", "status_upcoming": "Starts {{time}}", "status_overdue": "Overdue since {{day}}", "status_missed": "Missed, ended {{time}}", "status_done": "Done", "status_skipped": "Skipped", "status_next": "Next {{time}}", "status_nothing": "Nothing scheduled",
+    "locked_waiting": "Finish \"{{title}}\" first", "locked_waiting_many": "Finish \"{{title}}\" and {{count}} more first", "locked_closed": "{{place}} opens {{time}}", "go_to_blocker": "Go to {{title}}",
+    "anywhere": "Anywhere", "you_are_here": "You're here", "estimate": "about {{minutes}} min", "arrived_prompt": "You're at {{place}}. Done with it?",
+    "list_title": "Missions", "group_now": "Now", "group_later": "Later today", "group_locked": "Locked", "group_done": "Done", "group_other": "Another day", "list_filtered_empty": "Every kind is hidden. Show one to see its missions.",
+    "new_title": "New mission", "edit_title": "Edit mission", "field_title": "What", "field_kind": "Kind", "field_place": "Where", "field_when": "When", "field_window": "Time", "field_from": "From", "field_to": "To", "field_due": "Due", "field_repeat": "Repeats", "field_after": "Unlocks after", "field_estimate": "Takes about", "field_notes": "Notes",
+    "repeat_once": "Once", "repeat_daily": "Daily", "repeat_weekly": "Weekly", "repeat_monthly": "Monthly", "repeat_roster": "Different every day", "roster_day_off": "Off", "roster_hint": "Or say the whole week to Blip in one go.", "next_day_hint": "Ends the next day", "save": "Save mission", "saving": "Saving", "discard": "Discard changes?",
+    "error_title": "Give it a name.", "error_due": "The due date is before the start.", "error_cycle": "\"{{title}}\" already waits for this one.", "error_save": "That didn't save. Your changes are still here.",
+    "delete_ask": "Delete \"{{title}}\"?", "delete_body": "You can undo this from the notice that follows.", "delete_yes": "Delete mission", "keep": "Keep it"
+  },
+  "director": {
+    "bar_label": "Tell me what to do", "send": "Send", "thinking": "Thinking", "added_one": "On the map.", "added_many": "{{count}} missions on the map.", "days_set": "{{title}}: {{count}} days set.",
+    "confirm_delete": "Delete \"{{title}}\"?", "confirm_yes": "Yes, delete", "confirm_no": "No", "confirm_many": "Change {{count}} missions?", "confirm_many_yes": "Change them",
+    "where_is": "Where is \"{{title}}\"?", "when_is": "When is \"{{title}}\"?", "nowhere_special": "Nowhere special", "drop_pin": "Drop a pin",
+    "not_understood": "I didn't get that. Try a task and a place.", "failed": "That didn't go through. Your words are still here.", "off": "Blip's AI is off. Add missions by form.", "add_by_form": "Add by form", "limit": "This month's AI budget is used up. It resets on {{date}}.",
+    "brief_loading": "Reading your day", "brief_none": "Nothing left today. The map is yours."
+  },
+  "voice": {
+    "talk": "Talk to Blip", "listening": "Listening", "heard_nothing": "I didn't hear anything.", "stop": "Stop", "send_now": "That's it", "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.", "type_instead": "Type instead", "offline": "Voice needs a connection. Typing works when you're back online.", "failed": "Voice dropped out. Try again, or type it.", "speaking": "Blip is talking. Tap to interrupt."
+  },
+  "place": {
+    "list_title": "Places", "add": "Add place", "empty_title": "No places yet", "empty_body": "Save the spots you go to, then say their names.", "here": "I'm here", "pin": "Drop a pin", "search": "Search the map", "search_label": "Name of a place", "search_none": "Nothing found for \"{{query}}\". Drop a pin instead.", "search_failed": "Search isn't answering. Drop a pin instead.",
+    "pin_hint": "Move the map until the pin is on the spot", "pin_use": "Use this spot", "name": "Name", "aliases": "Also called", "aliases_hint": "Other names you'd say out loud", "category": "Type", "radius": "Counts as arrived within", "hours": "Opening hours", "hours_always": "Always open", "hours_add": "Add hours", "hours_next_day": "Closes the next day", "save": "Save place", "saved": "{{name}} saved", "deleted": "{{name}} deleted", "delete_ask": "Delete \"{{name}}\"?", "delete_body_used": "{{count}} missions use it. They stay, without a place.", "load_failed": "Your places didn't load.", "missions_here": "{{count}} missions here"
+  },
+  "auth": {
+    "title": "Blip", "lead": "Your map is waiting.", "username": "Username", "password": "Password", "sign_in": "Sign in", "signing_in": "Signing in", "wrong": "That username and password don't match.", "too_many": "Too many tries. Wait a minute.", "unreachable": "Can't reach Blip. Check that your private network is on.", "signed_out": "You're signed out."
+  },
+  "settings": {
+    "title": "Settings", "look": "Map look", "look_auto": "Follow the time", "look_day": "Day", "look_sunset": "Sunset", "look_night": "Night", "start_flat": "Open the map in 2D", "timezone": "Timezone", "language": "Language", "ai": "Blip's AI", "ai_on": "Use AI", "ai_ready": "Ready", "ai_off": "Off", "ai_limit": "Budget used up", "ai_spend": "{{spent}} of {{limit}} this month", "privacy": "Your position stays on this device. The AI sees place names and rough distances, never coordinates.", "places": "Places", "sign_out": "Sign out", "sign_out_all": "This signs you out everywhere.", "version": "Version {{version}}"
+  }
+}

@@ -1,0 +1,6 @@
+// Renders five real spots flat at street level and counts the roads and names drawn. node spots.mjs <port>
+import { webkit } from "playwright"; const b = await webkit.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+const spots = { "fishing-nets": [76.2422, 9.9684], "ferry-jetty": [76.2795, 9.9720], "railway-station": [76.2905, 9.9697], "spice-market": [76.2595, 9.9583], "hill-suburb": [76.3080, 9.9980] };
+await Promise.all(Object.entries(spots).map(async ([n, [lng, lat]]) => { const p = await c.newPage(); await p.goto(`http://127.0.0.1:${process.argv[2]}/?theme=day&p=0&b=0&z=15.5&lng=${lng}&lat=${lat}`); await p.waitForFunction("window.__idle", null, { timeout: 25000 }); await p.screenshot({ path: `shots/spot-${n}.png` });
+  console.log(n, await p.evaluate(() => { const m = window.__map ?? window.__m; const f = m.queryRenderedFeatures(); const by = (t) => f.filter((x) => t(x.layer)); return JSON.stringify({ roadPieces: by((l) => l.type === "line" && /road|street|highway/i.test(l.id)).length, names: [...new Set(by((l) => l.type === "symbol").map((x) => x.properties["name:en"] ?? x.properties.name).filter(Boolean))].slice(0, 9) }); })); }));
+await b.close();

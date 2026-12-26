@@ -34,7 +34,7 @@ function run(cmds) { const snap = { missions: structuredClone(S.missions), event
   if (done) { banner(done); S.sel = null; if (freed.length) setTimeout(() => { S.toast = { text: `Unlocked: ${freed.map((m) => m.title).join(", ")}`, undo: true }; draw(); freed.forEach((m) => { bump(m.id, "unlock"); }); const f = freed.find(pos); if (f) fly([S.me, pos(f)]); }, calm.matches ? 300 : 1500); else setTimeout(() => { S.toast = { text: `${done.title}: done`, undo: true }; draw(); }, 1500); }
   draw(); made.forEach((id, i) => { const el = mk[id]?.getElement(); if (el) { el.style.setProperty("--i", i); bump(id, "drop"); } }); return made; }
 const bump = (id, c) => { const el = mk[id]?.getElement(); if (!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(() => el.classList.remove(c), 1000); };
-function banner(m) { const b = document.createElement("div"); b.className = "banner"; b.setAttribute("role", "status"); b.innerHTML = `<small>Mission complete</small><b>${esc(m.title)}</b>`; document.body.append(b); setTimeout(() => b.remove(), 1850); }
+function banner(m) { const b = document.createElement("div"); b.className = "banner-clip"; b.setAttribute("role", "status"); b.innerHTML = `<div class="banner"><small>Mission complete</small><b>${esc(m.title)}</b></div>`; document.body.append(b); setTimeout(() => b.remove(), 1850); }
 // ---------- talking to Blip
 async function tell(text) { if (!text.trim() || talking) return; talking = true; S.ask = null; S.tries = false; S.reply = "…"; draw(); await wait(520); talking = false;
   const r = interpret(text, { missions: S.missions, places: S.places, status: W, now: S.now, distance: dist });

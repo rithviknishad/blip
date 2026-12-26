@@ -281,7 +281,7 @@ These are requirements too. "Director" is the AI's role and its name in the code
 
 **The snapshot** is the only thing the AI sees: mission IDs, titles, kinds, statuses with reasons, time windows, place names, rough distances and the current time.
 
-**The brief** returns `{headline, next_mission_id, reason, order}`. The app rejects it if an ID is unknown or if `next_mission_id` is not `active`, `available`, `overdue` or `upcoming`. It is null when nothing is left today. After a rejection, or with the AI off, the app shows a plain line built from the engine: the active mission; otherwise the overdue or available one with the earliest `window_end`, then main before chore before exploration; otherwise the next upcoming one.
+**The brief** returns `{headline, next_mission_id, reason, order}`. The app rejects it if an ID is unknown or if `next_mission_id` is not `active`, `available`, `overdue` or `upcoming`. It is null when nothing is left today. After a rejection, or with the AI off, the app shows a plain line built from the engine: the first match of: the active mission; an overdue one; an available main mission; an upcoming main mission that starts today within 2 hours; any other available one, earliest `window_end` first, then main before chore before exploration; the next upcoming one. (Playing the prototype changed this: the old order put an any-time side trip above a ferry leaving in 20 minutes.)
 
 **Tone:** a calm, quick mission director. Short sentences, a little dry wit, never crime themed, never nagging. It does not imitate any game character or real person.
 
@@ -342,7 +342,7 @@ If a key or a phone is missing, write "NOT RUN", mark the ADR "Proposed, unverif
 - `docs/adr/NNNN-title.md` for all 23 ADRs, using the template in section 9. Each links to its evidence.
 - `docs/design/tokens.css`, `map-day.json`, `map-sunset.json`, `map-night.json`, and an SVG for each marker kind and state.
 - `docs/design/screens/*.html`: static mockups at 390 x 844 that also hold at 320 px wide, and a desktop layout at 1440 x 900. Cover the map HUD, the director's brief, the "Tell me what to do" bar, mission card, mission list, mission form, place book, pin drop, voice overlay, login and settings. Show every state that applies: empty, loading, error, offline, permission denied and long Malayalam text.
-- A short playable HTML prototype of the map HUD with the sample world, on phone and desktop: open the map, read the brief, type a new mission and see it land, start a mission, complete it, see the banner, watch the next one unlock. It uses fake positions, scripted AI replies and a still map.
+- A short playable HTML prototype of the map HUD with the sample world, on phone and desktop: open the map, read the brief, type a new mission and see it land, start a mission, complete it, see the banner, watch the next one unlock. It uses fake positions and scripted AI replies. (Built with the live 3D map instead of a still one, since S1 passed.)
 - `docs/design/README.md`: how each Phase 1 row of the "Game feel" and "AI first" tables is met, which component each mockup uses, spacing, motion, and the exact wording of every message.
 
 **Step 5. Build the skeleton and freeze the contracts.**

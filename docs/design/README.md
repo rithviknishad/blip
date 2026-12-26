@@ -1,0 +1,137 @@
+# Design guide
+
+Read this with the mockup for your screen open. If a packet and this file disagree, stop and report it.
+
+| File | What it is |
+|---|---|
+| `prototype/prototype.html` | Playable map HUD. Open it in a browser; it needs no network. This is the feel to match |
+| `screens/index.html` | Every screen in every state, phone and desktop. `screens/<name>.html#<state>` opens one |
+| `tokens.css` | Every colour, size, space and duration. Import it, never copy values |
+| `hud.css` | The styles of every HUD part. The app imports it; do not restyle these classes in Tailwind |
+| `messages.en.json` | The exact wording. Each top-level key becomes `frontend/public/locale/en/<key>.json` |
+| `markers.mjs`, `markers/*.svg` | Marker art: 3 kinds, 7 states, and the "?" suggestion |
+| `map-day.json`, `map-sunset.json`, `map-night.json` | Map styles, written by `build-map-styles.mjs` |
+| `fonts/` | Figtree and Barlow Condensed, SIL Open Font License |
+
+`node docs/design/check-contrast.mjs` checks 62 colour pairs. Text needs 4.5:1, large text and shapes 3:1.
+
+## The look in five rules
+
+1. **The map is the screen.** Panels float over it with a gap, or slide up from the bottom. Nothing replaces it except login.
+2. **The HUD stays dark at every hour.** Only the map changes between day, sunset and night. Text contrast is then the same at noon and midnight.
+3. **One sun button at a time.** The orange gradient (`--sun`) marks the single main action on screen, plus the mic. Everything else is `--hud-press` or an outline.
+4. **The slant is the signature.** Only the objective tag, the waypoint label, the edge arrow and the mission-complete banner are slanted. Everything else is a plain rounded box.
+5. **Shape says kind, badge says state.** Never colour alone.
+
+Barlow Condensed (`.disp`) is for mission titles, sheet titles, HUD numbers and the main button. Figtree is for everything else. Malayalam falls back to the system font. Mission titles are upper case through CSS only, never in the data.
+
+## Screens and components
+
+Component names are the ones packets use. "Class" is in `hud.css`.
+
+| Mockup | Component in `frontend/src/` | Class |
+|---|---|---|
+| map-hud | `components/hud/ObjectiveTag` | `.objective`, `.obj-tag` |
+| map-hud, brief | `components/hud/Brief` | `.brief` |
+| map-hud | `components/hud/Legend` | `.legend`, `.chip` |
+| map-hud | `components/hud/MapControls` (2D/3D, go to me) | `.side`, `.ib` |
+| map-hud | `components/hud/Notice` (one at a time, with an optional action) | `.toast` |
+| map-hud | `components/hud/CompleteBanner` | `.banner-clip` > `.banner` |
+| map-hud | `map/Marker`, `map/Waypoint`, `map/EdgeArrow` | `.mk-wrap`, `.wp`, `.edge` |
+| command-bar | `components/director/CommandBar` | `.bar`, `.say`, `.mic` |
+| command-bar | `components/director/Suggestions`, `Question`, `ConfirmCard` | `.tries`, `.card` |
+| mission-card | `components/mission/MissionCard` | `.card`, `.state`, `.acts` |
+| mission-list | `components/mission/MissionList`, in a `Sheet` on phones, in `components/hud/Board` on desktop | `.sheet`, `.board`, `.row`, `.group` |
+| mission-form | `components/mission/MissionForm`, `RosterEditor` | `.sheet` |
+| place-book | `components/place/PlaceList`, `PlaceForm`, `PlaceSearch` | `.sheet`, `.row` |
+| pin-drop | `components/place/PinDrop` | see `screens/screens.css` |
+| voice-overlay | `components/voice/VoiceOverlay` | see `screens/screens.css` |
+| login | `routes/login` | see `screens/screens.css` |
+| settings | `components/settings/SettingsSheet` | `.sheet` |
+
+`screens/screens.css` holds form fields, switches, the pin and the voice panel. Those are drawn with the shadcn-style parts in `components/ui/`; match the sizes and colours shown there.
+
+## How each Phase 1 row is met
+
+### Game feel
+
+| Row | How |
+|---|---|
+| The map is the home screen | `/` renders the map first and the HUD over it. Lists, forms, places and settings are sheets on phones and docked panels from 1024 px |
+| A city with depth | Opens at 60 degrees of tilt with 3D buildings. The 2D button flies to 0 degrees in 700 ms and changes to 3D. "Open the map in 2D" in settings keeps it |
+| A HUD that gets out of the way | After 6 s without a touch, legend and map controls fade to 30%. The objective, the bar and the mic stay. Any touch, a new notice, or a mission becoming `overdue` brings them back |
+| The world changes with the hour | Sunset colours from 5:30, day from 6:45, sunset again from 17:15, night from 19:00, in the user's timezone. Settings can fix one |
+| Markers I can read at a glance | 56 px art, which is also the touch target. Kind is the shape: diamond, rounded square, notched circle. State is fill and badge: clock, lock, "!", check, white ring |
+| One current objective | The slanted tag: title, time or "Open", distance, and an arrow that turns with the map and the phone |
+| A waypoint | A straight coral line with a dark edge and the distance on it. Off screen, an arrow sits at the edge with the distance |
+| Missions unlock | The new marker loses its lock and bounces once, and a notice says "Unlocked: ..." with Undo |
+| A legend that filters | Three chips with the count left. A tap hides that kind on the map and in lists, and the chip dims and its text is struck through |
+| A mission-complete moment | A slanted sun banner across the map for 1.8 s, `pointer-events: none`, announced with `role="status"` |
+
+### AI first
+
+| Row | How |
+|---|---|
+| I open the app | The plain line shows at once from the engine. The brief replaces it when it arrives, within 6 s, or not at all |
+| I have something to do | The bar is the largest control. On an answer, new markers drop in, the map flies to show them, and one notice offers Undo |
+| Several things at once | One request, one `batch_id`, one notice, one Undo |
+| My week changes | `set_days` in one batch. The notice names the mission and how many days changed |
+| "What now?" | The reply appears in the brief, and its mission opens on the map |
+| When unsure | The question appears in the brief, with answers as chips above the bar |
+| AI off, over budget, or offline | The bar is disabled, its placeholder stays, and the notice says what still works. "Add by form" is one tap away |
+
+Changes that need a yes (`delete_*`, or an update to more than one mission) show a `ConfirmCard` that lists every mission affected. Nothing is written until the tap.
+
+## Layout
+
+| Width | Layout |
+|---|---|
+| Under 360 px | Legend chips show counts without words. Long titles step down to `--text-md` |
+| 360 to 1023 px | Phone. Objective top left, list button top right, map controls on the right edge, bar at the bottom inside the safe area |
+| 1024 px and up | A mission board docked on the left, 348 px wide. Card on the right. Forms dock over the board. The bar is centred, at most 680 px |
+
+Space comes in 4 px steps: 12 px between floating panels and the screen edge on phones, 20 px on desktop, 16 to 20 px inside panels. The smallest target is 44 px; main actions are 48 px, the mic 64 px. Inputs are at least 16 px, or iOS zooms the page.
+
+Only one large thing is open at a time: a card, a sheet, the voice panel or a confirmation. Opening one closes the last. A card is at most 62% of the height and scrolls inside, with its buttons pinned.
+
+**Desktop keys:** `/` focuses the bar, `Escape` closes the open panel, `M` switches 2D and 3D, `L` goes to me, `S` starts the open mission, `D` marks it done, `1` `2` `3` show or hide a kind. Keys do nothing while typing, except `Escape`.
+
+## Motion
+
+| Moment | Motion | Reduced motion |
+|---|---|---|
+| Panel, notice or card appears | Rises 12 px and fades in, `--t-mid` | Appears |
+| A marker lands or unlocks | Drops with `--ease-drop`, `--t-slow` | Appears |
+| The camera moves | One flight, 700 to 1200 ms. A touch stops it | Jumps |
+| Active ring | Slow pulse | Still ring |
+| Banner | Sweeps in and out, 1.8 s in all | Holds, then disappears |
+
+Nothing else moves. No motion may delay a tap.
+
+## States every screen handles
+
+| State | Rule |
+|---|---|
+| Loading | Shapes of the real rows, never a spinner alone. The map shows its last known tiles |
+| Empty | Says what to do next, with an example to tap |
+| Error | Says what happened and what still works, with "Try again". Typed words are never lost |
+| Offline | Reading works. Buttons that need the server are disabled, and one notice says so |
+| Server unreachable | Different from offline: "Check that your private network is on." |
+| Permission denied | Says how to turn it on and offers another way |
+| Long Malayalam text | Never cut off in a card or form. The objective tag and lists may shorten it, because a tap shows it in full |
+
+## Wording
+
+Use the text in `messages.en.json` as it is. New text follows the same style:
+
+- Sentence case, short, no exclamation marks. A button says what it does: "Save mission", not "Submit".
+- The same action keeps its name: "Skip" leads to "Skipped".
+- Errors never blame and never say sorry. They say what to do.
+- Say "mission", "objective" and "locked". Never "task", "to-do" or "item". No crime jokes.
+- Times are "6:40 AM" or "tomorrow, 10:00 AM". Distances are "700 m", then "1.2 km".
+
+## Known limits
+
+- The map has almost no Malayalam place names, so labels show English names (S1).
+- Smoothness was measured on a Mac only, not on a phone (S3 not run).
+- The stills behind the mockups show the sample map area. The app's area is a deployment setting.

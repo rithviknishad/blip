@@ -27,7 +27,7 @@ h1,h2,h3,p{margin:0}svg{display:block}
 .obj-tag .grow{flex:1;min-width:0}
 .arrow{display:inline-block;width:17px;height:17px;color:var(--route);transition:transform var(--t-mid)}
 .brief{display:flex;gap:10px;margin:8px 10px 0 4px;padding:10px 14px;border-radius:4px 16px 16px 16px;font-size:var(--text-md);line-height:1.35;animation:rise var(--t-slow) var(--ease-out)}
-.brief .mark{flex:none;width:22px;height:22px;margin-top:1px}
+.brief>svg,.brief .mark{flex:none;width:22px;height:22px;margin-top:1px}
 .ib{flex:none;display:grid;place-items:center;width:var(--tap);height:var(--tap);border-radius:var(--radius-md)}.ib:active{background:var(--hud-press)}.ib svg{width:24px;height:24px}
 .ib .lbl{font:700 17px/1 var(--font-display)}
 .side{position:absolute;right:calc(var(--safe-r) + 12px);top:50%;transform:translateY(-60%);display:grid;gap:10px}
@@ -60,9 +60,12 @@ h1,h2,h3,p{margin:0}svg{display:block}
 .group{margin:18px 0 4px;font-size:var(--text-sm);font-weight:650;color:var(--ink-soft)}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:6px 0;text-align:left;border-top:1px solid var(--hud-line)}.group+.row{border-top:0}
 .row svg.mk{flex:none;width:44px;height:44px}.row .g{flex:1;min-width:0}.row .n{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.row .s{display:block;font-size:var(--text-sm);color:var(--ink-soft)}.row .d{font:600 20px/1 var(--font-display);color:var(--ink-soft);font-variant-numeric:tabular-nums}
+/* a title over 28 characters steps down a size, and a tall card scrolls instead of covering the objective */
+.card h2.long{font-size:var(--text-lg);line-height:1.25}.card .acts{position:sticky;bottom:0}@media (max-width:359px){.card h2.long{font-size:var(--text-md)}}.card{max-height:min(62dvh,480px);overflow-y:auto}
 /* toast with undo */
-.toast{display:flex;align-items:center;gap:12px;justify-self:stretch;padding:6px 6px 6px 16px;min-height:56px;animation:rise var(--t-mid) var(--ease-out)}.toast span{flex:1}.toast button{min-height:44px;padding:0 16px;border-radius:12px;background:var(--hud-press);font-weight:650}
+.toast{display:flex;align-items:center;gap:12px;justify-self:stretch;padding:6px 6px 6px 16px;min-height:56px;animation:rise var(--t-mid) var(--ease-out)}.toast span{flex:1}.toast button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--hud-press);font-weight:650}
 /* mission complete */
+.banner-clip{position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:20}
 .banner{position:absolute;left:-4%;right:-4%;top:36%;padding:20px 8% 22px;background:var(--sun);color:var(--ink-on-bright);transform:rotate(-3deg);pointer-events:none;text-align:left;box-shadow:0 20px 60px rgb(9 5 20 / .5);animation:banner var(--t-banner) var(--ease-out) forwards;z-index:20}
 .banner small{display:block;font:700 21px/1.1 var(--font-display);letter-spacing:.02em}.banner b{display:block;font:700 var(--text-2xl)/.95 var(--font-display);text-transform:uppercase;overflow-wrap:anywhere}
 /* markers */
@@ -89,7 +92,7 @@ h1,h2,h3,p{margin:0}svg{display:block}
  .board .row:hover,.board .row.on{background:var(--hud-raised);border-radius:12px;border-color:transparent;padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px)}
  .top{left:392px;right:150px;top:20px}.phone-only{display:none!important}.objective{flex:none;width:440px}
  .today{display:block;flex:1;min-width:0;height:78px;padding:10px 16px;border-radius:var(--radius-md)}
- .bottom{left:392px;right:20px;bottom:24px;justify-items:center}.bar{width:min(680px,100%)}.tries{margin:0;padding:0;overflow:visible;flex-wrap:wrap;justify-content:center}.toast{width:min(560px,100%);justify-self:center}
+ .bottom .legend{display:none}.bottom{left:392px;right:20px;bottom:24px;justify-items:center}.bar{width:min(680px,100%)}.tries{margin:0;padding:0;overflow:visible;flex-wrap:wrap;justify-content:center}.toast{width:min(560px,100%);justify-self:center}
  .card{position:fixed;right:20px;top:118px;width:372px}.side{right:20px;top:20px;transform:none;grid-auto-flow:column}
  .credit{left:auto;right:22px}
  .banner{left:0;right:0;padding-left:392px;top:40%}.banner b{font-size:92px}.banner small{font-size:28px}
