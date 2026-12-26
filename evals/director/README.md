@@ -1,0 +1,66 @@
+# Director evaluation
+
+One command says how often the real AI gets the requests right, what that costs and how long it takes. Use it before a model or a prompt is changed, so the change is measured, not guessed.
+
+## Run it
+
+```
+make eval-director provider=fake                    # no key; proves the runner works, score not judged
+make eval-director provider=claude                  # the real provider: costs money (about 5 cents)
+make eval-director provider=claude ONLY=new-stamps,ferry-soon
+make eval-director provider=claude ARGS="--repeat 3 --workers 6 --limit 0.50"
+```
+
+`provider=claude` needs the key in the environment of the backend, as the app does. This directory never reads a key, a `.env` file or a secret. The run is not part of `make check`.
+
+The target builds the snapshots first (`snapshots.ts`, with the app's own `joinWorld` and `buildSnapshot`), then runs `run.py` from `backend/`. The runner calls `blip.ai.service.ask` with the server's prompts, schemas and checks, in a throwaway test database.
+
+Options of `run.py`:
+
+| Option | What it does |
+|---|---|
+| `--provider fake\|claude` | Which text provider the app uses |
+| `--only id,id` | Only these cases |
+| `--repeat n` | Each case n times |
+| `--workers n` | Requests at a time (default 6) |
+| `--limit 0.50` | Stops before the next request once the estimated cost passes this many dollars (default 0.50). Cases not run count as wrong |
+| `--model name` | Sets `BLIP_TEXT_MODEL` for the claude provider |
+
+Exit codes: 0 passed, 1 under 90 % right or a brief named a mission that is not open, 2 a case file is wrong.
+
+The output prints one `FAIL` line for each wrong answer, then one line for each group with right, total, median and slowest seconds, tokens and cost. Each run writes `results/<date>-<provider>-<model>.json` with every answer. Fake runs are git-ignored.
+
+## The cases
+
+- `cases/requests.json`: 39 requests in 13 groups (3 each). Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
+- `cases/snapshots.json`: 22 days for the brief. Each has `id`, `now`, `events`, `extra_missions`, `extra_places` and `next`: the missions that are a good choice.
+
+Everything is the invented sample world in `docs/contracts/sample-world.json`. Invented places are named like those of that world.
+
+### `expect`
+
+`expect` is data. `commands` is the exact list, in order. Each command has `name` and `args`. The arguments of a command must be exactly those listed: an argument that is not listed must be null or left out. Each value is one of these:
+
+| Value | Matches |
+|---|---|
+| a plain string, number, `true`/`false` or `null` | the same value; `null` or a missing field |
+| `{"any_of": [...]}` | any one of the values in the list |
+| `{"contains": "text"}` | a string that has the text, ignoring case |
+| `{"absent": true}` | null, empty, or missing |
+| `{"mission": "ferry"}` or `{"place": "post"}` | the ID of that key in the sample world or the case's own extras |
+| `{"ref_of": 0}` | the `ref` that command 0 of the same answer gave a new mission or place |
+
+Lists match item by item. `question` and `mission_id` take the same forms. Left out, they must be absent.
+
+`next` in a snapshot case lists the mission keys that are a good choice. The brief is right when its `next_mission_id` is one of them.
+
+## Add a case
+
+1. Add an object to `cases/requests.json` or `cases/snapshots.json`. Use a new `id`, a group from `grade.GROUPS` (for requests), and keys from the sample world.
+2. Run `cd frontend && npx tsx ../evals/director/snapshots.ts`, then `make eval-director provider=fake ONLY=<id>`. A bad key or shape stops the run with exit 2 and says what is wrong.
+3. Run the grader tests: `python3 -I -m unittest discover -s evals/director -p test_grade.py`.
+
+## Last result
+
+- Fake provider: the runner ran the whole set (61 cases) and exited 0. Its score is not judged. See the section in `docs/evidence/phase-1/1r.md`.
+- Real provider: NOT RUN. The orchestrator runs it with the key.

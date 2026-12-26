@@ -1,0 +1,5 @@
+# Built from the case files by snapshots.ts. It holds the app's snapshots of the sample world.
+.build/
+__pycache__/
+# Runs with the fake provider prove only that the runner works. Real runs are kept.
+results/*-fake-*.json
