@@ -5,7 +5,7 @@
 :root {
   /* Surfaces */
   --hud: #121115;              /* sheets, forms, marker plates */
-  --hud-glass: rgb(18 17 21 / 0.86); /* panels over the map, with blur 20px */
+  --hud-glass: rgb(18 17 21 / 0.96); /* panels over the map, with blur 20px. Readable without the blur too */
   --hud-raised: #1c1b21;       /* fields, tiles */
   --hud-press: #2a2830;        /* pressed, hovered, chosen */
   --hud-line: rgb(255 255 255 / 0.1);
