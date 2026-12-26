@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "blip.users",
     "blip.world",
     "blip.ai",
+    "blip.area",
     "blip.contracts",
 ]
 
@@ -147,6 +148,19 @@ BLIP_SPEECH_LANGUAGES = env.list("BLIP_SPEECH_LANGUAGES", default=["en", "ml"])
 # US dollars for all AI together. At the limit, AI routes answer 429 `spending_limit`.
 BLIP_MONTHLY_LIMIT = env.float("BLIP_MONTHLY_LIMIT", default=10)
 BLIP_SEARCH_PROVIDER = env("BLIP_SEARCH_PROVIDER", default="fake")
+
+# The areas of the map (ADR 0025). The API and `cut_areas` both read the limits.
+BLIP_AREA_MAX_COUNT = env.int("BLIP_AREA_MAX_COUNT", default=40)
+BLIP_AREA_TOTAL_MB = env.int("BLIP_AREA_TOTAL_MB", default=2000)  # all of them
+BLIP_AREA_MAX_MB = env.int("BLIP_AREA_MAX_MB", default=150)  # one of them
+BLIP_AREA_MAX_MINUTES = env.int("BLIP_AREA_MAX_MINUTES", default=10)  # one cut
+BLIP_MAP_FOLDER = env("BLIP_MAP_FOLDER", default="/srv/tiles")
+# The list of builds of the planet, and the folder that has their files.
+BLIP_PLANET_BUILDS_URL = env(
+    "BLIP_PLANET_BUILDS_URL",
+    default="https://build-metadata.protomaps.dev/builds.json",
+)
+BLIP_PLANET_URL = env("BLIP_PLANET_URL", default="https://build.protomaps.com")
 
 # LOGGING
 # ------------------------------------------------------------------------------

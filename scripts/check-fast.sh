@@ -37,8 +37,12 @@ case $path in
     start npx vitest run --passWithNoTests "$inner"
     finish
     ;;
+  mcp | mcp/*)
+    start npm --prefix mcp run --silent check
+    finish
+    ;;
   *)
-    echo "Give a path inside backend/ or frontend/" >&2
+    echo "Give a path inside backend/, frontend/ or mcp/" >&2
     exit 2
     ;;
 esac

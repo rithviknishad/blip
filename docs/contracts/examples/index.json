@@ -24,6 +24,38 @@
     "file": "ai_status.json"
   },
   {
+    "operation_id": "area_list",
+    "method": "GET",
+    "path": "/api/v1/area/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "area_list.json"
+  },
+  {
+    "operation_id": "area_create",
+    "method": "POST",
+    "path": "/api/v1/area/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "area_create.json"
+  },
+  {
+    "operation_id": "area_partial_update",
+    "method": "PATCH",
+    "path": "/api/v1/area/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "area_partial_update.json"
+  },
+  {
+    "operation_id": "area_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/area/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
     "operation_id": "auth_login",
     "method": "POST",
     "path": "/api/v1/auth/login/",

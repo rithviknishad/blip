@@ -15,7 +15,7 @@ spec:
       port: 8081
       targetPort: 8081
 ---
-# Holds the .pmtiles file. Copying it there is a step of the first install, in the README.
+# Holds the .pmtiles files. blip-maps writes them, see maps.yaml.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -41,7 +41,14 @@ spec:
     metadata:
       labels:
         app: blip-web
+        uses: blip-map
     spec:
+      # Both pods that use the volume run on one machine. See maps.yaml.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: { matchLabels: { uses: blip-map } }
+              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
@@ -77,6 +84,7 @@ spec:
           volumeMounts:
             - name: map
               mountPath: /srv/tiles
+              readOnly: true
             - name: tmp
               mountPath: /tmp
             - name: nginx-conf

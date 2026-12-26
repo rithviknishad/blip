@@ -176,6 +176,252 @@
         }
       }
     },
+    "/api/v1/area/": {
+      "get": {
+        "operationId": "area_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "tags": [
+          "area"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaListSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "area_create",
+        "description": "Ask for an area. One that is there already is returned as it is, and one that\nfailed is tried again.",
+        "tags": [
+          "area"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaCreateSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/area/{id}/": {
+      "patch": {
+        "operationId": "area_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "area"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaUpdateSpec"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "area_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "area"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login/": {
       "post": {
         "operationId": "auth_login",
@@ -2428,6 +2674,156 @@
         ],
         "type": "object"
       },
+      "AreaCreateSpec": {
+        "additionalProperties": false,
+        "description": "No `id`: the cell already says which area is meant.",
+        "properties": {
+          "cell": {
+            "examples": [
+              "10/518/352"
+            ],
+            "pattern": "^10/(0|[1-9][0-9]{0,3})/(0|[1-9][0-9]{0,3})$",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell"
+        ],
+        "type": "object"
+      },
+      "AreaError": {
+        "enum": [
+          "source_unavailable",
+          "too_big",
+          "no_space"
+        ],
+        "type": "string"
+      },
+      "AreaListSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How many there are in total.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AreaReadSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "results"
+        ],
+        "type": "object"
+      },
+      "AreaReadSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cell": {
+            "examples": [
+              "10/518/352"
+            ],
+            "pattern": "^10/(0|[1-9][0-9]{0,3})/(0|[1-9][0-9]{0,3})$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AreaState"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AreaError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed, and null otherwise."
+          },
+          "bytes": {
+            "description": "The size of the file. 0 until it is ready.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path below /tiles/. A newer cut has another name.",
+            "examples": [
+              "areas/10-518-352-20261224.pmtiles"
+            ]
+          },
+          "is_home": {
+            "type": "boolean"
+          },
+          "created_date": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "modified_date": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "cell",
+          "name",
+          "state",
+          "error",
+          "bytes",
+          "file",
+          "is_home",
+          "created_date",
+          "modified_date"
+        ],
+        "type": "object"
+      },
+      "AreaState": {
+        "enum": [
+          "waiting",
+          "cutting",
+          "ready",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "AreaUpdateSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "is_home": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "CommandName": {
         "enum": [
           "create_mission",
@@ -2592,6 +2988,7 @@
               "not_authenticated",
               "cycle",
               "already_undone",
+              "area_limit",
               "spending_limit",
               "provider_unavailable",
               "rate_limited",

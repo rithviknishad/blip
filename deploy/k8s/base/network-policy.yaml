@@ -1,5 +1,5 @@
-# Only the API may reach the database and the cache. The nightly backup job also needs the
-# database, so it is allowed too. Nothing else is.
+# Only the API may reach the database and the cache. The nightly backup job and blip-maps
+# also need the database, so they are allowed too. Nothing else is.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -14,6 +14,9 @@ spec:
         - podSelector:
             matchLabels:
               app: blip-api
+        - podSelector:
+            matchLabels:
+              app: blip-maps
         - podSelector:
             matchLabels:
               app: blip-backup

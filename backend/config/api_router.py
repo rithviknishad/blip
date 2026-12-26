@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from blip.ai.views import AIBriefView, AICommandView, AIStatusView
+from blip.area.views import AreaViewSet
 from blip.place_search.views import PlaceSearchView
 from blip.users.views import AccessTokenViewSet, CurrentUserView
 from blip.voice.views import VoiceSessionView, VoiceSpeakView
@@ -14,6 +15,7 @@ router.register("place", PlaceViewSet, basename="place")
 router.register("mission", MissionViewSet, basename="mission")
 router.register("event", EventViewSet, basename="event")
 router.register("user/token", AccessTokenViewSet, basename="user_token")
+router.register("area", AreaViewSet, basename="area")
 
 urlpatterns = [
     path("user/me/", CurrentUserView.as_view(), name="user-me"),

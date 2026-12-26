@@ -75,6 +75,7 @@ ERROR_SPEC = {
                 "not_authenticated",
                 "cycle",
                 "already_undone",
+                "area_limit",
                 "spending_limit",
                 "provider_unavailable",
                 "rate_limited",

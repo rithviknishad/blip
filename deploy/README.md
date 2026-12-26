@@ -7,12 +7,14 @@ Kubernetes. It is made for one person: one installation, one account.
 |---|---|
 | `web` | nginx with the built page. The front door. Port **8080** has everything: the page, the API and the map. Port **8081** has the page only |
 | `api` | Django. Reached only through `web` |
+| `maps` | The image of `api` again. Cuts the map, and needs the internet. See "The map" |
 | `db`, `redis` | Postgres 17 keeps the data. Redis keeps nothing on disk |
 | `backup` | Runs when asked, or every night. Encrypts a copy of the database and puts it where you say |
 
 ## Docker
 
-Needs Docker with Compose, and nothing else.
+Needs Docker with Compose, 5 GB of disk (the map takes up to 2 of them), and nothing
+else.
 
 ```
 git clone https://github.com/rithviknishad/blip.git
@@ -69,18 +71,30 @@ read the private address in the page's `/config.json`. It opens nothing by itsel
 
 ## The map
 
-Without a map file, Blip shows land only. Cut your city out of the free
-[Protomaps](https://protomaps.com) world map. Take a date of the last few days, and the west,
-south, east and north edge of the city (https://bboxfinder.com shows them):
+There is nothing to do. At the first start, `maps` fetches a coarse map of the whole world. The
+streets come in areas, 25 to 40 km wide, when you unlock one in the app. Each is fetched once and
+stays on your server, in the folder `map`. The backup leaves that folder out: after a restore on
+another machine, Blip fetches the areas again by itself.
+
+**The internet.** The server has to reach two addresses over HTTPS. They belong to
+[Protomaps](https://protomaps.com), which gives its map of the planet away for free:
+
+- `build-metadata.protomaps.dev` has the list of the newest maps
+- `build.protomaps.com` has the maps
+
+It sees which part of the planet your server fetches, but not who looks at it. Your devices ask
+only your server.
+
+**Space.** The world takes 15 MB. An area takes 2 MB for farmland, and 70 MB for the middle of a
+very large city. Blip stops at 40 areas, 2 GB for all of them and 150 MB for one.
+`.env.example` has the settings for that. To see what it does, without the names of the areas:
 
 ```
-docker run --rm --user "$(id -u)" -v "$PWD/map:/map" protomaps/go-pmtiles extract \
-  https://build.protomaps.com/20261224.pmtiles /map/city.pmtiles --bbox=16.18,48.11,16.58,48.33
+docker compose logs maps
 ```
 
-Set `BLIP_MAP_CENTER` and `BLIP_MAP_ZOOM`. Everybody who can open the page can read them, so
-take the middle of the city, never your home. Devices keep the map. Give a newer one a new name,
-and set `BLIP_MAP_FILE`.
+**Where it opens.** Set `BLIP_MAP_CENTER` and `BLIP_MAP_ZOOM`. Everybody who can open the page can
+read them, so take the middle of your city, never your home.
 
 ## Kubernetes
 
@@ -104,12 +118,15 @@ no certificate manager and no cloud.
    kubectl apply -k k8s/overlays/local
    kubectl -n blip get pods --watch
    ```
-4. Copy the map (see "The map"), and make your account:
+4. Make your account:
    ```
-   kubectl -n blip exec -i deploy/blip-web -- \
-     sh -c 'cat > /srv/tiles/new && mv /srv/tiles/new /srv/tiles/city.pmtiles' < map/city.pmtiles
    kubectl -n blip exec -it deploy/blip-api -c api -- python manage.py create_owner me
    ```
+
+The map comes by itself (see "The map"). `blip-maps` writes it into the volume `blip-map` of 2 GB,
+which `blip-web` reads, so both run on the same machine of the cluster. For more areas than
+that, make the volume bigger in the overlay before the first install, and set
+`BLIP_AREA_TOTAL_MB` in `settings.env`.
 
 The images are built for amd64 and arm64, by GitHub, for each tag such as `v0.1.0`. To use your own registry, set `images` in the
 overlay (or `BLIP_IMAGES` in `.env`), and build from the root of the repo:
@@ -187,11 +204,12 @@ docker compose run --rm --user "$(id -u)" -v "$PWD/blip-age.txt:/key.txt:ro" -e 
 With Kubernetes, run the same image on your computer, and reach the database with
 `kubectl -n blip port-forward statefulset/blip-postgres 15432:5432`.
 
-It prints the name of the new database. Stop the API, give the new database the name of the old
-one, and start the API:
+It prints the name of the new database. Stop the two parts that use the database, give the new
+database the name of the old one, and start them again. With Kubernetes, scale `blip-api` and
+`blip-maps` to 0 and back to 1.
 
 ```
-docker compose stop api
+docker compose stop api maps
 docker compose exec db psql -U blip -d postgres \
   -c 'ALTER DATABASE blip RENAME TO blip_old' -c 'ALTER DATABASE <new name> RENAME TO blip'
 docker compose up -d
@@ -204,11 +222,15 @@ and run `docker compose up -d` or `kubectl apply -k` again. The API changes the 
 it starts. An older version may not understand the changed database, so to go back, restore the
 backup.
 
+**From 0.1.0.** The map that you cut by hand goes on working while `BLIP_MAP_FILE=city.pmtiles` is
+in `.env`, or in `settings.env` of the overlay. It is no longer the default. When its city is
+unlocked as an area, delete that line and the file.
+
 ## Checks
 
 | Script | What it does |
 |---|---|
-| `deploy/check.sh` | Starts Blip with the Compose file, and uses it in a browser in both ways, one address and two |
+| `deploy/check.sh` | Starts Blip with the Compose file, cuts a map out of a tiny planet, and uses Blip in a browser in both ways, one address and two |
 | `deploy/check-cluster.sh` | Follows "Kubernetes" above on a small cluster inside Docker |
 
 Both have their own names and ports, and remove what they started.

@@ -47,8 +47,16 @@ one="http://localhost:$(free_port)"
 owner=blip-check
 owner_pass=$(openssl rand -hex 16)
 pg_pass=$(openssl rand -hex 32)
-mkdir -p "$work/map" "$work/backups" "$work/rclone" "$work/keys"
-cp "$root/frontend/tests/fixtures/map.pmtiles" "$work/map/city.pmtiles"
+mkdir -p "$work/planet" "$work/backups" "$work/rclone" "$work/keys"
+# The planet of this run is a small file on this machine. Of the two newest builds in its
+# list, one is gone and one is of a version that Blip can't draw.
+town=$root/frontend/tests/fixtures/map.pmtiles
+cell=10/728/483
+cp "$town" "$work/planet/20261224.pmtiles"
+cat > "$work/planet/builds.json" <<JSON
+[{"key": "20261224.pmtiles", "version": "4.15.2"}, {"key": "20261225.pmtiles", "version": "4.15.2"},
+ {"key": "20261226.pmtiles", "version": "5.0.0"}]
+JSON
 # From the example, so that a setting that is missing there shows here.
 sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$pg_pass/" \
   -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" "$here/.env.example" > "$work/env"
@@ -61,16 +69,30 @@ BLIP_PORT=127.0.0.1:${all##*:}
 BLIP_PAGE_PORT=127.0.0.1:${page##*:}
 BLIP_MAP_CENTER=9.9712,76.2628
 BLIP_MAP_ZOOM=14
+BLIP_MAP_FILE=city.pmtiles
+BLIP_PLANET_URL=http://planet:8080
+BLIP_PLANET_BUILDS_URL=http://planet:8080/builds.json
 ENV
+# The folder of the map is a volume here, because on a Mac every folder can be written by
+# everybody. On Linux it belongs to the person who cloned the repo: number 1234 below.
 cat > "$work/folders.yaml" <<YAML
 services:
-  web: { volumes: !override ["$work/map:/srv/tiles:ro"] }
+  web: { volumes: !override ["map:/srv/tiles:ro"] }
+  maps: { volumes: !override ["map:/srv/tiles"] }
   backup: { volumes: !override ["$work/backups:/backups", "$work/rclone:/etc/rclone:ro"] }
+  planet:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    volumes: ["$work/planet:/usr/share/nginx/html:ro", "map:/map"]
+volumes:
+  map:
 YAML
 
 echo "Building the images. This takes a few minutes the first time."
 compose build --quiet
 pass "the three images build"
+# Also a map that was cut by hand, as an installation of version 0.1.0 has.
+compose run --rm --no-deps -T --user root planet \
+  sh -c 'cat > /map/city.pmtiles && chown -R 1234:1234 /map && chmod 755 /map' < "$town" >/dev/null 2>&1
 compose up -d --no-build --quiet-pull >/dev/null 2>&1 || { compose logs --tail 20; die "docker compose up failed"; }
 answers 90 "$all/health/" || { compose logs --tail 20; die "the API does not answer"; }
 pass "docker compose up starts everything, with nothing but .env filled in"
@@ -99,8 +121,45 @@ else
   fail "the cache headers are wrong"
 fi
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-closed="$(code "$page/api/v1/user/me/") $(code "$page/health/") $(code "$page/tiles/city.pmtiles") $(code "$all/api/v1/user/me/")"
-[ "$closed" = "404 404 404 401" ] && pass "the page's own port gives no API and no map" || fail "the page's own port answers $closed"
+
+# The map: the world by itself, and an area when somebody asks for it.
+api() { # api <method> <path> [<json>]: as the owner of the account
+  curl -s -X "$1" -H "Authorization: Bearer ${token:-}" -H 'Content-Type: application/json' ${3:+-d "$3"} "$all/api/v1/$2"
+}
+field() { python3 -I -c 'import json, sys; print(json.load(sys.stdin).get(sys.argv[1]))' "$1"; }
+starts() { curl -fs -r 0-6 "$1" 2>/dev/null || true; } # "PMTiles", for a file of a map
+answers 30 "$all/tiles/world.pmtiles" || { compose logs --tail 20 maps; die "there is no world map"; }
+token=$(api POST auth/login/ "{\"username\":\"$owner\",\"password\":\"$owner_pass\"}" | field access)
+area=$(api POST area/ "{\"cell\":\"$cell\",\"name\":\"Checktown\"}" | field id)
+for _ in $(seq 60); do
+  state=$(api PATCH "area/$area/" '{}')
+  case $(field state <<<"$state") in ready | failed) break ;; esac
+  sleep 0.5
+done
+file=$(field file <<<"$state")
+size=$(curl -s -o /dev/null -w '%{size_download}' "$all/tiles/$file")
+if [ "$file" = areas/10-728-483-20261224.pmtiles ] && [ "$size" = "$(field bytes <<<"$state")" ] \
+  && [ "$(starts "$all/tiles/$file") $(starts "$all/tiles/world.pmtiles")" = "PMTiles PMTiles" ]; then
+  pass "the world and one area are cut out of a planet on this machine, from the newest build that is there"
+else
+  fail "the area answers $state"
+fi
+closed="$(code "$page/api/v1/user/me/") $(code "$page/health/") $(code "$all/api/v1/user/me/")"
+for map in city.pmtiles world.pmtiles "$file"; do closed+=" $(code "$page/tiles/$map")"; done
+[ "$closed" = "404 404 401 404 404 404" ] && pass "the page's own port gives no API and no map" || fail "the page's own port answers $closed"
+who=$(compose exec -T maps stat -c %u /proc/1 /srv/tiles/world.pmtiles "/srv/tiles/$file" | tr -s '\r\n' ' ')
+[ "$who" = "1234 1234 1234 " ] && pass "the map is cut as the owner of its folder, not as root" || fail "the map is cut as $who"
+settings=$(compose exec -T -e BLIP_MAP_FILE= -e BLIP_WEB_URL= -e BLIP_API_URL= web sh -c '. /docker-entrypoint.d/16-blip.envsh; echo "$BLIP_CONFIG"')
+grep -q "\"tiles_base\":\"$all/tiles/\",\"tiles_url\":\"$all/tiles/city.pmtiles\"" <<<"$(curl -s "$page/config.json")" \
+  && grep -q '"tiles_base":"/tiles/","tiles_url":null' <<<"$settings" \
+  && pass "the page is told where the map is, also of one that was cut by hand" || fail "config.json: $settings"
+api PATCH "area/$area/" '{"is_home":true}' >/dev/null
+kept=$(api DELETE "area/$area/" | grep -c validation_error || true)
+api PATCH "area/$area/" '{"is_home":false}' >/dev/null
+api DELETE "area/$area/"
+for _ in $(seq 20); do [ "$(code "$all/tiles/$file")" = 404 ] && break; sleep 0.5; done
+[ "$kept $(code "$all/tiles/$file") $(code "$all/tiles/city.pmtiles")" = "1 404 200" ] \
+  && pass "a removed area takes its file with it, and a home area is not removed" || fail "the area is still there, or too much is gone"
 
 allowed() { # allowed <origin> <path>: the origin that may read the answer
   head_of -X OPTIONS -H "Origin: $1" -H "Access-Control-Request-Method: POST" \
@@ -145,13 +204,24 @@ else
   fail "the new API container is not found (address before $old, now $(address))"
 fi
 
-# The logs: a search has its words and the middle of the map in its address.
+# It is the first process of its container, which gets no signal that it does not ask for.
+since=$SECONDS
+compose stop --timeout 20 maps >/dev/null 2>&1
+[ $((SECONDS - since)) -lt 15 ] && pass "maps stops when it is told to" || fail "maps had to be killed"
+
+# The logs: a search has its words and the middle of the map in its address. An area has its
+# cell, its name, and the box that was cut.
 curl -s -o /dev/null "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6"
 logs=$(compose logs 2>&1)
 if grep -q "GET /api/v1/place/search_external/ 401" <<<"$logs" && ! grep -q -E "findme|12\.3,45\.6" <<<"$logs"; then
   pass "the logs name the path of a search, but not its words or position"
 else
   fail "the logs hold a search, or no log was read"
+fi
+if grep -q "An area is cut" <<<"$logs" && ! grep -E "728.483|Checktown|75\.937|76\.288" <<<"$logs"; then
+  pass "the logs say that an area was cut, but not which"
+else
+  fail "the logs name an area, or nothing was cut"
 fi
 
 # Backup: encrypted, copied, and restored into a new database with the same rows.
