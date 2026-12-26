@@ -205,3 +205,33 @@ test("the app opens without any network", async ({ page, context }, info) => {
   ).toBeVisible();
   await context.setOffline(false);
 });
+
+test("a sign-out in one tab empties the other tab too", async ({
+  page,
+  context,
+}, info) => {
+  await signIn(page, info);
+  const other = await context.newPage();
+  await other.goto("/missions");
+  await expect(
+    other.getByRole("region", { name: "Missions" }).first(),
+  ).toBeVisible();
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /^Sign out/ }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Sign out" })
+    .click();
+  await expect(page.getByLabel("Username")).toBeVisible();
+  await expect(other.getByLabel("Username")).toBeVisible();
+
+  // What a phone does with a tab that is left: nothing may be saved again.
+  await other.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect(
+    await page.evaluate(() => localStorage.getItem("blip.queries")),
+  ).toBeNull();
+});

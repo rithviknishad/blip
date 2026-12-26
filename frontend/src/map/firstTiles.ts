@@ -37,6 +37,9 @@ export class KeptSource implements Source {
   ): Promise<RangeResponse> {
     const kept = inCharge();
     const answer = await this.file.getBytes(offset, length, signal, etag);
+    // pmtiles sets this when the file has changed and never takes it back, so
+    // every later piece would go past the cache until the app is opened again.
+    this.file.mustReload = false;
     if (!kept) {
       // Written as pmtiles writes it: the cache finds a piece by these words.
       const range = `bytes=${offset}-${offset + length - 1}`;

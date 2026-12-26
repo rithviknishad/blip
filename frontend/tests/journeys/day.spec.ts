@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import {
   expectAccessible,
+  mapPixels,
   markers,
   quietConsole,
   setSampleTime,
@@ -19,6 +20,11 @@ const POST_PLACE = "10000000-0000-4000-8000-000000000004";
 const GALLERY_PLACE = "10000000-0000-4000-8000-000000000006";
 /** The first sentence of the bar's suggestions. It asks what to do now. */
 const BRIEF_PATH = "/api/v1/ai/brief/";
+/** `--route` in tokens.css, and the water in map-day.json. */
+const ROUTE = "#ff6b5e";
+const WATER_BY_DAY = "#3fbfc6";
+/** The line has at least this many pixels, on a wide screen and on a phone. */
+const LINE = 1000;
 const WHAT_NOW = "I have an hour free. What now?";
 
 const bar = (page: Page) =>
@@ -241,6 +247,19 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
 
     await go(page, "/");
     await expect(page.locator(".wp")).toHaveText(/^\d[\d.,]* (m|km)$/);
+    await expect.poll(() => mapPixels(page, ROUTE)).toBeGreaterThan(LINE);
+    await expect(page.locator(".me")).toBeAttached();
+    // At 6:45 the map changes from sunset to day. All of it is still there.
+    const look = page.locator("html");
+    await expect(look).toHaveAttribute("data-theme", "sunset");
+    await atTime(page, "2026-12-28T06:46");
+    await expect(look).toHaveAttribute("data-theme", "day");
+    // The new look is drawn a moment after the page says so: the water is light.
+    await expect
+      .poll(() => mapPixels(page, WATER_BY_DAY))
+      .toBeGreaterThan(9000);
+    expect(await mapPixels(page, ROUTE)).toBeGreaterThan(LINE);
+    await expect(page.locator(".wp")).toBeAttached();
     await expect(page.locator(".me")).toBeAttached();
     // Pan the map away from the ferry, so that its arrow shows at the edge.
     await page.getByRole("region", { name: "Map" }).focus();
@@ -254,14 +273,6 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
       )
       .toBeGreaterThan(0);
 
-    // At 6:45 the map changes from sunset to day. All of it is still there.
-    const look = page.locator("html");
-    await expect(look).toHaveAttribute("data-theme", "sunset");
-    await atTime(page, "2026-12-28T06:46");
-    await expect(look).toHaveAttribute("data-theme", "day");
-    await expect(page.locator(".wp")).toBeAttached();
-    await expect(page.locator(".me")).toBeAttached();
-    await expect(page.locator(".edge")).toHaveCount(1);
     await expectAccessible(page);
   });
 

@@ -42,6 +42,25 @@ describe("KeptSource", () => {
     expect(asked).toEqual(["bytes=0-3", "bytes=0-3"]);
   });
 
+  it("uses the cache again after a file that has changed", async () => {
+    const modes: (string | undefined)[] = [];
+    let etag = "1";
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+      modes.push(init.cache);
+      return Promise.resolve(
+        new Response(new ArrayBuffer(4), { status: 206, headers: { etag } }),
+      );
+    });
+    worker.controller = {};
+    const source = new KeptSource(URL);
+    await source.getBytes(0, 4, undefined, "1");
+    etag = "2";
+    await expect(source.getBytes(4, 4, undefined, "1")).rejects.toThrow();
+    await source.getBytes(0, 4, undefined, "2");
+    await source.getBytes(8, 4, undefined, "2");
+    expect(modes).toEqual([undefined, undefined, "reload", undefined]);
+  });
+
   it("asks once when the worker was there from the start", async () => {
     worker.controller = {};
     await new KeptSource(URL).getBytes(0, 4);

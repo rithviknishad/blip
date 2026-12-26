@@ -60,6 +60,9 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json`                                                                 | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only                                                                                                                                 | The user asked. ADR 0018                                |
 
 | 2026-12-26 | `docs/design/messages.en.json` and the locale files, `ui/hud-sheet.tsx`, `ui/sonner.tsx`, `ui/segments.tsx`, `ui/radio-tiles.tsx`, `atoms/hud.ts`, `AppLayout.tsx` | "you're here" inside a sentence, "Next: tomorrow", one extra button in a sheet's title, notices above the bar, two rows of segments, the card on the bar | Found by looking at the finished screens beside the mockups |
+| 2026-12-26 | `docs/design/hud.css`, `docs/design/map-*.json` | Finished slots of the day can be read. City names without a rank no longer make a warning | 1L, 1I |
+| 2026-12-26 | `lib/tileCache.ts`, `lib/zodWithoutEval.ts`, `atoms/confirm.ts`, locale files | The offline map, the security policy, questions that end with the session, "1 day set" | 1H, 1I and their reviews |
+| 2026-12-26 | `backend/blip/ai/prompts/`, `backend/config/settings/production.py` | "What now?" knows what starts soon. No made-up answers in production | 1R, 1H |
 | 2026-12-26 | `frontend/tests/helpers/`, `frontend/playwright.config.ts` | The colour check waits for a still page. One browser run at a time on one computer | False failures |
 
 ## Open blockers

@@ -184,3 +184,32 @@ export async function shareChanged(page: Page, before: Buffer, after: Buffer) {
     [before.toString("base64"), after.toString("base64")] as const,
   );
 }
+
+/**
+ * How many pixels of the map itself have about this colour. What is drawn inside
+ * the map, such as the line to a mission, has no element of its own. Everything
+ * that lies over the map is left out.
+ */
+export async function mapPixels(page: Page, colour: string) {
+  const picture = await page.screenshot({
+    style:
+      ".mk-wrap, .wp, .edge, .me, .top, .bottom, .side, .board, .sheet, [data-sonner-toaster] { visibility: hidden !important }",
+  });
+  return page.evaluate(
+    async ([base64, hex]) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const want = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+      let found = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (want.every((value, c) => Math.abs(data[i + c]! - value) < 25))
+          found++;
+      return found;
+    },
+    [picture.toString("base64"), colour] as const,
+  );
+}

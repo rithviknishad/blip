@@ -35,6 +35,18 @@ export function subscribeSession(listener: Listener) {
   return () => void listeners.delete(listener);
 }
 
+/**
+ * Another tab signed in or out, and this one follows. Otherwise it would go on
+ * showing the missions of a session that has ended, and save them again.
+ */
+window.addEventListener("storage", ({ key, oldValue, newValue }) => {
+  const changed =
+    key === null || // everything was cleared
+    (key === STORAGE_KEYS.refresh &&
+      (oldValue === null) !== (newValue === null));
+  if (changed) listeners.forEach((listener) => listener());
+});
+
 function store(tokens: TokenPair) {
   localStorage.setItem(STORAGE_KEYS.access, tokens.access);
   localStorage.setItem(STORAGE_KEYS.refresh, tokens.refresh);

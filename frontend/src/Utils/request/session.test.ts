@@ -81,6 +81,22 @@ describe("when the refresh fails", () => {
   });
 });
 
+it("follows a sign-out in another tab, and no silent refresh there", () => {
+  const listener = vi.fn();
+  const stop = subscribeSession(listener);
+  const key = "blip.refresh";
+  const from = (oldValue: string | null, newValue: string | null) =>
+    window.dispatchEvent(
+      new StorageEvent("storage", { key, oldValue, newValue }),
+    );
+  from("a", "b");
+  expect(listener).not.toHaveBeenCalled();
+  from("b", null);
+  from(null, "c");
+  expect(listener).toHaveBeenCalledTimes(2);
+  stop();
+});
+
 it("a 401 without a session does not ask for a refresh", async () => {
   endSession();
   await expect(loadPlaces()).rejects.toMatchObject({ status: 401 });

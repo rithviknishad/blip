@@ -99,6 +99,13 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
     const card = page.getByRole("region", { name: FERRY });
     await expect(card.getByRole("button", { name: /^Start/ })).toBeDisabled();
     await expect(card.getByRole("button", { name: /^Done/ })).toBeDisabled();
+    await expect(card.getByRole("button", { name: "Skip" })).toBeDisabled();
+    await expect(card.getByRole("button", { name: "Delete" })).toBeDisabled();
+    await card.getByRole("link", { name: "Edit" }).click();
+    await expect(
+      page.getByRole("button", { name: "Save mission" }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Back" }).click();
   });
 
   await test.step("the network returns, and writes work without a reload", async () => {
