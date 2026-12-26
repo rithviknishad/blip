@@ -151,11 +151,16 @@ export const markers = (page: Page): Locator => page.locator(".mk-wrap");
 /** Waits until the map has stopped changing, and returns its picture. */
 export async function settledMap(page: Page) {
   const map = page.getByRole("region", { name: "Map" });
-  let previous = await map.screenshot();
+  return settled(() => map.screenshot());
+}
+
+/** A picture that has stopped changing. A slow machine shows a frame late. */
+export async function settled(take: () => Promise<Buffer>) {
+  let previous = await take();
   await expect
     .poll(
       async () => {
-        const next = await map.screenshot();
+        const next = await take();
         const same = next.equals(previous);
         previous = next;
         return same;

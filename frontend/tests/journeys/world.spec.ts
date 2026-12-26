@@ -5,7 +5,13 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import day from "../../../docs/design/map-day.json" with { type: "json" };
 import night from "../../../docs/design/map-night.json" with { type: "json" };
 import sunset from "../../../docs/design/map-sunset.json" with { type: "json" };
-import { quietConsole, settledMap, shareChanged, signIn } from "../helpers/app";
+import {
+  quietConsole,
+  settled,
+  settledMap,
+  shareChanged,
+  signIn,
+} from "../helpers/app";
 
 declare global {
   interface Window {
@@ -258,7 +264,9 @@ test("an area that is cut appears without a reload, and joins its neighbour", as
       const drawn: Buffer[] = [];
       for (const zoom of [9, 11.5, 14]) {
         await goTo(page, { center: [BORDER, LATITUDE], zoom });
-        drawn.push(await page.screenshot({ clip, style: MAP_ONLY }));
+        drawn.push(
+          await settled(() => page.screenshot({ clip, style: MAP_ONLY })),
+        );
       }
       return drawn;
     };
