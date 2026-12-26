@@ -30,6 +30,7 @@ export interface CommandData {
   start_navigation: { event: EventRead; directions_url: string | null };
   complete: EventRead;
   skip: EventRead;
+  arrive: EventRead;
   /** The events that were undone. */
   undo: EventRead[];
   find_place: PlaceSearchResult[];

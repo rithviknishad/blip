@@ -316,6 +316,19 @@ describe("undo", () => {
       error: { code: "nothing_to_undo" },
     });
   });
+
+  it("without an event leaves an arrival alone, which nobody asked for", async () => {
+    const { dispatch } = setUp();
+    await dispatch("save_place", { name: "First", position });
+    const args = { mission_id: mission.id, occurrence_date: "2027-03-01" };
+    await dispatch("arrive", args, { source: "gps" });
+    expect((await dispatch("undo", {})).ok).toBe(true);
+    expect(db.state.places.map(({ name }) => name)).not.toContain("First");
+    expect(await dispatch("undo", {})).toMatchObject({
+      ok: false,
+      error: { code: "nothing_to_undo" },
+    });
+  });
 });
 
 describe("refs", () => {
@@ -474,6 +487,35 @@ describe("commands", () => {
       }),
     ).toMatchObject({ ok: false, error: { code: "no_occurrence" } });
   });
+
+  it("records an arrival that the position says, for the given turn", async () => {
+    const { dispatch, sent, deps } = setUp();
+    const args = { mission_id: mission.id, occurrence_date: "2027-03-02" };
+    const result = await dispatch("arrive", args, { source: "gps" });
+    expect(result.ok && result.data).toMatchObject({
+      verb: "arrived",
+      source: "gps",
+      occurrence_date: "2027-03-02",
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toEqual({
+      verb: "arrived",
+      occurrence_date: "2027-03-02",
+    });
+    expect(deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it.each(["form", "text", "voice", "suggestion", "map", "agent"] as const)(
+    "refuses an arrival from anyone but the position (%s)",
+    async (source) => {
+      const { dispatch, sent } = setUp();
+      const args = { mission_id: mission.id, occurrence_date: "2027-03-02" };
+      const result = await dispatch("arrive", args, { source });
+      expect(result).toMatchObject({ ok: false, error: { code: "invalid" } });
+      expect(sent).toEqual([]);
+      expect(events()).toEqual([]);
+    },
+  );
 
   it("passes on the server's own sentence", async () => {
     server.use(

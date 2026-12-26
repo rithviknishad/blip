@@ -9,7 +9,7 @@
  * 5. return the result with an `undo` handle
  */
 import type { OutgoingWrite } from "@/commands/outbox/types";
-import { commandsNeedingYes, isAiSource } from "@/commands/policy";
+import { commandsNeedingYes, isAiSource, ONLY_FROM } from "@/commands/policy";
 import { checkRefs, remember, withIds } from "@/commands/refs";
 import { registry, undoEvent } from "@/commands/registry";
 import {
@@ -45,10 +45,13 @@ function validate(
   { name, args }: LooseCommand,
   source: EventSource,
 ): ValidCommand | CommandError {
-  if (!Object.hasOwn(commandSchemas, name))
-    return new CommandError("invalid", { detail: `Unknown command: ${name}` });
-  // The AI is held to the schema it was given, which hides some fields.
+  // The AI is held to the schemas it was given, which hide some things.
   const schemas = isAiSource(source) ? aiCommandSchemas : commandSchemas;
+  if (!Object.hasOwn(schemas, name))
+    return new CommandError("invalid", { detail: `Unknown command: ${name}` });
+  const only = ONLY_FROM[name as CommandName];
+  if (only && only !== source)
+    return new CommandError("invalid", { detail: `${name} needs ${only}` });
   const result = schemas[name as CommandName].safeParse(args);
   if (result.success) return { name, args: result.data } as ValidCommand;
   return new CommandError("invalid", {

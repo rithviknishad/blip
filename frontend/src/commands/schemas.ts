@@ -6,8 +6,8 @@
  *
  * - `.describe()` texts are read by the AI. Write them as tool descriptions.
  * - `error` texts are translation keys, because the forms show them.
- * - `.meta({ ai: false })` hides a top-level field from the AI: it is not in the
- *   generated file, and an AI that sends it anyway is refused.
+ * - `.meta({ ai: false })` hides a command or a top-level field from the AI: it is
+ *   not in the generated file, and an AI that sends it anyway is refused.
  */
 import { MISSION_STATUSES } from "@/engine/types";
 import { MISSION_KINDS } from "@/types/mission/mission";
@@ -418,6 +418,11 @@ export const commandSchemas = {
       "Skip a mission this time. It counts as settled, so missions that wait for it unlock. A repeating mission comes back on its next date.",
     ),
 
+  // Only the position says this, never a person or the AI: see `policy.ts`.
+  arrive: z
+    .strictObject({ mission_id: missionId, occurrence_date: occurrenceDate })
+    .meta({ ai: false }),
+
   undo: z
     .strictObject({
       event_id: id()
@@ -451,10 +456,12 @@ export const commandSchemas = {
     ),
 } as const;
 
+const isShown = (schema: unknown) => (schema as z.ZodType).meta()?.ai !== false;
+
 /** The same schema, checks included, without the fields marked `ai: false`. */
 function withoutHidden<Schema extends z.ZodObject>(schema: Schema): Schema {
-  const shown = Object.entries(schema.shape).filter(
-    ([, field]) => (field as z.ZodType).meta()?.ai !== false,
+  const shown = Object.entries(schema.shape).filter(([, field]) =>
+    isShown(field),
   );
   if (shown.length === Object.keys(schema.shape).length) return schema;
   return schema
@@ -464,17 +471,18 @@ function withoutHidden<Schema extends z.ZodObject>(schema: Schema): Schema {
 
 /**
  * What the AI is given and is held to. The contract file is generated from
- * these, and the dispatcher checks commands from an AI source with them.
+ * these, and the dispatcher checks commands from an AI source with them. A
+ * hidden command is missing here, so look before you use a name.
  */
 export const aiCommandSchemas = Object.fromEntries(
-  Object.entries(commandSchemas).map(([name, schema]) => [
-    name,
-    withoutHidden(schema as z.ZodObject),
-  ]),
+  Object.entries(commandSchemas)
+    .filter(([, schema]) => isShown(schema))
+    .map(([name, schema]) => [name, withoutHidden(schema as z.ZodObject)]),
 ) as typeof commandSchemas;
 
 export type CommandName = keyof typeof commandSchemas;
-export const COMMAND_NAMES = Object.keys(commandSchemas) as CommandName[];
+/** The commands of the contract file: all but the hidden ones. */
+export const COMMAND_NAMES = Object.keys(aiCommandSchemas) as CommandName[];
 
 /** What a caller passes. Defaults may be left out. */
 export type CommandInput<Name extends CommandName> = z.input<

@@ -19,9 +19,15 @@ export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
   start_navigation: "never",
   complete: "never",
   skip: "never",
+  arrive: "never",
   undo: "never",
   find_place: "never",
   list_missions: "never",
+};
+
+/** Commands that only one source may send. The dispatcher refuses the others. */
+export const ONLY_FROM: Partial<Record<CommandName, EventSource>> = {
+  arrive: "gps",
 };
 
 /** Commands that change nothing. They write no event and have no undo. */

@@ -145,14 +145,17 @@ function findSearchResult({ queryClient }: DispatchDeps, osmId: string) {
   return result;
 }
 
-/** The last request that is not undone yet. */
+/** The last request that is not undone yet. An arrival is not a request. */
 async function lastChange(deps: DispatchDeps) {
   const events = await deps.queryClient.fetchQuery({
     ...queries.events(),
     staleTime: 0,
   });
   const undone = new Set(events.map(({ reverts }) => reverts));
-  return events.find(({ id, verb }) => verb !== "undone" && !undone.has(id));
+  return events.find(
+    ({ id, verb }) =>
+      verb !== "undone" && verb !== "arrived" && !undone.has(id),
+  );
 }
 
 /** `batch` also reverts everything else that belonged to the same request. */
@@ -298,6 +301,9 @@ export const registry: Registry = {
 
   skip: ({ mission_id, occurrence_date }, context) =>
     record(context, "skipped", mission_id, occurrence_date),
+
+  arrive: ({ mission_id, occurrence_date }, context) =>
+    record(context, "arrived", mission_id, occurrence_date),
 
   async undo({ event_id }, context) {
     if (event_id) return undoEvent(context, event_id, "event");
