@@ -13,7 +13,6 @@
   "unlocked": "Unlocked: {{title}}",
   "undo": "Undo",
   "undone": "Undone",
-  "offline": "Offline. Changes need a connection.",
   "offline_plain_next": "Next: {{title}}, {{time}}",
   "plain_now": "Now: {{title}}",
   "plain_overdue": "Overdue: {{title}}",

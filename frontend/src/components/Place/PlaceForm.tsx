@@ -29,7 +29,6 @@ import { Segments } from "@/components/ui/segments";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
 import { PLACE_CATEGORIES, type PlaceRead } from "@/types/place/place";
-import { useOnline } from "@/Utils/request/connectivity";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
@@ -59,7 +58,6 @@ export function PlaceForm({
 }) {
   const { t } = useTranslation(["place", "mission"]);
   const formId = useId();
-  const online = useOnline();
   const form = useForm<PlaceFormInput, unknown, PlaceFormOutput>({
     resolver: zodResolver(placeFormSchema),
     defaultValues: placeFormValues(place),
@@ -197,7 +195,7 @@ export function PlaceForm({
           type="submit"
           form={formId}
           variant="primary"
-          disabled={isSubmitting || !online}
+          disabled={isSubmitting}
         >
           {t(isSubmitting ? "mission:saving" : "save")}
         </Button>

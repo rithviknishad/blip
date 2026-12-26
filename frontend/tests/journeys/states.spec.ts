@@ -62,7 +62,7 @@ test("saved places open while the server is out of reach", async ({
   await expect(page.getByText("Can't reach Blip.")).toBeVisible();
   await expectAccessible(page);
   await places(page).click();
-  await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled();
+  await expect(page.getByText("Changes are sent later.")).toBeVisible();
 
   await setServerDown(page, false);
   await page.reload();
@@ -202,7 +202,7 @@ test("the app opens without any network", async ({ page, context }, info) => {
   await page.reload();
   await expect(places(page)).toBeVisible();
   await expect(
-    page.getByText("Offline. Changes need a connection."),
+    page.getByText("Offline. Changes are sent later."),
   ).toBeVisible();
   await context.setOffline(false);
 });

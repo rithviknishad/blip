@@ -9,6 +9,7 @@ import {
 import { server } from "@/mocks/server";
 import { reportOnline } from "@/Utils/request/connectivity";
 import { queryClient } from "@/Utils/request/queryClient";
+import { waitingAtom } from "@/Utils/request/waiting";
 import type { World } from "@/world/types";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -67,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   reportOnline(true);
+  store.set(waitingAtom, (waiting) => ({ ...waiting, count: 0 }));
   Object.defineProperty(navigator, "onLine", {
     configurable: true,
     value: true,
@@ -197,11 +199,27 @@ describe("the bar", () => {
     reportOnline(false);
     renderBar();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Offline. Changes need a connection.",
+      "Offline. Blip can't answer now.",
     );
     expect(field()).toBeDisabled();
-    // The form cannot save either.
-    expect(screen.queryByRole("link")).toBeNull();
+    // The form still works: what it saves is sent later.
+    expect(screen.getByRole("link", { name: "Add by form" })).toBeVisible();
+  });
+
+  it("says how many changes wait, with and without a connection", () => {
+    const { discard } = store.get(waitingAtom);
+    store.set(waitingAtom, { count: 1, discard });
+    renderBar();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /^1 change will be sent\.$/,
+    );
+    act(() => {
+      reportOnline(false);
+      store.set(waitingAtom, { count: 2, discard });
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Blip can't answer now. 2 changes will be sent.",
+    );
   });
 
   it("server unreachable says so, and the field is disabled", () => {

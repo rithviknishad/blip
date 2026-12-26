@@ -21,6 +21,7 @@ import type { DispatchDeps } from "@/commands/types";
 import { deriveWorld } from "@/engine";
 import { LocationError } from "@/lib/geolocation";
 import type { EventRead } from "@/types/event/event";
+import { queries } from "@/Utils/request/queries";
 import type { ApiRoute } from "@/Utils/request/types";
 import { createHash } from "node:crypto";
 
@@ -107,18 +108,24 @@ function depsFor(
   return {
     queryClient: client,
     outbox: {
-      send: <Response>({
+      async send<Response>({
         method,
         path,
         pathParams,
         body,
         headers,
-      }: OutgoingWrite) =>
-        api.call({ method, path } as ApiRoute<Response>, {
-          pathParams,
-          body,
-          headers,
-        }),
+      }: OutgoingWrite) {
+        const route = { method, path } as ApiRoute<Response>;
+        const answer = await api.call(route, { pathParams, body, headers });
+        // The next command of the same call sees what this one has changed.
+        for (const list of [
+          queries.missions(),
+          queries.places(),
+          queries.events(),
+        ])
+          client.removeQueries({ queryKey: list.queryKey });
+        return answer;
+      },
       pending: () => [],
       subscribe: () => () => {},
     },

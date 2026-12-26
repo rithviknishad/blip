@@ -1,5 +1,8 @@
 import { createDispatcher } from "@/commands/dispatch";
 import { passThroughOutbox, type OutgoingWrite } from "@/commands/outbox";
+import { brokenStore, fakeDevice } from "@/commands/outbox/fakeDevice";
+import type { QueueStore } from "@/commands/outbox/store";
+import { withQueue } from "@/commands/outbox/withQueue";
 import type { DispatchDeps } from "@/commands/types";
 import type { DerivedWorld } from "@/engine/types";
 import { LocationError } from "@/lib/geolocation";
@@ -16,7 +19,10 @@ const NOW = new Date("2027-03-01T20:00:00.000Z");
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const position = { latitude: 1.23456789, longitude: 2, source: "pin" } as const;
 
-function setUp(replace: Partial<DispatchDeps> = {}) {
+function setUp(
+  replace: Partial<DispatchDeps> = {},
+  store: QueueStore = fakeDevice().openTab(),
+) {
   const sent: OutgoingWrite[] = [];
   const deps: DispatchDeps = {
     queryClient: createQueryClient(),
@@ -36,7 +42,7 @@ function setUp(replace: Partial<DispatchDeps> = {}) {
     newId: () => crypto.randomUUID(),
     ...replace,
   };
-  return { ...createDispatcher(deps), deps, sent };
+  return { ...createDispatcher(withQueue(deps, store)), deps, sent };
 }
 
 const header = (write: OutgoingWrite, name: string) =>
@@ -191,22 +197,22 @@ describe("headers", () => {
     expect(other.batch_id).not.toBe(batch_id);
   });
 
-  it("uses the same IDs when an unanswered create is tried again", async () => {
+  // Where it can be kept, the outbox sends it again by itself: outbox.test.ts.
+  it("uses the same IDs when an unanswered create that was not kept is tried again", async () => {
     let lost = true;
     const sent: OutgoingWrite[] = [];
-    const { dispatch } = setUp({
-      outbox: {
-        ...passThroughOutbox,
-        async send(write) {
-          sent.push(write);
-          const answer = await passThroughOutbox.send(write);
-          if (!lost) return answer as never;
-          lost = false;
-          const { NetworkError } = await import("@/Utils/request/types");
-          throw new NetworkError();
-        },
+    const outbox: DispatchDeps["outbox"] = {
+      ...passThroughOutbox,
+      async send(write) {
+        sent.push(write);
+        const answer = await passThroughOutbox.send(write);
+        if (!lost) return answer as never;
+        lost = false;
+        const { NetworkError } = await import("@/Utils/request/types");
+        throw new NetworkError();
       },
-    });
+    };
+    const { dispatch } = setUp({ outbox }, brokenStore);
     const before = db.state.places.length;
     const args = { name: "Once", position };
     expect(await dispatch("save_place", args)).toMatchObject({

@@ -21,6 +21,7 @@ import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import { callApi } from "@/Utils/request/query";
+import { useWaiting } from "@/Utils/request/waiting";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
@@ -51,6 +52,7 @@ export function SettingsSheet() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
+  const waiting = useWaiting();
   const ids = { look: useId(), timezone: useId(), ai: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,6 +79,7 @@ export function SettingsSheet() {
 
   const leave = async () => {
     left.current = true;
+    await waiting.discard();
     await signOut();
     await navigate({ to: "/login", replace: true });
   };
@@ -124,7 +127,7 @@ export function SettingsSheet() {
       <HudSheet label={t("title")} tall onClose={close}>
         <SheetHeader title={t("title")} />
         <SheetBody>
-          <ConnectionNote />
+          <ConnectionNote cannot={t("common:connection.no_settings")} />
 
           <div className="grid pt-1.5">
             <section data-row aria-labelledby={ids.look} className={block}>
@@ -259,6 +262,13 @@ export function SettingsSheet() {
               <AlertDialogTitle>{t("sign_out")}</AlertDialogTitle>
               <AlertDialogDescription>
                 {t("sign_out_all")}
+                {waiting.count > 0 && (
+                  <span className="mt-2 block text-warn">
+                    {t("common:connection.sign_out_loses", {
+                      count: waiting.count,
+                    })}
+                  </span>
+                )}
               </AlertDialogDescription>
               <AlertDialogFooter>
                 <Button

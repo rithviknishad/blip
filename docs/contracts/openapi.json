@@ -578,8 +578,16 @@
     "/api/v1/event/": {
       "get": {
         "operationId": "event_list",
-        "description": "Newest first.",
+        "description": "Newest first, except with `counted`.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "counted",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only what was not undone, oldest first. Each event also has the `kind` of its mission, which may be deleted by now."
+          },
           {
             "in": "query",
             "name": "for_status",

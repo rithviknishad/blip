@@ -21,6 +21,29 @@
     "not_run": "This was not done, because an earlier step failed.",
     "unknown": "That didn't work. Try again."
   },
+  "connection": {
+    "offline": "Offline.",
+    "later": "Changes are sent later.",
+    "waiting_one": "1 change will be sent.",
+    "waiting_other": "{{count}} changes will be sent.",
+    "no_answers": "Blip can't answer now.",
+    "no_search": "Search needs a connection.",
+    "no_settings": "The timezone and signing out need a connection.",
+    "sign_out_loses_one": "1 change was not sent yet. Signing out throws it away.",
+    "sign_out_loses_other": "{{count}} changes were not sent yet. Signing out throws them away."
+  },
+  "lost": {
+    "notice_one": "A change didn't go through and was taken back: {{what}}.",
+    "notice_other": "{{count}} changes didn't go through and were taken back: {{what}}.",
+    "created": "new \"{{title}}\"",
+    "updated": "changes to \"{{title}}\"",
+    "deleted": "deleting \"{{title}}\"",
+    "started": "starting \"{{title}}\"",
+    "arrived": "arriving for \"{{title}}\"",
+    "completed": "finishing \"{{title}}\"",
+    "skipped": "skipping \"{{title}}\"",
+    "undone": "undoing \"{{title}}\""
+  },
   "change_mission": "Change \"{{title}}\"",
   "this_one": "this one",
   "start_failed": {

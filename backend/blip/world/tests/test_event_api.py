@@ -71,8 +71,52 @@ class EventListTest(EventAPITestBase):
         )
         self.assertEqual(len(self.ids()), 4)
 
+    def test_counted_leaves_out_what_was_undone_oldest_first(self):
+        now = timezone.now()
+        mission = self.create_mission()
+
+        def done(hours, verb="completed"):
+            at = now - timedelta(hours=hours)
+            return self.create_event(mission=mission, verb=verb, occurred_at=at)
+
+        # The order of the hours is not the order in which the server heard of them.
+        new, old, undone = done(1), done(500), done(2)
+        started = done(3, verb="started")
+        self.create_event(verb="undone", mission=mission, reverts=undone)
+        query = {"verb": "completed", "counted": "true"}
+        self.assertEqual(
+            self.ids(**query), [str(old.external_id), str(new.external_id)]
+        )
+        self.assertEqual(self.ids(**query, limit=1, offset=1), [str(new.external_id)])
+        self.assertEqual(
+            self.ids(counted="true"),
+            [str(old.external_id), str(started.external_id), str(new.external_id)],
+        )
+        self.assertEqual(
+            self.ids(verb="completed", counted="false")[0], str(new.external_id)
+        )
+
+    def test_counted_tells_the_kind_also_of_a_deleted_mission(self):
+        mission = self.create_mission(kind="exploration")
+        self.create_event(mission=mission, verb="completed")
+        self.create_event(mission=self.create_mission(kind="main"), verb="completed")
+        mission.delete()
+        for _ in range(3):
+            self.create_event(place=self.create_place())
+        with self.assertNumQueries(4):  # two are the savepoint of the request
+            response = self.client.get(self.list_url, {"counted": "true"})
+        self.assertEqual(
+            [item["kind"] for item in response.data["results"]],
+            ["exploration", "main", None, None, None],
+        )
+        self.assertEqual(
+            response.data["results"][0]["mission"], str(mission.external_id)
+        )
+        self.assertNotIn("kind", self.client.get(self.list_url).data["results"][0])
+
     def test_bad_filters(self):
-        for name in ("mission", "since", "verb", "for_status", "unknown"):
+        names = ("mission", "since", "verb", "for_status", "counted", "unknown")
+        for name in names:
             with self.subTest(name):
                 response = self.client.get(self.list_url, {name: "?"})
                 self.assert_error(response, 400, "validation_error", [name])

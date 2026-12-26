@@ -5,6 +5,7 @@ import { db, server } from "@/mocks/server";
 import { reportOnline } from "@/Utils/request/connectivity";
 import { queryClient } from "@/Utils/request/queryClient";
 import { endSession, isSignedIn, startSession } from "@/Utils/request/session";
+import { waitingAtom } from "@/Utils/request/waiting";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -305,8 +306,29 @@ describe("signing out", () => {
     expect(
       within(dialog).getByRole("button", { name: "Sign out" }),
     ).toBeDisabled();
-    expect(screen.getByText(UNREACHABLE)).toBeInTheDocument();
+    // The question lies over it.
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      `${UNREACHABLE} The timezone and signing out need a connection.`,
+    );
     expect(isSignedIn()).toBe(true);
+  });
+
+  it("says what is lost while changes wait, and throws them away after the yes", async () => {
+    const discard = vi.fn(() => Promise.resolve());
+    store.set(waitingAtom, { count: 2, discard });
+    renderSheet();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 changes will be sent.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Sign out/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "2 changes were not sent yet. Signing out throws them away.",
+    );
+    expect(discard).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(isSignedIn()).toBe(false));
+    expect(discard).toHaveBeenCalledOnce();
   });
 
   it("is disabled offline", () => {

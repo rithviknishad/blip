@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
@@ -127,14 +126,13 @@ function CardShell({
 function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   const { t } = useTranslation(["mission", "hud"]);
   const navigate = useNavigate();
-  const online = useOnline();
   const actions = useMissionActions(mission, world);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
 
   const { status, reason, waiting_for: waitingFor } = mission.derived;
   const place = mission.place_read;
-  const writes = online && !actions.busy;
+  const writes = !actions.busy;
   const counts = useTapGuard(status);
   // A main button that was tapped too soon after a change does nothing.
   const main = (act: () => unknown) => () => {
