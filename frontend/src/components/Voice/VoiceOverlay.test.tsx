@@ -58,7 +58,7 @@ describe("each state", () => {
     const wave = container.querySelector<HTMLElement>(".wave");
     expect(wave?.children).toHaveLength(7);
     expect(wave?.style.getPropertyValue("--level")).toBe("0.7");
-    expect(buttons()).toEqual(["That's it", "Stop"]);
+    expect(buttons()).toEqual(["Stop", "That's it"]);
     tap("That's it");
     expect(on.onSendNow).toHaveBeenCalledOnce();
     tap("Stop");
@@ -68,8 +68,7 @@ describe("each state", () => {
   it.each(["", " "])("listening to %j has nothing to send yet", (words) => {
     show({ type: "listening", words, level: 0 });
     expect(panel()).toHaveTextContent("Listening");
-    expect(button("That's it")).toBeDisabled();
-    expect(button("Stop")).toBeEnabled();
+    expect(buttons()).toEqual(["Stop"]);
   });
 
   it("thinking keeps my words, and can be closed", () => {

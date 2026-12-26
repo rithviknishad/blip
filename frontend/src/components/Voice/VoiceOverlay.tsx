@@ -12,7 +12,7 @@ import "@/components/Voice/voice.css";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useSetAtom } from "jotai";
-import { MicOffIcon, WifiOffIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, MicOffIcon, WifiOffIcon, XIcon } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -89,22 +89,6 @@ function Panel({
 
   let actions: ReactNode = null;
   switch (state.type) {
-    case "listening":
-      actions = (
-        <>
-          {/* It lights up with the first word. */}
-          <Button
-            variant={said ? "primary" : "secondary"}
-            className="flex-1"
-            disabled={!said}
-            onClick={onSendNow}
-          >
-            {t("send_now")}
-          </Button>
-          <Button onClick={onStop}>{t("stop")}</Button>
-        </>
-      );
-      break;
     case "question":
       if (state.answers.length === 0) break;
       actions = <Answers answers={state.answers} onAnswer={onAnswer} />;
@@ -141,9 +125,31 @@ function Panel({
       aria-describedby={lineId}
       className="voice glass"
     >
-      <div className="flex items-start">
-        <Mark type={state.type} />
-        <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center py-2 pl-3">
+      {/* While I talk it is one row, as high as the bar it stands in for. */}
+      <div
+        className={cn(
+          "flex",
+          state.type === "listening" ? "items-end" : "items-start",
+        )}
+      >
+        {state.type === "listening" ? (
+          <Button
+            variant="icon"
+            className="size-12"
+            aria-label={t("stop")}
+            onClick={onStop}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        ) : (
+          <Mark type={state.type} />
+        )}
+        <div
+          className={cn(
+            "flex min-h-12 min-w-0 flex-1 flex-col justify-center py-2",
+            state.type === "listening" ? "pl-1" : "pl-3",
+          )}
+        >
           <p
             id={lineId}
             // My own words are not read back to me.
@@ -177,7 +183,20 @@ function Panel({
           )}
         </div>
         {state.type === "listening" || state.type === "speaking" ? (
-          <Wave level={state.type === "listening" ? state.level : null} />
+          <>
+            <Wave level={state.type === "listening" ? state.level : null} />
+            {/* It comes with the first word. */}
+            {state.type === "listening" && said && (
+              <button
+                type="button"
+                className="send"
+                aria-label={t("send_now")}
+                onClick={onSendNow}
+              >
+                <ArrowUpIcon aria-hidden strokeWidth={2.25} />
+              </button>
+            )}
+          </>
         ) : (
           <Button
             variant="icon"
