@@ -1,6 +1,6 @@
 # Status
 
-Current phase and wave: **Phase 1, wave 1.** Started on 2026-12-26 with the user's word. Packets are merged into `p1/daily-map`.
+Current phase and wave: **Phase 1, wave 2.** Wave 1 is merged. Started on 2026-12-26 with the user's word. Packets are merged into `p1/daily-map`.
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
@@ -10,8 +10,11 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | 1C Mission API | Merged | `p1/1c-mission-api` | `docs/evidence/phase-1/1c.md` | 4 edge cases found, fixed |
 | 1A Engine and world | Merged | `p1/1a-engine` | `docs/evidence/phase-1/1a.md` | Shared clock and speed, fixed |
 | 1J AI routes | Merged | `p1/1j-ai-api` | `docs/evidence/phase-1/1j.md` | Lost spending records found, fixed |
-| 1B, 1D, 1N | Fixing what the review found | `p1/<packet>` | | |
-| 1Q | Building | `p1/1q-director-core` | | |
+| 1D Place search API | Merged | `p1/1d-place-search-api` | `docs/evidence/phase-1/1d.md` | Outages cached as "nothing found", fixed |
+| 1B Markers | Merged | `p1/1b-markers` | `docs/evidence/phase-1/1b.md` | Order, repeats and flights, fixed |
+| 1N Navigation | Merged | `p1/1n-navigation` | `docs/evidence/phase-1/1n.md` | 8 edge cases, fixed. Edited test output in the evidence, replaced |
+| 1Q Director core | Merged | `p1/1q-director-core` | `docs/evidence/phase-1/1q.md` | Broken answers and cancelling, fixed |
+| 1F, 1G, 1K, 1P | Building | `p1/<packet>` | | |
 
 ## Phase 0 checklist
 
