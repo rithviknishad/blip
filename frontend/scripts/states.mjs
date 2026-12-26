@@ -232,6 +232,9 @@ const STATES = [
       await page.waitForFunction(
         () => navigator.serviceWorker.controller !== null,
       );
+      // One visit with a map on the screen, as a user has had.
+      await settle(page);
+      await sleep(1500);
       await context.setOffline(true);
       await go(page, "/");
     },
@@ -1056,9 +1059,9 @@ export const NOTES = {
   "map-hud-loading":
     "The app shows a full-screen 'Opening the map' message with a blank bar, not the tag with dots that the mockup shows.",
   "map-hud-error":
-    "The app shows the title 'Your missions didn't load.' and no 'Try again' button. The mockup has the banner with 'Try again'.",
+    "The app shows the title 'Your missions didn't load.' A tap on it opens the list, which has 'Try again'. The mockup has the button in a banner.",
   "map-hud-offline":
-    "Same notice, but the app's map has gone blank purple and the buttons that write are dimmed. The mockup keeps the map tiles.",
+    "Same notice, under the legend. The buttons that write are dimmed. The map is drawn from what was kept (`offline.spec.ts` compares it).",
   "map-hud-unreachable":
     "The notice matches, but the app has no 'Try again' button next to it. The mockup has one.",
   "map-hud-gps-denied":
@@ -1082,7 +1085,7 @@ export const NOTES = {
   "brief-loading":
     "While the brief loads, the app shows the plain line, not 'Reading your day...'.",
   "brief-ai-off":
-    "The app shows the plain line and a dimmed bar, but no 'Blip's AI is off' notice above the bar. The mockup has that notice.",
+    "The app shows the plain line, as the mockup does. The notice 'Blip's AI is off' with 'Add by form' stands under the legend.",
   "brief-all-clear":
     "NOT REACHED: the sample missions moved to 2027 still leave the ferry on the map, so the 'All clear' tag never shows.",
   "brief-limit":
@@ -1096,19 +1099,19 @@ export const NOTES = {
   "command-bar-added":
     "The mockup shows '2 missions on the map.' The app shows 'It's on the map.' and the notice 'On the map.' with Undo, and one mission is added (Chores 2).",
   "command-bar-days-set":
-    "The mockup says 'Catch the ferry: 4 days set.' The app says 'Catch the ferry: 1 days set.' (a plural error: the test answer sets one day), and the brief reads 'Ferry on Tuesday at 7:15.'",
+    "The test answer sets one day, so the app says '1 day set.' and the mockup '4 days set.'",
   "command-bar-question":
     "Same question layout, with answers as chips and a close X. The app's second chip is cut at the right edge, as the mockup's is not.",
   "command-bar-confirm":
     "Same card. The app's buttons say 'Delete mission' and 'Keep it'. The mockup says 'Yes, delete' and 'No'.",
   "command-bar-confirm-many":
-    "The mockup lists 3 missions. The app lists the 2 that the test answer changes ('CHANGE 2 MISSIONS?'), with 'Change them' and 'No'.",
+    "The app says for each mission what changes, field by field. The mockup shows its new time only.",
   "command-bar-not-understood":
     "The app does not show 'I didn't get that. Try a task and a place.' It shows 'That didn't go through. Your words are still here.' and keeps 'asdf' in the bar.",
   "command-bar-error":
     "The notice matches the mockup's words, but the app has no 'Try again' action. The words stay in the bar.",
   "command-bar-ai-off":
-    "The app shows the plain line and a dimmed bar, but no 'Blip's AI is off' notice above the bar.",
+    "The notice 'Blip's AI is off' with 'Add by form' stands under the legend. The mockup has it over the legend.",
   "mission-card-available":
     "The app adds 'Edit' and 'Delete' links that the mockup does not show, and it shows no distance because there is no location.",
   "mission-card-upcoming":
@@ -1150,7 +1153,7 @@ export const NOTES = {
   "mission-form-delete":
     "The dialog is on the mission card, not on the form, because the form has no Delete button. The app's buttons say 'Delete' and 'Keep it'. The mockup says 'Delete mission'.",
   "place-book-list":
-    "The app lists the places alphabetically with no distances. The mockup lists them by distance (1.2 km, 4.6 km...).",
+    "Nearest first, with distances, when the phone knows where it is. This run gives no location, so the places are in the order of their names.",
   "place-book-loading":
     "Same five skeleton rows. The app's bottom bar has 'Search the map' next to 'ADD PLACE', which the mockup does not.",
   "place-book-empty":
@@ -1361,7 +1364,8 @@ async function main() {
         join(evidence, `${entry.screen}-${entry.state}-mockup.jpg`),
       );
     }
-    writeFileSync(join(evidence, "index.html"), comparison(results));
+    // BLIP_STATES_ONLY=name,name takes a few pictures again and leaves the page.
+    if (!only) writeFileSync(join(evidence, "index.html"), comparison(results));
     const reached = results.filter(({ result }) => result.ok).length;
     console.log(`${reached} of ${results.length} states reached`);
     const oversize = readdirSync(evidence).filter(

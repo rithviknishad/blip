@@ -18,6 +18,12 @@ Result: **pass for part B. 71 of 72 states reached, 1 not reached (reason below)
 | `make check-repo` | exit 0 |
 | `make check-fast path=frontend/scripts` | exit 0. Note: vitest found no test files in `frontend/scripts`, so this check covers formatting and lint only |
 
+## After part B
+
+The orchestrator went through the list of differences. Fixed: "1 days set", places without distances, no way out of "Your missions didn't load", the question that did not say what changes, the hint for a pin on top of the objective, and Blip's line cut in half by a sheet. All app pictures were taken again after that. The offline picture showed an empty map only because the script cut the network before a map had arrived.
+
+Left as they are: "You're at ... Done with it?" is Phase 3. The app tries again by itself when the server is out of reach, so that notice has no button.
+
 ## Assumptions and limits
 
 - The packet's "production build" is the mock build (`npm run build:mock`, `dist-mock/`). No backend runs in this worktree, and the mock answers inside the page, so the times include no network time. They are measured on a Mac with a phone-sized viewport, not on a phone.

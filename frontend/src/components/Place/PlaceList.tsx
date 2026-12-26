@@ -1,3 +1,4 @@
+import { positionAtom } from "@/atoms/position";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { CategoryTile } from "@/components/Place/categories";
@@ -7,18 +8,29 @@ import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SheetBody, SheetFooter, SheetHeader } from "@/components/ui/hud-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { distanceText } from "@/lib/format";
+import { metresBetween } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import type { PlaceRead } from "@/types/place/place";
 import { queries } from "@/Utils/request/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export function PlaceList() {
   const { t, i18n } = useTranslation("place");
   const { data, error, refetch, isFetching } = useQuery(queries.places());
-  const places = data?.toSorted((a, b) =>
-    a.name.localeCompare(b.name, i18n.language),
+  const position = useAtomValue(positionAtom);
+  // The nearest first. The order is that of the first position, or the rows
+  // would change places under the finger of someone who walks.
+  const [origin, setOrigin] = useState(position);
+  if (!origin && position) setOrigin(position);
+  const places = data?.toSorted(
+    (a, b) =>
+      (origin ? metresBetween(origin, a) - metresBetween(origin, b) : 0) ||
+      a.name.localeCompare(b.name, i18n.language),
   );
 
   return (
@@ -45,7 +57,10 @@ export function PlaceList() {
           <ul>
             {places.map((place) => (
               <li key={place.id}>
-                <PlaceRow place={place} />
+                <PlaceRow
+                  place={place}
+                  distance={position && metresBetween(position, place)}
+                />
               </li>
             ))}
           </ul>
@@ -73,7 +88,13 @@ export function PlaceList() {
   );
 }
 
-function PlaceRow({ place }: { place: PlaceRead }) {
+function PlaceRow({
+  place,
+  distance,
+}: {
+  place: PlaceRead;
+  distance: number | null;
+}) {
   const { t } = useTranslation("place");
   const hours = place.opening_rules
     .map(useHoursText())
@@ -91,6 +112,7 @@ function PlaceRow({ place }: { place: PlaceRead }) {
           {hours.join("; ") || t("hours_always")}
         </span>
       </span>
+      {distance !== null && <span className="d">{distanceText(distance)}</span>}
     </Link>
   );
 }

@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, openPlaces, signIn } from "../helpers/app";
+import {
+  expectAccessible,
+  openPlaces,
+  signIn,
+  standInSampleWorld,
+} from "../helpers/app";
 
 test("search for a public place, save it, and undo", async ({ page }, info) => {
   const sheet = page.getByRole("region", { name: "Places" });
@@ -57,4 +62,19 @@ test("search for a public place, save it, and undo", async ({ page }, info) => {
     ).toBeVisible();
     await expectAccessible(page);
   });
+});
+
+test("the places are in the order of their distance, once the phone knows where it is", async ({
+  page,
+}, info) => {
+  await standInSampleWorld(page);
+  await signIn(page, info);
+  await openPlaces(page);
+  const rows = page
+    .getByRole("region", { name: "Places" })
+    .getByRole("listitem");
+  // By name the garden would come first: the market is 70 m nearer.
+  await expect(rows.nth(0)).toContainText(/^Promenade night market.*680 m$/);
+  await expect(rows.nth(1)).toContainText(/^Community garden.*750 m$/);
+  await expect(rows.nth(2)).toContainText(/^Harbour ferry jetty.*1\.2 km$/);
 });

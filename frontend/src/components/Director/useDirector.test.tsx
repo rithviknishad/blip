@@ -133,7 +133,7 @@ describe("outcome: done", () => {
       },
     } as never;
     await run(hook, "Tuesday off", done({ batch: batch([changed]) }));
-    expect(toast).toHaveBeenCalledWith("Catch the ferry: 1 days set.", undo);
+    expect(toast).toHaveBeenCalledWith("Catch the ferry: 1 day set.", undo);
     expect(store.get(hiddenKindsAtom)).toEqual(["main"]);
   });
 

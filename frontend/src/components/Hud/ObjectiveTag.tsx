@@ -44,9 +44,10 @@ export function ObjectiveTag() {
   let body: ReactNode;
   if (world.failed) {
     body = (
-      <div className="obj-tag">
+      // The list has the button that tries again.
+      <Link to="/missions" className="obj-tag focus-ring">
         <span className="t disp">{t("mission:list_failed")}</span>
-      </div>
+      </Link>
     );
   } else if (!world.ready) {
     body = <div className="obj-tag min-h-14 animate-pulse" aria-hidden />;
