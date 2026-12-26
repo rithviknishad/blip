@@ -1,6 +1,10 @@
 #!/bin/sh
 # The Place and Day journeys in Safari's engine, against the real API on another origin.
 # Uses a database that exists only for this run. Needs `npm run build` in frontend/.
+#
+#   scripts/check-e2e-real.sh live   The exit test with the real AI instead. It needs the
+#                                    provider and its key in the environment or in .env,
+#                                    and costs about one cent.
 set -eu
 cd "$(dirname "$0")/.."
 [ -f frontend/dist/index.html ] || { echo "Run 'npm --prefix frontend run build' first." >&2; exit 2; }
@@ -10,6 +14,20 @@ eval "$env"
 compose() {
   docker compose --project-name "$COMPOSE_PROJECT_NAME" --file docker-compose.yaml "$@"
 }
+
+# Empty, or the name of the one journey to run.
+BLIP_E2E_LIVE=${1:-}
+export BLIP_E2E_LIVE
+starts=2026-12-28
+# Whatever .env says: no check asks a real service, except the live one.
+export BLIP_SEARCH_PROVIDER=fake
+if [ "$BLIP_E2E_LIVE" = live ]; then
+  # The server's own date is today, so the sample's Monday is today as well.
+  starts=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+  export BLIP_TEXT_PROVIDER="${BLIP_TEXT_PROVIDER:-claude}"
+else
+  export BLIP_TEXT_PROVIDER=fake
+fi
 
 db="blip_e2e_$$"
 log=$(mktemp)
@@ -36,7 +54,7 @@ uv run --locked python manage.py migrate --verbosity 0
 export BLIP_E2E_SAMPLE_USERNAME=sample
 BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_USERNAME"
 BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_SAMPLE_USERNAME"
-uv run --locked python manage.py load_sample_world "$BLIP_E2E_SAMPLE_USERNAME"
+uv run --locked python manage.py load_sample_world "$BLIP_E2E_SAMPLE_USERNAME" --starts "$starts"
 # Not `uv run`: that is a parent process, and killing it would leave the server running.
 .venv/bin/python manage.py runserver --noreload "127.0.0.1:$port" >"$log" 2>&1 &
 server=$!
@@ -53,4 +71,4 @@ until curl --silent --fail --output /dev/null "$BLIP_E2E_API/health/"; do
   sleep 0.2
 done
 
-npx playwright test --project=real || { tail -40 "$log" >&2; exit 1; }
+npx playwright test --project=real $BLIP_E2E_LIVE || { tail -40 "$log" >&2; exit 1; }

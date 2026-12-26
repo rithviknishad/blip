@@ -112,7 +112,7 @@ export function buildStyle(theme) {
         layout: { "text-field": name, "text-font": DISPLAY, "text-transform": "uppercase", "text-letter-spacing": 0.22, "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 20], "text-max-width": 7, "text-padding": 10 },
         paint: { "text-color": p.label, "text-opacity": 0.86, "text-halo-color": p.halo, "text-halo-width": 1.8 } },
       { id: "city-label", type: "symbol", ...src, "source-layer": "places", maxzoom: 13, filter: kind("locality"),
-        layout: { "text-field": name, "text-font": DISPLAY, "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-size": ["interpolate", ["linear"], ["zoom"], 5, 12, 12, 28], "symbol-sort-key": ["get", "sort_rank"] },
+        layout: { "text-field": name, "text-font": DISPLAY, "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-size": ["interpolate", ["linear"], ["zoom"], 5, 12, 12, 28], "symbol-sort-key": ["coalesce", ["get", "sort_rank"], 999] },
         paint: { "text-color": p.label, "text-halo-color": p.halo, "text-halo-width": 2 } },
     ],
   };

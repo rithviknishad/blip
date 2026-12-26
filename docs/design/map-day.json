@@ -1512,8 +1512,12 @@
           28
         ],
         "symbol-sort-key": [
-          "get",
-          "sort_rank"
+          "coalesce",
+          [
+            "get",
+            "sort_rank"
+          ],
+          999
         ]
       },
       "paint": {

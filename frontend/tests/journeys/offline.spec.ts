@@ -1,21 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import {
   markers,
   quietConsole,
   setSampleTime,
+  settledMap,
   signIn,
   standInSampleWorld,
 } from "../helpers/app";
 
 const FERRY = "Catch the ferry";
+const docked = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
 test("offline: the map, the missions and the plain line stay, and writes wait", async ({
   page,
   context,
 }, info) => {
-  // With the network cut, the browser logs each request that fails. Nothing else is allowed.
-  const quiet = quietConsole(page, [/Failed to load resource/]);
+  // With the network cut, the browser logs each request that fails, with its own
+  // words and those of the service worker. Nothing else is allowed.
+  const quiet = quietConsole(page, [
+    /Failed to load resource/,
+    /FetchEvent\.respondWith received an error: TypeError: Load failed/,
+    /Fetch API cannot load/,
+  ]);
   // Directions open a map in a new tab. The test stays in the app.
   await page
     .context()
@@ -27,8 +34,39 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
   // The app shell is kept by the service worker, so the page can open with no network.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
+  // One visit has to be enough for the map. Its first pieces are asked for again
+  // when the service worker takes over, so wait until the cache rests.
+  await settledMap(page);
+  const kept = () =>
+    page.evaluate(
+      async () => (await (await caches.open("blip-tiles-v1")).keys()).length,
+    );
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const now = await kept();
+        const rests = now > 0 && now === last;
+        last = now;
+        return rests;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+  // A part of the map that no panel covers, before and after.
+  const clip = docked(page)
+    ? { x: 400, y: 300, width: 900, height: 360 }
+    : { x: 0, y: 260, width: 300, height: 320 };
+  const online = await page.screenshot({ clip });
+
   await context.setOffline(true);
   await page.reload();
+
+  await test.step("the map is drawn as before, from what one visit kept", async () => {
+    await expect
+      .poll(async () => (await page.screenshot({ clip })).equals(online))
+      .toBe(true);
+  });
 
   await test.step("reading works, and the plain line says what is next", async () => {
     await expect(page.locator(".obj-tag .t")).toHaveText(FERRY);

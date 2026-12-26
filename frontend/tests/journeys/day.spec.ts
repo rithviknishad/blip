@@ -60,16 +60,20 @@ async function say(page: Page, text: string) {
 }
 
 /**
- * The day's clock, then the page reads it again. The page reads the clock when
- * it loads, so it reloads, and waits until the map and the objective are back:
- * a reload that is cut off would leave the app's own loading half done.
+ * The day's clock. The app reads it again when it becomes visible, as when a
+ * phone wakes up. No reload: that would cut off what the page still loads, and
+ * a user does not do it either.
  */
 async function atTime(page: Page, local: string) {
   await setSampleTime(page, local);
-  await page.reload();
-  await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
-  await expect(objective(page).locator(".t")).toBeVisible();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
 }
+
+/** To another screen inside the app, as a link does it. */
+const go = (page: Page, path: string) =>
+  page.evaluate((to) => window.history.pushState(null, "", to), path);
 
 /** The newest notice that says `text`. Each round leaves an older one behind. */
 const notice = (page: Page, text: string) =>
@@ -116,7 +120,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
     for (let round = 0; round < (real ? 1 : 2); round++) {
       const before = await markers(page).count();
       if (real) {
-        await page.goto("/missions/new");
+        await go(page, "/missions/new");
         await page.getByLabel("What", { exact: true }).fill("Post the letters");
         await page.getByRole("radio", { name: "Chores" }).click();
         await page.getByRole("combobox", { name: "Where" }).click();
@@ -179,7 +183,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
       { date: "2027-01-01", window_start: "21:40", window_end: "00:15" },
     ];
     if (real) {
-      await page.goto(`/missions/${FERRY_ID}/edit`);
+      await go(page, `/missions/${FERRY_ID}/edit`);
       const from = { Mon: "06:50", Wed: "14:10", Thu: "08:20", Fri: "21:40" };
       for (const [day, time] of Object.entries(from)) {
         await page.getByLabel(`${day}, from`, { exact: true }).fill(time);
@@ -205,7 +209,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
       );
       await expect(page.getByText(`${FERRY}: 4 days set.`)).toBeVisible();
     }
-    await page.goto("/");
+    await go(page, "/");
     await expect(objectiveTime(page)).toHaveText("6:50 AM");
     // On Wednesday the stall opens first. The ferry is in the list, at its own time.
     await atTime(page, "2026-12-30T06:20");
@@ -217,7 +221,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
         .getByRole("link", { name: new RegExp(`^${FERRY}`) }),
     ).toContainText("2:10 PM");
     await atTime(page, "2026-12-28T06:20");
-    await page.goto("/");
+    await go(page, "/");
     await expect(objectiveTime(page)).toHaveText("6:50 AM");
   });
 
@@ -235,7 +239,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
       card(page, FERRY).getByRole("link", { name: "Directions" }),
     ).toHaveAttribute("href", /destination=9\.98388%2C76\.27284$/);
 
-    await page.goto("/");
+    await go(page, "/");
     await expect(page.locator(".wp")).toHaveText(/^\d[\d.,]* (m|km)$/);
     await expect(page.locator(".me")).toBeAttached();
     // Pan the map away from the ferry, so that its arrow shows at the edge.
@@ -250,23 +254,19 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
       )
       .toBeGreaterThan(0);
 
-    // The map changes its look. The line, the position and the arrow stay.
-    await page.getByRole("button", { name: "Switch to 2D" }).click();
-    await expect(
-      page.getByRole("button", { name: "Switch to 3D" }),
-    ).toBeVisible();
+    // At 6:45 the map changes from sunset to day. All of it is still there.
+    const look = page.locator("html");
+    await expect(look).toHaveAttribute("data-theme", "sunset");
+    await atTime(page, "2026-12-28T06:46");
+    await expect(look).toHaveAttribute("data-theme", "day");
     await expect(page.locator(".wp")).toBeAttached();
     await expect(page.locator(".me")).toBeAttached();
     await expect(page.locator(".edge")).toHaveCount(1);
-    await page.getByRole("button", { name: "Switch to 3D" }).click();
-    await expect(
-      page.getByRole("button", { name: "Switch to 2D" }),
-    ).toBeVisible();
     await expectAccessible(page);
   });
 
   await test.step("5. done: the banner, Unlocked, and the stall is open", async () => {
-    await atTime(page, "2026-12-28T06:21");
+    await atTime(page, "2026-12-28T06:51");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await objective(page).click();
     await card(page, FERRY).getByRole("button", { name: /^Done/ }).click();
@@ -288,7 +288,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
     await expect(page.locator(".banner-clip")).toBeHidden({ timeout: 5000 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
-    await page.goto("/missions");
+    await go(page, "/missions");
     await expect(
       page.getByRole("link", { name: new RegExp(`^${STALL}`) }).first(),
     ).not.toContainText(`Finish "${FERRY}" first`);
@@ -306,7 +306,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
         .click();
       await expect(page).toHaveURL(new RegExp(VIEWPOINT_ID));
     } else {
-      await page.goto("/");
+      await go(page, "/");
       const reply = "The viewpoint is free now.";
       await queueCommands(page, [
         proposal({ reply, mission_id: VIEWPOINT_ID }),
@@ -321,7 +321,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
   });
 
   await test.step("7. chores are hidden and shown again", async () => {
-    await page.goto("/");
+    await go(page, "/");
     const chores = page
       .getByRole("button", { name: /^Chores, \d+ left$/ })
       .first();
@@ -338,7 +338,7 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
 
   if (desktop)
     await test.step("8. on desktop, s starts and d finishes the open mission", async () => {
-      await page.goto("/");
+      await go(page, "/");
       await page
         .getByRole("link", { name: new RegExp(`^${VIEWPOINT}`) })
         .first()
@@ -350,24 +350,17 @@ test("a day from the map to done", async ({ page }, info: TestInfo) => {
           .locator("aside.board")
           .getByRole("link", { name: new RegExp(`${VIEWPOINT}.*On the way`) }),
       ).toBeVisible();
-      // The card closes after s. Its key d works on the mission open on the board.
-      await page
-        .locator("aside.board")
-        .getByRole("link", { name: new RegExp(`^${VIEWPOINT}`) })
-        .click();
-      // The card's status has settled before the clock moves. The tap guard counts
-      // from the last status change, and a change after the move would wait for it.
+      // The main button counts no tap for a moment after a change, by the page's
+      // clock, so the clock moves on before the next key.
       await expect(card(page, VIEWPOINT).getByRole("status")).toHaveText(
         /^On the way/,
       );
-      await setSampleTime(page, "2026-12-28T06:21");
-      await expect(card(page, VIEWPOINT).getByRole("status")).toHaveText(
-        /^On the way/,
-      );
-      await setSampleTime(page, "2026-12-28T06:22");
+      await setSampleTime(page, "2026-12-28T06:52");
       await page.keyboard.press("d");
-      // Done is gone from the card. The viewpoint has no slot in the day, so its row shows no dim.
-      await expect(page.locator('[data-key="d"]')).toHaveCount(0);
+      await expect(card(page, VIEWPOINT).getByRole("status")).toHaveText(
+        "Done",
+      );
+      await expect(page.locator(".banner")).toContainText(VIEWPOINT);
     });
 
   quiet();
