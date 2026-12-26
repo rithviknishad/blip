@@ -30,11 +30,14 @@ function usePlace(): { top?: string; bottom?: string } {
  */
 export function Toaster() {
   const place = usePlace();
+  const docked = useIsDocked();
   return (
     <Sonner
       theme="dark"
       position={place.top ? "top-center" : "bottom-center"}
       visibleToasts={1}
+      // In the middle of the bar, which has the board to its left.
+      style={docked ? { left: "calc(50% + 186px)" } : undefined}
       offset={place}
       mobileOffset={{ ...place, left: 12, right: 12 }}
       icons={{ success: null, info: null, warning: null, error: null }}

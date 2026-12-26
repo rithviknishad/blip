@@ -42,6 +42,39 @@ test("a sheet and the bar never say the same thing twice", async ({
   ).toBe(false);
 });
 
+test("on a phone the bar is there on the map and on a card, and under no sheet", async ({
+  page,
+}, info) => {
+  await signIn(page, info);
+  const phone = info.project.name === "iphone";
+  for (const [path, visible] of [
+    ["/", true],
+    [FERRY, true],
+    [`${FERRY}/edit`, !phone],
+    ["/missions", !phone],
+    ["/missions/new", !phone],
+    ["/places", !phone],
+    ["/places/new", !phone],
+    ["/settings", !phone],
+  ] as const) {
+    await page.goto(path);
+    // Hidden also means not loaded yet, so wait for the screen itself.
+    await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+    await expect(
+      page.getByRole("textbox", { name: "Tell me what to do" }),
+      path,
+    ).toBeVisible({ visible });
+    // The objective and the sheet stand side by side on a wide screen.
+    if (visible && path !== "/" && path !== FERRY) {
+      const sheet = await page.locator("[data-slot=hud-sheet]").boundingBox();
+      const objective = await page.locator(".objective").boundingBox();
+      expect(objective?.x, path).toBeGreaterThan(
+        (sheet?.x ?? 0) + (sheet?.width ?? 0),
+      );
+    }
+  }
+});
+
 test("the command bar stays in reach while a mission is open", async ({
   page,
 }, info) => {

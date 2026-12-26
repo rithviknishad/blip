@@ -20,6 +20,9 @@ let settingTaken = false;
 const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** The two buttons with their gap, and the list button above them. Pixels. */
+const ROOM = 180;
+
 /**
  * The 2D and "Go to me" buttons on the right edge. Notices come only after a
  * tap on "Go to me", never from the watch alone.
@@ -75,7 +78,9 @@ export function MapControls() {
     }
   }, [map, position, positionState, fly, t]);
 
-  if (picking) return null;
+  // No room between the list button and a high panel.
+  const free = window.innerHeight - insets.bottom;
+  if (picking || (insets.bottom > 0 && free < ROOM)) return null;
 
   const toggleFlat = () => {
     const next = !flat;
