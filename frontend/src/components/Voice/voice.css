@@ -1,0 +1,182 @@
+/* The voice panel. It stands where the command bar stands, and is as quiet. */
+@layer components {
+  .voice {
+    position: relative;
+    padding: 4px;
+    outline: none;
+    animation: rise var(--t-mid) var(--ease-out);
+  }
+  /* The bar becomes the panel. Hidden, not removed: words that were typed stay. */
+  .bottom:has(.voice) :is(.legend, .bar, .tries) {
+    display: none;
+  }
+
+  /* What I say. The newest words stay in view when it gets long. */
+  .voice .heard {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-height: 4lh;
+    overflow: hidden;
+  }
+  /* A tap anywhere on the panel interrupts Blip. */
+  .voice .tap-anywhere::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .voice .actions {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+  }
+  /* Higher than elsewhere: this is used on the move. */
+  .voice .actions .btn {
+    min-height: 56px;
+  }
+  /* Seen on the glass by day too, where the usual surface is as dark as the panel. */
+  .voice .actions .btn:not(.go, .danger) {
+    background: var(--hud-line);
+  }
+  @media (hover: hover) {
+    .voice .actions .btn:not(.go, .danger):hover {
+      background: var(--hud-line-strong);
+    }
+  }
+  /* Many answers are one row to swipe, like the suggestions above the bar. */
+  .voice .strip {
+    display: flex;
+    gap: 6px;
+    margin: -1px -10px;
+    padding: 1px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .voice .strip .btn {
+    flex: none;
+    min-height: var(--tap-main);
+    max-width: 250px;
+    text-align: left;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  /* In the place of the microphone, and in its colours. */
+  .wave {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 48px;
+    height: 48px;
+  }
+  .wave i {
+    width: 3px;
+    height: 32px;
+    border-radius: 2px;
+    background: var(--sun) calc(var(--at) / 6 * 100%) 0 / 700% 100%;
+    /* Never quite flat, so that it shows that it is listening. */
+    transform: scaleY(calc(0.14 + 0.86 * var(--level) * var(--reach)));
+    transition: transform 90ms linear;
+  }
+  .wave i:nth-child(1) {
+    --at: 0;
+    --reach: 0.4;
+  }
+  .wave i:nth-child(2) {
+    --at: 1;
+    --reach: 0.75;
+  }
+  .wave i:nth-child(3) {
+    --at: 2;
+    --reach: 0.55;
+  }
+  .wave i:nth-child(4) {
+    --at: 3;
+    --reach: 1;
+  }
+  .wave i:nth-child(5) {
+    --at: 4;
+    --reach: 0.65;
+  }
+  .wave i:nth-child(6) {
+    --at: 5;
+    --reach: 0.85;
+  }
+  .wave i:nth-child(7) {
+    --at: 6;
+    --reach: 0.45;
+  }
+  .wave.talking i {
+    animation: talk 520ms ease-in-out calc(var(--at) * -170ms) infinite
+      alternate;
+  }
+
+  /* Blip is thinking. */
+  .voice .dots {
+    display: flex;
+    gap: 3px;
+    padding-top: 5px;
+  }
+  .voice .dots i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: think 1.2s ease-in-out infinite;
+  }
+  .voice .dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .voice .dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  @media (min-width: 1024px) {
+    .voice {
+      width: min(560px, 100%);
+    }
+    /* A mouse cannot swipe. */
+    .voice .strip {
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  /* One still bar. Its width says how loud it is. */
+  @media (prefers-reduced-motion: reduce) {
+    .wave i {
+      display: none;
+    }
+    .wave::before {
+      content: "";
+      width: calc(6px + 34px * var(--level));
+      height: 6px;
+      border-radius: 3px;
+      background: var(--sun);
+    }
+    .voice .dots i {
+      animation: none;
+    }
+  }
+}
+
+@keyframes talk {
+  from {
+    transform: scaleY(0.18);
+  }
+}
+@keyframes think {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}

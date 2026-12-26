@@ -59,7 +59,9 @@ const showWeek = (page) =>
     const { effectsOf } = await import("/src/ai/replan/effects.ts");
     const { sampleWorldAt } = await import("/src/ai/testWorld.ts");
     const source = await (await fetch("/src/ai/replan/ReplanCard.tsx")).text();
-    const jotai = await import(/"([^"]*\/deps\/jotai\.js[^"]*)"/.exec(source)[1]);
+    const jotai = await import(
+      /"([^"]*\/deps\/jotai\.js[^"]*)"/.exec(source)[1]
+    );
     const box = document.body.appendChild(document.createElement("div"));
     dom.createRoot(box).render(react.createElement(OpenPlanCard));
     const later = (date, window_start) => ({
@@ -76,13 +78,14 @@ const showWeek = (page) =>
     const effects = effectsOf(
       [id(1), id(2)].map((mission_id, n) => ({
         name: "set_days",
-        args: { mission_id, days: dates.map((date) => later(date, `1${n}:15`)) },
+        args: {
+          mission_id,
+          days: dates.map((date) => later(date, `1${n}:15`)),
+        },
       })),
       world,
     );
-    jotai
-      .getDefaultStore()
-      .set(planAtom, { effects, answer: () => undefined });
+    jotai.getDefaultStore().set(planAtom, { effects, answer: () => undefined });
   });
 
 await pictures("2c", async ({ open, mockup, check, sheet }) => {

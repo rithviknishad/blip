@@ -50,10 +50,15 @@ async function openApp(browser, origin, size, theme, options = {}) {
   // The copy of React that the page uses. Its address has a number in it.
   await page.evaluate(async () => {
     const source = await (await fetch("/src/App.tsx")).text();
-    const [, folder, hash] = /"([^"]*\/deps\/)react_jsx[^"?]*(\?v=\w+)"/.exec(source);
+    const [, folder, hash] = /"([^"]*\/deps\/)react_jsx[^"?]*(\?v=\w+)"/.exec(
+      source,
+    );
     const load = async (name) =>
       (await import(`${folder}${name}.js${hash}`)).default;
-    window.lab = { react: await load("react"), dom: await load("react-dom_client") };
+    window.lab = {
+      react: await load("react"),
+      dom: await load("react-dom_client"),
+    };
   });
   return page;
 }
@@ -72,7 +77,12 @@ async function sheet(browser, file, pictures, columns, width) {
   await page.setContent(
     `<style>body{margin:12px;display:grid;grid-template-columns:repeat(${columns},${width}px);gap:12px;background:#777;font:13px system-ui}figure{margin:0}img{display:block;margin-top:4px}</style>${cells}`,
   );
-  await page.screenshot({ path: file, type: "jpeg", quality: 82, fullPage: true });
+  await page.screenshot({
+    path: file,
+    type: "jpeg",
+    quality: 82,
+    fullPage: true,
+  });
   await page.close();
 }
 
@@ -86,14 +96,18 @@ export async function pictures(folder, work) {
   const origin = server.resolvedUrls.local[0].replace(/\/$/, "");
   const browser = await chromium.launch();
   let failed = 0;
+  let count = 0;
   try {
     await work({
       browser,
-      open: (size, theme, options) => openApp(browser, origin, size, theme, options),
+      open: (size, theme, options) =>
+        openApp(browser, origin, size, theme, options),
       /** A state of a mockup, as a picture. */
       async mockup(screen, state, size) {
         const page = await browser.newPage({ viewport: SIZES[size] });
-        const address = pathToFileURL(join(root, `docs/design/screens/${screen}.html`));
+        const address = pathToFileURL(
+          join(root, `docs/design/screens/${screen}.html`),
+        );
         await page.goto(`${address}#${state}`);
         await page.evaluate(() => document.fonts.ready);
         await page.waitForLoadState("networkidle");
@@ -102,6 +116,7 @@ export async function pictures(folder, work) {
         return data;
       },
       async check(name, page) {
+        count++;
         try {
           await app.expectAccessible(page);
           console.log(`accessible: ${name}`);
@@ -109,6 +124,11 @@ export async function pictures(folder, work) {
           failed++;
           console.log(`failed: ${name}\n${error.message}`);
         }
+      },
+      ok(name, right) {
+        count++;
+        if (!right) failed++;
+        console.log(`${right ? "right" : "failed"}: ${name}`);
       },
       sheet: (name, list, columns, width) =>
         sheet(browser, join(out, name), list, columns, width),
@@ -121,6 +141,6 @@ export async function pictures(folder, work) {
     await server.close();
     free();
   }
-  console.log(failed ? `${failed} failed` : "all passed");
+  console.log(`${count - failed} of ${count} checks passed`);
   process.exit(failed ? 1 : 0);
 }
