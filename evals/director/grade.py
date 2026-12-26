@@ -19,7 +19,8 @@ The grammar of `expect` (data, not code):
   Left out, `question` must be absent. `mission_id` may then only be the mission of one of
   the commands: the contract calls it "the mission that `reply` is about".
 - An argument that says the default of docs/contracts/README.md out loud is the same as one
-  that is left out: `recurrence` once, `cancelled` false, the `occurrence_date` of today.
+  that is left out: `recurrence` once, `cancelled` false, the `occurrence_date` of today,
+  and a mission that starts today.
 """
 
 import json
@@ -143,7 +144,12 @@ def match(value, spec, ctx):
 
 def _without_defaults(args, wanted, today):
     """`args` without values that mean the same as nothing, unless the case names them."""
-    defaults = {"recurrence": {"type": "once"}, "cancelled": False, "occurrence_date": today}
+    defaults = {
+        "recurrence": {"type": "once"},
+        "cancelled": False,
+        "occurrence_date": today,
+        "starts_on": today,
+    }
     return {
         key: value
         for key, value in args.items()

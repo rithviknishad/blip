@@ -270,6 +270,12 @@ def report(results, total_jobs, spent, stopped, args):
     share = sum(r["right"] for r in asked) / len(asked) if asked else 0
     print()
     print(f"requests right: {share:.1%}, pass mark {PASS_MARK:.0%}")
+    briefs = [r for r in results if r["kind"] == "brief"]
+    if briefs:
+        brief_share = sum(r["right"] for r in briefs) / len(briefs)
+        print(f"briefs right: {brief_share:.1%}, pass mark {PASS_MARK:.0%}")
+        # Each has to pass by itself. The lower one decides.
+        share = min(share, brief_share)
     print(f"all right: {right} of {total}; spent ${float(spent):.4f} (limit ${args.limit:.2f})")
     return share
 

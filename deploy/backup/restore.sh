@@ -53,5 +53,6 @@ if ! diff -u "$work/counts.tsv" "$work/restored.tsv"; then
 fi
 
 echo "restore: $tables tables, every row count matches the file. New database: $name"
-echo "restore: to switch over, point DATABASE_URL in the secret blip-api at database $name,"
-echo "restore: then restart the api. Keep the old database until the new one has been used."
+echo "restore: to switch over, stop the API, give this database the name of the old one, and"
+echo "restore: start the API again. deploy/README.md has the commands. Keep the old database"
+echo "restore: until the new one has been used."

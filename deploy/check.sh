@@ -72,10 +72,11 @@ pass "both images build, and the backup image too"
 # the tests that some third-party packages ship in its .venv, which are not Blip's.
 api_uid=$(docker run --rm --entrypoint id "blip-check-api:$run" -u)
 web_uid=$(docker run --rm --entrypoint id "blip-check-web:$run" -u)
-if [ "$api_uid" != 0 ] && [ "$web_uid" != 0 ]; then
+# The same numbers as runAsUser in the manifests.
+if [ "$api_uid" = 999 ] && [ "$web_uid" = 101 ]; then
   pass "both images run as a user that is not root (API $api_uid, page $web_uid)"
 else
-  fail "an image runs as root (API $api_uid, page $web_uid)"
+  fail "the images run as API $api_uid and page $web_uid, the manifests say 999 and 101"
 fi
 leaks=$(docker run --rm --entrypoint sh "blip-check-api:$run" -c '
   test -e /app/.env && echo ".env"
@@ -232,7 +233,9 @@ from information_schema.tables where table_schema = 'public' and table_type = 'B
 \gexec
 SQL
 }
-if [ -n "$restored" ] && diff <(rows blip) <(rows "$restored") >/dev/null; then
+source_rows=$(rows blip)
+if [ -n "$restored" ] && [ "$(wc -l <<<"$source_rows")" -gt 10 ] \
+  && diff <(echo "$source_rows") <(rows "$restored") >/dev/null; then
   pass "the backup restores into an empty database ($restored) with the same rows in every table"
 else
   fail "restored rows do not match the source (restored database: ${restored:-none})"

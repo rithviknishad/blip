@@ -42,7 +42,8 @@ server {
 
     # Built files have a hash in their name, so they can be kept for a year.
     location /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        # Without `always`: a file that is missing during an update must not be kept a year.
+        add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
