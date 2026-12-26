@@ -205,7 +205,7 @@ Each command has one zod schema. The form and the AI tool declarations are both 
 
 `deriveStatus({mission, place, events, predecessors, now, timezone})` returns `{status, reason, occurrence_date, starts_at, ends_at, unlocks_at, waiting_for}`. It has no I/O and never reads the clock itself. All comparisons use local wall-clock time in the user's timezone. An interval includes its start and excludes its end.
 
-**Windows.** If `window_end` is not later than `window_start`, the window ends on the next day. The same applies to a place's opening hours, so `00:00` to `00:00` is open all day.
+**Windows.** If `window_end` is not later than `window_start`, the window ends on the next day. No `window_start` means `00:00`, so an end at `00:00` alone is midnight tonight. The same applies to a place's opening hours, so `00:00` to `00:00` is open all day.
 
 **Which dates occur.** `once`: `starts_on`. `daily`: every `every` days from `starts_on`. `weekly`: the listed ISO `days` (1 is Monday), every `every` weeks counted from the week of `starts_on`. `monthly`: `day_of_month`, or the last day of a shorter month, every `every` months. `roster`: only dates in `overrides`. A pattern stops after `ends_on`. An override replaces both window times on its date, removes the date if `cancelled`, and adds the date if the pattern does not include it.
 
@@ -232,7 +232,7 @@ The first matching rule wins:
 10. A `once` mission is past its deadline: `overdue`
 11. Otherwise: `available`
 
-A predecessor blocks while it is `upcoming`, `available`, `active`, `locked` or `overdue`. A `once` predecessor also blocks while it is `dormant`, because its turn has not come yet. A repeating one that is `dormant` does not, because it has nothing to do today. A repeating one also stops blocking when its own start is not before this mission's `window_end`: if the ferry is at 14:00 today, it cannot be a reason to keep a stall locked that closes at 13:00.
+A predecessor blocks while it is `upcoming`, `available`, `active`, `locked` or `overdue`. A `once` predecessor also blocks while it is `dormant`, because its turn has not come yet. A repeating one that is `dormant` does not, because it has nothing to do today. A repeating one also stops blocking when its own start is not before this mission's `window_end`: if the ferry is at 14:00 today, it cannot be a reason to keep a stall locked that closes at 13:00. For a `once` mission that end is its deadline, so a late one is `overdue` and not locked.
 
 The deadline of a `once` mission exists only if `due_on` or `window_end` is set. It is `due_on` (or `starts_on` if empty) at `window_end` (or the end of that day if empty), one day later if the window crosses midnight.
 

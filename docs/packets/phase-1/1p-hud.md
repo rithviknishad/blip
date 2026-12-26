@@ -28,7 +28,7 @@ Goal: the live map shows my missions, the one current objective, and a moment wo
 - `frontend/tests/journeys/hud.spec.ts`
 
 ## Build
-1. `WorldLayer.tsx`: `useWorld()`, then `MissionMarkers` with the missions whose kind is not in `hiddenKindsAtom`, `selectedId` from the route, and `onSelect` that goes to `/missions/$missionId`. `NavLayer` gets the `active` mission with the latest `starts_at`, or null. It also calls `useIdle()`.
+1. `WorldLayer.tsx`: `useWorld()`. Nothing until `ready`, or every marker would drop in at the start. Then `MissionMarkers` with the missions whose kind is not in `hiddenKindsAtom`, `selectedId` from the route, and `onSelect` that goes to `/missions/$missionId`. `NavLayer` gets the `active` mission with the latest `starts_at`, or null. It also calls `useIdle()`.
 2. `ObjectiveTag.tsx`, in the `top` area, a `div` with class `objective`:
    - The mission is `briefNextAtom` if it is in the world and is `active`, `overdue`, `available` or `upcoming`, or else `plainNext(world)`.
    - A `Link` to its card with class `obj-tag`: `MissionIcon` (`size-10.5`), the title (class `t disp`, and `long` over 21 characters), then a line with class `m`: `hud:now` when `active`; the time of `starts_at` when `upcoming`; `hud:overdue`; `hud:until` with `endText(ends_at)` when it has an end; else `hud:open`. Then the distance, and an arrow (class `arrow`, `Navigation2Icon`, which points straight up).
@@ -41,7 +41,7 @@ Goal: the live map shows my missions, the one current objective, and a moment wo
    - A tap hides or shows the kind (`hiddenKindsAtom`). `aria-pressed` is true while it is shown. `aria-label` is `hud:left`. `data-key` is `1`, `2`, `3`.
 4. `CompleteBanner.tsx`: while `completedTitleAtom` has a title, `banner-clip` with `banner` in it: `small` with `hud:mission_complete`, `b` with the title, `role="status"`. Set the atom to null on `animationend`, or after 2 s if that does not come.
 5. `useIdle.ts`: adds the class `idle` to `document.body` after 6 s without `pointerdown`, `keydown`, `wheel` or a movement of the map by the user. Any of these removes it at once, and so do a new notice, a mission that becomes `overdue`, and a page that becomes visible.
-6. Legend and bar share the `bottom` area. `Legend` places itself above the bar with `bottom: calc(var(--safe-b) + 22px + var(--tap-hero) + 10px)`, and hides while a card, a sheet or `pickingAtom` covers it on a phone.
+6. Legend and bar share the `bottom` area. `Legend` places itself above the bar with `bottom: calc(var(--safe-b) + 22px + var(--tap-hero) + 10px)`, and hides while `pickingAtom` is true, or on a phone while a sheet or a card takes its place (`mapInsetsAtom.bottom` over 0).
 7. `HomePage.tsx`: only the hidden `h1`. The link to the places moves to the settings. `openPlaces` in the test helpers becomes `await page.goto("/places")`.
 
 ## Acceptance

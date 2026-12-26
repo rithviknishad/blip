@@ -4,7 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from pydantic import ValidationError
 
-from blip.ai.providers import get_text_provider
+from blip.ai.providers import get_text_provider, text_providers
 from blip.ai.providers.base import Message
 from blip.ai.spec import (
     AIBriefReadSpec,
@@ -104,5 +104,9 @@ class TextProviderTest(SimpleTestCase):
 
     @override_settings(BLIP_TEXT_PROVIDER="unknown")
     def test_an_unknown_name_says_what_to_choose(self):
-        with self.assertRaisesMessage(ImproperlyConfigured, "Choose one of: fake"):
+        with self.assertRaises(ImproperlyConfigured) as raised:
             get_text_provider()
+        message = str(raised.exception)
+        self.assertIn("Choose one of: ", message)
+        for name in text_providers.classes:
+            self.assertIn(name, message)

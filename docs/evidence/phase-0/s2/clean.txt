@@ -1,0 +1,21 @@
+ok   en-stamps--v0            1.1s | Buy stamps at the post office tomorrow after 2:00. | 
+ok   en-stamps--v1            1.0s | Buy stamps at the post office tomorrow after 2:00. | 
+ok   en-roster--v0            1.8s | Ferry this week: Tuesday, 7:15 in the morning, Wednesday off, Thursday and Friday, 2:00 p.m. | 
+ok   en-roster--v1            1.0s | Ferry this week. Tuesday, 7:15 in the morning. Wednesday, off. Thursday and Friday, 2:00 p.m. | 
+ok   en-three--v0             0.9s | Post a parcel after 4:00, then see the gallery, and move Friday's ferry to 7:15 in the morning. | 
+ok   en-three--v1             1.0s | Post the parcel after 4:00, then see the gallery, and move Friday's ferry to 7:15 in the morning. | 
+ok   en-what-now--v0          0.9s | I have an hour free. What now? | 
+ok   en-what-now--v1          0.9s | I have an hour free. What now? | 
+ok   ml-stamps--v0            1.6s | നാളെ രാവിലെ 10:00 മണിക്ക് ശേഷം പോസ്റ്റ് ഓഫീസിൽ നിന്ന് സ്റ്റാമ്പ് വാങ്ങണം. | 
+ok   ml-stamps--v1            1.9s | നാളെ രാവിലെ 10:00 മണിക്ക് ശേഷം പോസ്റ്റ് ഓഫീസിൽ നിന്ന് സ്റ്റാമ്പ് വാങ്ങണം. | 
+ok   ml-skip--v0              1.1s | ഇന്ന് മാർക്കറ്റിലെ സ്റ്റാൾ തുറക്കുന്നില്ല. അത് ഒഴിവാക്കിക്കോ. | 
+ok   ml-skip--v1              1.0s | ഇന്ന് മാർക്കറ്റിലെ സ്റ്റാൾ തുറക്കുന്നില്ല. അത് ഒഴിവാക്കിക്കോ. | 
+ok   ml-seeds--v0             1.7s | നാളെ വൈകുന്നേരം ആറുമണിക്ക് മുൻപ് ഗാർഡനിൽ പോയി വിത്ത് നടണം. | 
+ok   ml-seeds--v1             1.1s | നാളെ വൈകുന്നേരം 6:00 മണിക്ക് മുൻപ് ഗാർഡനിൽ പോയി വിത്ത് നടണം. | 
+ok   mix-ferry--v0            1.8s | ഫ്രൈഡേയിലെ ഫെറി രാത്രി ഒൻപത് മണിക്കാക്കണം. | 
+ok   mix-ferry--v1            1.6s | ഫ്രൈഡേയിലെ ഫെറി രാത്രി 9:00 ആക്കണം. | 
+ok   mix-veg--v0              1.2s | നാളെ ഈവനിംഗ് ആറുമണിക്ക് നൈറ്റ് മാർക്കറ്റിൽ നിന്ന് വെജിറ്റബിൾസ് മേടിക്കണം. | 
+ok   mix-veg--v1              0.9s | നാളെ ഈവനിംഗ് 6:00 ന് നൈറ്റ് മാർക്കറ്റിൽ നിന്ന് വെജിറ്റബിൾസ് മേടിക്കണം. | 
+ok   mix-done--v0             1.1s | ഫെറി കഴിഞ്ഞു. ഡൺ ആക്കിക്കോ. | 
+ok   mix-done--v1             1.1s | ഫെയറി കഴിഞ്ഞു. ഡം ആക്കിക്കോ. | 
+== clean: 20 of 20 right; after the last word: 1.1 s to text (slowest 1.9), then 2.7 s to an answer; text cost $0.0144

@@ -98,6 +98,11 @@ dst = {"night-run": solo(starts_on="2027-03-01", window_start="22:00", window_en
 case("timezone", "Clocks jump forward: 01:15Z reads 02:15 in London, still open", "night-run", "2027-03-28T01:15:00Z", {"status": "available", "occurrence_date": "2027-03-27"}, patches=dst, tz="Europe/London")
 case("timezone", "Clocks jump forward: 01:30Z reads 02:30, over", "night-run", "2027-03-28T01:30:00Z", {"status": "dormant"}, patches=dst, tz="Europe/London")
 
+# found while building Phase 1
+case("window", "An end at midnight without a start is the end of today", "plants", f"{sat}T21:00:00", {"status": "available", "ends_at": f"{sun}T00:00"}, patches={"plants": {"window_end": "00:00"}})
+late = {"gallery": solo(starts_on=sat, due_on=sat, place=None, after=["stall"])}
+case("predecessors", "A late mission is overdue, not locked by something later today", "gallery", f"{mon}T08:30:00", {"status": "overdue"}, patches=late)
+
 out, bad = [], 0
 for n, (rule, title, key, now, want, events, patches, pp, tz) in enumerate(C, 1):
     w = copy.deepcopy(world)
