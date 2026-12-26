@@ -2,10 +2,18 @@ from blip.utils.providers import ProviderRegistry
 from blip.voice.providers.base import SpeechToTextProvider, TextToSpeechProvider
 
 speech_to_text_providers = ProviderRegistry(
-    "BLIP_STT_PROVIDER", {"fake": "blip.voice.providers.fake.FakeSpeechToTextProvider"}
+    "BLIP_STT_PROVIDER",
+    {
+        "fake": "blip.voice.providers.fake.FakeSpeechToTextProvider",
+        "elevenlabs": "blip.voice.providers.elevenlabs.ElevenLabsSpeechToTextProvider",
+    },
 )
 text_to_speech_providers = ProviderRegistry(
-    "BLIP_TTS_PROVIDER", {"fake": "blip.voice.providers.fake.FakeTextToSpeechProvider"}
+    "BLIP_TTS_PROVIDER",
+    {
+        "fake": "blip.voice.providers.fake.FakeTextToSpeechProvider",
+        "elevenlabs": "blip.voice.providers.elevenlabs.ElevenLabsTextToSpeechProvider",
+    },
 )
 
 
