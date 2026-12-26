@@ -14,6 +14,13 @@ const here = import.meta.dirname;
 const contracts = path.resolve(here, "../docs/contracts");
 const design = path.resolve(here, "../docs/design");
 
+/** One small extract does for the city file and for the area it lies in. */
+const CITY = "tests/fixtures/map.pmtiles";
+const MAP_FIXTURES: Record<string, string> = {
+  "city.pmtiles": CITY,
+  "areas/10-728-483-20261224.pmtiles": CITY,
+};
+
 /** Reads one colour out of the design tokens, for files that cannot use CSS variables. */
 function token(name: string) {
   const css = readFileSync(path.join(design, "tokens.css"), "utf8");
@@ -89,13 +96,6 @@ function deployedPolicy(): Plugin {
     },
   };
 }
-
-/** One small extract does for the city file and for the area it lies in. */
-const CITY = "tests/fixtures/map.pmtiles";
-const MAP_FIXTURES: Record<string, string> = {
-  "city.pmtiles": CITY,
-  "areas/10-728-483-20261224.pmtiles": CITY,
-};
 
 /** A map file is read in pieces, with one `Range` for each. */
 function sendPart(

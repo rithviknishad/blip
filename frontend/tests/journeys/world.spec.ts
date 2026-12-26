@@ -2,6 +2,9 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { Point } from "geojson";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
+import day from "../../../docs/design/map-day.json" with { type: "json" };
+import night from "../../../docs/design/map-night.json" with { type: "json" };
+import sunset from "../../../docs/design/map-sunset.json" with { type: "json" };
 import { quietConsole, settledMap, shareChanged, signIn } from "../helpers/app";
 
 declare global {
@@ -171,12 +174,20 @@ test("locked ground looks locked in every look of the map", async ({
   await page.goto("/settings");
   await page.waitForFunction(() => window.blipMap?.isSourceLoaded("base"));
   // All in one visit, so the same map changes from one look to the next.
-  for (const look of ["Day", "Sunset", "Night"]) {
+  for (const [look, style] of Object.entries({
+    Day: day,
+    Sunset: sunset,
+    Night: night,
+  })) {
     await page.getByRole("radio", { name: look }).click();
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-theme",
-      look.toLowerCase(),
-    );
+    // The style is a file of its own, so the map changes a moment later.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.blipMap.getPaintProperty("land", "background-color"),
+        ),
+      )
+      .toBe(style.layers[0]!.paint["background-color"]);
     await goTo(page, { center, zoom: 11 });
     expect(
       await page.evaluate(() => !!window.blipMap.getLayer("blip-locked")),
