@@ -2,8 +2,16 @@
  * Changes of an agent. They go through the app's own commands, so an agent can do what
  * the app can and nothing else, and every change has its undo (ADR 0006, ADR 0027).
  */
+import { wrongDate } from "./turns.ts";
 import { missionDetail, placeView, reasonOf } from "./views.ts";
-import { commandSentence, plain, quoted, Refusal } from "./words.ts";
+import {
+  commandSentence,
+  noAnswerTo,
+  plain,
+  quoted,
+  Refusal,
+  Unfinished,
+} from "./words.ts";
 import type { Day, Session } from "./world.ts";
 import { createDispatcher } from "@/commands/dispatch";
 import type { OutgoingWrite } from "@/commands/outbox/types";
@@ -13,7 +21,6 @@ import type { DispatchDeps } from "@/commands/types";
 import { deriveWorld } from "@/engine";
 import { LocationError } from "@/lib/geolocation";
 import type { EventRead } from "@/types/event/event";
-import type { Coordinates } from "@/types/place/place";
 import type { ApiRoute } from "@/Utils/request/types";
 import { createHash } from "node:crypto";
 
@@ -91,24 +98,9 @@ function idsOf({ api, me, now }: Session, call: Call, day: Day) {
   return { newId: idsAfter(newestFirst[0]), first: null };
 }
 
-/**
- * Where to look for places: the middle of the person's own ones. The search rounds it to
- * about 10 km. There is no map here to take the middle of, and no position.
- */
-function middleOf(places: readonly Coordinates[]): Coordinates | null {
-  const median = (values: number[]) =>
-    values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
-  const latitude = median(places.map((place) => place.latitude));
-  const longitude = median(places.map((place) => place.longitude));
-  return latitude === undefined || longitude === undefined
-    ? null
-    : { latitude, longitude };
-}
-
 /** What the app's commands need, without a phone. */
 function depsFor(
   { api, client, now }: Session,
-  day: Day,
   newId: () => string,
   mayDelete = false,
 ): DispatchDeps {
@@ -133,7 +125,8 @@ function depsFor(
     // Only a delete is asked for here, and only the tools for that have the yes.
     confirm: () => Promise.resolve(mayDelete),
     locate: () => Promise.reject(new LocationError("unavailable")),
-    searchNear: () => middleOf(day.places),
+    // The API takes the middle of the saved places: a key never sees where they are.
+    searchNear: () => null,
     openDirections: () => {},
     deriveWorld,
     now: () => now,
@@ -142,13 +135,16 @@ function depsFor(
 }
 
 /** Searches the public map. The answers have positions, so they don't go to an agent. */
-export async function findPlaces(session: Session, day: Day, query: string) {
-  const deps = depsFor(session, day, () => crypto.randomUUID());
+export async function findPlaces(session: Session, query: string) {
+  const deps = depsFor(session, () => crypto.randomUUID());
   const { dispatch } = createDispatcher(deps);
   const found = await dispatch("find_place", { query }, { source: "agent" });
   if (!found.ok) throw new Refusal(commandSentence(found.error));
   return found.data;
 }
+
+const AGAIN =
+  "Send exactly the same call again within 10 minutes: it does nothing twice";
 
 /** What changed, and how to take it back. */
 export interface Change {
@@ -206,8 +202,12 @@ function changeFrom(
   };
 }
 
-const REPEATED =
+export const REPEATED =
   "This is a repeat of a call that worked: nothing was done twice.";
+
+/** The events of the same call a moment ago, or null when it is new. */
+export const eventsBefore = (session: Session, day: Day, call: Call) =>
+  idsOf(session, call, day).first;
 
 /** What the same call did a moment ago, or null when it is new. */
 export function doneBefore(
@@ -216,13 +216,26 @@ export function doneBefore(
   call: Call,
   done: string,
 ): Change | null {
-  const { first } = idsOf(session, call, day);
+  const first = eventsBefore(session, day, call);
   return first && changeFrom(day, day, first, done, first[0]!.batch_id);
+}
+
+/** Takes back what is there of a batch that stopped halfway. False when that failed. */
+async function takenBack(session: Session, day: Day, batch_id: string) {
+  try {
+    const { events } = await session.day();
+    const last = events.find((event) => event.batch_id === batch_id);
+    if (last) await undo(session, day, last, "batch");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Runs the commands of one call. All or nothing: when one is refused, what was done
- * before it is taken back.
+ * before it is taken back. Only an answer that never came can leave a part behind, and
+ * then the sentence says so.
  */
 export async function change(
   session: Session,
@@ -232,8 +245,14 @@ export async function change(
   done: () => string,
   { mayDelete = false } = {},
 ): Promise<Change> {
+  const many = commands.length > 1;
+  const numbered = (index: number, sentence: string) =>
+    many ? `Nothing was changed. Number ${index + 1}: ${sentence}` : sentence;
+  const wrong = wrongDate(commands, day);
+  if (wrong) throw new Refusal(numbered(wrong.index, wrong.problem));
+
   const { newId, first } = idsOf(session, call, day);
-  const deps = depsFor(session, day, newId, mayDelete);
+  const deps = depsFor(session, newId, mayDelete);
   const batch = await createDispatcher(deps).dispatchBatch(
     commands as readonly Command[],
     { source: "agent" },
@@ -245,18 +264,19 @@ export async function change(
     );
     const failed = batch.results[at];
     const error = failed && !failed.ok ? failed.error : undefined;
-    const reason = error ? commandSentence(error) : "That didn't work.";
     // Without an answer nothing can be taken back. A repeat then does the rest.
-    if (batch.undo && error?.code !== "offline") {
-      const events = (await session.day()).events;
-      const last = events.find((event) => event.batch_id === batch_id);
-      if (last) await undo(session, day, last, "batch");
-    }
-    throw new Refusal(
-      commands.length > 1
-        ? `Nothing was changed. Number ${at + 1}: ${reason}`
-        : reason,
-    );
+    if (error && noAnswerTo(error))
+      throw new Unfinished(
+        many
+          ? `Number ${at + 1} got no answer from Blip's API, so a part of this may be done. ${AGAIN}, and does the rest.`
+          : `Blip's API did not answer, so this may be done or not. ${AGAIN}.`,
+      );
+    const reason = error ? commandSentence(error) : "That didn't work.";
+    if (batch.undo && !(await takenBack(session, day, batch_id)))
+      throw new Unfinished(
+        `Number ${at + 1}: ${reason} What came before it may still be there: look with get_history, and take it back with undo and the batch_id ${batch_id}.`,
+      );
+    throw new Refusal(numbered(at, reason));
   }
   const after = await session.day();
   return changeFrom(
@@ -279,7 +299,7 @@ async function undo(
     { tool: "undo", args: [event.id, scope] },
     day,
   );
-  const deps = depsFor(session, day, newId);
+  const deps = depsFor(session, newId);
   const batch_id = newId();
   return undoEvent(
     {
@@ -318,14 +338,24 @@ const VERBS: Record<EventRead["verb"], string> = {
   undone: "undoing",
 };
 
-/** Such as `finishing "Post the parcel" (by agent)`. */
+const WHO: Record<EventRead["source"], string> = {
+  agent: "an agent",
+  text: "Blip's own AI",
+  voice: "Blip's own AI",
+  suggestion: "Blip's own AI",
+  form: "the person",
+  map: "the person",
+  gps: "the person",
+};
+
+/** Such as `finishing "Post the parcel" (by the person)`. */
 export function eventText(event: EventRead, ...days: Day[]) {
   const rows = days.flatMap(({ missions, places }) => [
     ...missions.map(({ id, title }) => ({ id, name: title })),
     ...places,
   ]);
   const about = rows.find(({ id }) => id === (event.mission ?? event.place));
-  return `${VERBS[event.verb]} ${about ? quoted(about.name) : "something that is deleted"} (by ${event.source})`;
+  return `${VERBS[event.verb]} ${about ? quoted(about.name) : "something that is deleted"} (by ${WHO[event.source]})`;
 }
 
 /** Takes back one event, or everything that was done with it. */
@@ -344,4 +374,48 @@ export async function undoChange(
   const more = what.length > 5 ? ` and ${what.length - 5} more` : "";
   const done = `Undone: ${what.slice(0, 5).join(", ")}${more}.`;
   return changeFrom(day, after, events, done, null);
+}
+
+/**
+ * What an undo would take away that no agent did, in words: the changes themselves, or
+ * what somebody else did later to the same thing, which goes with them.
+ */
+export function notByAgents(undoing: readonly EventRead[], day: Day) {
+  const undone = new Set(day.events.map(({ reverts }) => reverts));
+  const others = day.events.filter(
+    (event) =>
+      event.source !== "agent" &&
+      event.verb !== "undone" &&
+      event.verb !== "arrived" &&
+      !undone.has(event.id),
+  );
+  const lost = undoing.flatMap((event) =>
+    others.filter(
+      (other) =>
+        other.id === event.id ||
+        (targetOf(other) === targetOf(event) &&
+          other.created_date > event.created_date &&
+          // Taking back a new thing takes everything about it. Taking back a change can
+          // meet a later change of the same fields.
+          (event.verb === "created" ||
+            (event.verb === "updated" && other.verb === "updated"))),
+    ),
+  );
+  // A place that goes is taken away from its missions too.
+  const agents = new Set(
+    day.events
+      .filter(({ verb, source }) => verb === "created" && source === "agent")
+      .map(targetOf),
+  );
+  const homeless = undoing.flatMap(({ verb, place }) =>
+    verb === "created" && place
+      ? day.missions.filter(
+          (mission) => mission.place === place && !agents.has(mission.id),
+        )
+      : [],
+  );
+  return [
+    ...[...new Set(lost)].map((event) => eventText(event, day)),
+    ...homeless.map(({ title }) => `the place of ${quoted(title)}`),
+  ];
 }

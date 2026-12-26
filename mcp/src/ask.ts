@@ -1,6 +1,6 @@
 /** Passes the person's words to Blip's own AI, and does what it proposes only when told. */
 import { change, doneBefore } from "./changes.ts";
-import { argumentSentence, plain, Refusal } from "./words.ts";
+import { argumentSentence, plain, Refusal, Unfinished } from "./words.ts";
 import type { Session } from "./world.ts";
 import { buildSnapshot } from "@/ai/snapshot";
 import type { EarlierTurn } from "@/ai/types";
@@ -58,7 +58,41 @@ const TOOL_OF: Record<AiCommandName, string> = {
 const LOOKS = new Set<AiCommandName>(["find_place", "list_missions"]);
 
 /** One proposal, named after the tool that does the same. */
-const planned = ({ name, args }: Proposal) => ({ tool: TOOL_OF[name], args });
+const planned = ({ name, args }: Proposal) => ({
+  tool: TOOL_OF[name],
+  args,
+  ...(args.use_current_location === true && { problem: ONLY_THE_APP }),
+});
+const ONLY_THE_APP =
+  "Only the app on the phone knows where the person is. They can save the place there, or you find it with search_places.";
+
+/**
+ * A plan as calls that the tools here take. New missions go into one call, because only
+ * there can one wait for another by its `ref`.
+ */
+function callsFor(changes: readonly Proposal[]) {
+  const missions = changes
+    .filter(({ name }) => name === "create_mission")
+    .map(({ args }) => args);
+  const first = changes.findIndex(({ name }) => name === "create_mission");
+  return changes.flatMap((proposal, index) => {
+    if (proposal.name !== "create_mission") return [planned(proposal)];
+    return index === first
+      ? [{ tool: TOOL_OF.create_mission, args: { missions } }]
+      : [];
+  });
+}
+
+/** Said with a plan in which one call points to what another one makes. */
+const REFS =
+  'Where a call has a ref such as "new-1" that it does not make itself, put the id that the call before it returned.';
+const pointsToNew = (changes: readonly Proposal[]) =>
+  changes.some(
+    ({ name, args }) =>
+      (name !== "create_mission" &&
+        JSON.stringify([args.after, args.place_id]).includes('"new-')) ||
+      (name === "save_place" && "ref" in args),
+  );
 
 async function answerTo(
   session: Session,
@@ -120,23 +154,32 @@ export async function askBlip(
   if (!run)
     return {
       changed: false,
-      would_do: changes.map(planned),
-      next: "Nothing was changed. Make these changes with the tools named here, or call ask_blip again with run: true.",
+      would_do: callsFor(changes),
+      next: `Nothing was changed. After a yes to this plan, make these calls. ask_blip with run: true plans again, so it can do something else than this.${pointsToNew(changes) ? ` ${REFS}` : ""}`,
     };
 
   for (const { name, args } of changes) {
+    // The app's own undo takes back the last change, whoever made it, and for good.
+    if (name === "undo")
+      throw new Refusal(
+        "Nothing was changed. This takes something back: call undo, which says first what would be lost.",
+      );
     const checked = aiCommandSchemas[name].safeParse(args);
     if (!checked.success) throw new Refusal(argumentSentence(checked.error));
   }
-  return {
-    ...says,
-    ...(await change(
-      session,
-      day,
-      call,
-      changes,
-      () =>
-        `Did ${changes.length === 1 ? "1 change" : `${changes.length} changes`}.`,
-    )),
-  };
+  try {
+    const done = await change(session, day, call, changes, () =>
+      changes.length === 1 ? "Did 1 change." : `Did ${changes.length} changes.`,
+    );
+    return { ...says, ...done };
+  } catch (error) {
+    if (!(error instanceof Unfinished)) throw error;
+    // The same call again would not do the rest: the AI may plan it differently.
+    return {
+      changed: "unknown",
+      done: "Blip's API stopped answering, so a part of this plan may be done, or all of it.",
+      would_do: callsFor(changes),
+      next: `Look with get_history what is done, and do the rest with these calls. Don't send this to ask_blip again.${pointsToNew(changes) ? ` ${REFS}` : ""}`,
+    };
+  }
 }

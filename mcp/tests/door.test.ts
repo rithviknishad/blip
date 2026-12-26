@@ -1,4 +1,5 @@
 /** Who gets in, and what never gets out. */
+import net from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   connect,
@@ -68,6 +69,7 @@ describe("the protocol", () => {
     expect(deletes.map(({ name }) => name)).toEqual([
       "delete_mission",
       "delete_place",
+      "undo",
     ]);
   });
 });
@@ -156,6 +158,36 @@ describe("misuse", () => {
     const days = Array(6000).fill(1);
     expect(await agent.refused("set_days", { days })).toMatch(/maximum/);
     expect(world.api.writes).toEqual([]);
+  });
+
+  it("lives on when the API answers with a status that makes no sense", async () => {
+    const agent = await world.connect();
+    for (const status of [205, 304, 700]) {
+      world.api.raw = status;
+      expect((await post(LIST, signed)).status).toBe(503);
+    }
+    world.api.raw = null;
+    expect((await agent.ok("get_day")).weekday).toBe("Monday");
+  });
+
+  it.each(["headers", "body"])("gives up on slow %s", async (part) => {
+    const quick = await start(undefined, 200);
+    const { port } = new URL(quick.url);
+    const socket = net.connect(Number(port), "127.0.0.1");
+    socket.write(
+      part === "headers"
+        ? "POST /mcp HTTP/1.1\r\nHost: x\r\n"
+        : `POST /mcp HTTP/1.1\r\nHost: x\r\nAuthorization: ${signed.Authorization}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nContent-Length: 99\r\n\r\n{`,
+    );
+    const from = performance.now();
+    const said = await new Promise<string>((resolve) => {
+      let text = "";
+      socket.on("data", (chunk) => (text += chunk.toString()));
+      socket.on("close", () => resolve(text));
+    });
+    expect(said).toMatch(/^HTTP\/1\.1 408/);
+    expect(performance.now() - from).toBeLessThan(1000);
+    await quick.close();
   });
 
   it("shows no key in a note, an error or an answer", async () => {

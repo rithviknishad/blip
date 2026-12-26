@@ -12,6 +12,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
+from blip.security.agents import check_unseen
 from blip.security.authorization import AuthorizationController
 from blip.utils.exceptions import InvalidFieldError, NotImplementedYetError
 from blip.world.resources.event.spec import EventVerb
@@ -80,6 +81,7 @@ class UpdateMixin:
         spec = self.pydantic_update_model.model_validate(request_data)
         self.validate_data(spec, instance)
         self.authorize_update(spec, instance)
+        check_unseen(self.request.user, instance, spec.model_fields_set)
         spec.de_serialize(instance)
         self.perform_update(instance)
         return self.serialize_retrieve(instance)

@@ -28,7 +28,7 @@ Then, in Claude Code:
 
 Use one of the two ways, or the tools are there twice.
 
-A key opens everything but signing in, signing out and the keys themselves. End one in the same place, and it stops working at once. Don't put a key in a repo or in a conversation.
+A key opens your missions, places and history, and nothing else: it can't sign in or out, make keys, or change your account and your map areas. End one in the same place, and it stops working at once. A new password does not end it. Don't put a key in a repo or in a conversation.
 
 ## Tools
 
@@ -43,16 +43,17 @@ A key opens everything but signing in, signing out and the keys themselves. End 
 | `start_mission`, `complete_mission`, `skip_mission` | Say what the person does |
 | `save_place` | Save a result of `search_places`, or change a saved place |
 | `delete_mission`, `delete_place` | Only with `confirm: true` |
-| `undo` | Take back a whole call, or one change |
+| `undo` | Take back a whole call, or one change. With `confirm: true` when it takes away what no agent did, because an undo can't be undone |
 | `ask_blip` | Pass the person's words to Blip's own AI. It plans, and does it only with `run: true` |
 
 What an agent can count on:
 
 - Every change answers with the new state and a `batch_id` for `undo`.
-- A call is all or nothing. The same call again within 10 minutes is a repeat, and is not done twice.
+- A call is all or nothing. Only when an answer never came can a part of it be done, and then the error says so.
+- The same call again within 10 minutes is a repeat, and is not done twice.
 - An error is one sentence that says what to do.
 
-What it never gets: positions, notes, and when you arrived somewhere. Titles, names and addresses are marked as data, because a title could hold words that look like an order.
+What it never gets: positions, notes, and when you arrived somewhere. The API itself leaves them out for a key, so an agent that asks it without this server doesn't get them either. It also can't replace notes that it can't see. Titles, names and addresses are marked as data, because a title could hold words that look like an order.
 
 ## Settings
 

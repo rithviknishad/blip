@@ -136,6 +136,18 @@ assert.equal(noodles.source, "osm");
 assert.equal(typeof noodles.latitude, "number");
 ok(`${saved.done} The API has its position, and the agent never saw it`);
 
+// The same key without the MCP server: the API itself keeps what is private.
+for (const path of ["place/", `place/${noodles.id}/`, "mission/", "event/"]) {
+  const answer = await api("GET", path, key);
+  assert.equal(answer.status, 200, path);
+  said.push(JSON.stringify(answer.body));
+}
+const seen = await api("GET", `place/${noodles.id}/`, key);
+assert.deepEqual([seen.body.latitude, seen.body.longitude], [null, null]);
+const moved = await api("PATCH", "user/me/", key, { timezone: "UTC" });
+assert.equal(moved.status, 403);
+ok("the key alone, without the MCP server, gets no position either");
+
 const refused = await call("delete_place", { place_id: noodles.id });
 assert.equal(refused.isError, true);
 ok(`without confirm: ${refused.text}`);

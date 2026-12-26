@@ -49,7 +49,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "blip.users.middleware.AgentKeyGate",
+    "blip.users.middleware.AgentGate",
 ]
 
 # STORAGE

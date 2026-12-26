@@ -41,7 +41,7 @@ Every request that changes a place or a mission sends these. The server writes o
 |---|---|
 | `Blip-Command-Id` | UUID, required. Sending it again returns the first response and changes nothing |
 | `Blip-Batch-Id` | UUID, optional. Groups the commands from one sentence so one Undo reverts all |
-| `Blip-Source` | `form`, `text`, `voice`, `suggestion`, `map`, `gps` or `agent` (over MCP). Default `form` |
+| `Blip-Source` | `form`, `text`, `voice`, `suggestion`, `map`, `gps` or `agent` (over MCP). Default `form`. For a request with an access token it is always `agent` |
 | `Blip-Occurred-At` | Instant, optional. When it happened on the device. Default now |
 
 ## Resources
@@ -75,7 +75,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **Auth** `auth/login/` takes `{username, password}` and returns `{access, refresh}`. `auth/token/refresh/` takes `{refresh}` and returns a new pair. `auth/logout/` ends every session. Access lasts 15 minutes, refresh 90 days and is renewed at each use.
 
-**Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press. `near` is the centre of the map, rounded to one decimal (about 10 km). It is never the user's position.
+**Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press. `near` is the centre of the map, rounded to one decimal (about 10 km). It is never the user's position. When an access token asks without `near`, the server takes the middle of the saved places.
 
 **Area** `{id, cell, name, state, error, bytes, file, is_home, created_date, modified_date}` (ADR 0025)
 
@@ -91,7 +91,11 @@ Every request that changes a place or a mission sends these. The server writes o
 **Access token** `{id, name, prefix, read_only, last_used_at, created_date}` (ADR 0027)
 
 - For agents. `POST user/token/` takes `{name, read_only}` and answers with the same fields and `token`, once. Only its SHA-256 is stored. `DELETE user/token/{id}/` ends it at once.
-- It is sent as `Authorization: Bearer blip_...`, like a login. It opens every route except `auth/` and `user/token/`. With `read_only`, any method but GET answers 403.
+- It is sent as `Authorization: Bearer blip_...`, like a login. With `read_only`, any method but GET answers 403.
+- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, and for reading only `user/me/` and `area/`. A new route is closed until it is added there.
+- **It never gets what is private.** `latitude`, `longitude` and `source` of a saved place, `notes`, and `cell` and `file` of an area are null in every answer. A null in `notes` says that there are some, and `""` that there are none. Events with the verb `arrived`, and those that undid one, are not there at all. Results of `place/search_external/` keep their position, because the map is public.
+- It can't replace what it can't see. `notes` that are not empty, and the position of a saved place, answer 400 with the field in `loc`. So does undoing such a change, unless an agent made it and nobody changed it since. It can't record `arrived`.
+- An answer to a sign-in is not changed by any of this.
 
 **AI**
 

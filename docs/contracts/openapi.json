@@ -1924,7 +1924,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Centre of the map as `latitude,longitude`, one decimal each"
+            "description": "Centre of the map as `latitude,longitude`, one decimal each. For an agent's key that sends none, it is the middle of the places."
           },
           {
             "in": "query",
@@ -4654,7 +4654,8 @@
       "agentKey": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "blip_..."
+        "bearerFormat": "blip_...",
+        "description": "An agent's key. It opens only some routes, and null stands for what it may not see: docs/contracts/README.md, Access token."
       },
       "jwtAuth": {
         "type": "http",

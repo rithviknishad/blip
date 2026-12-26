@@ -1,6 +1,7 @@
 /**
  * The server with a fake API behind it, and the official client in front. The fake API
- * is the app's own mock server, which follows docs/contracts/README.md.
+ * is the app's own mock server, which follows docs/contracts/README.md. That one knows no
+ * keys, so what an "Access token" may see and change is done here.
  */
 import { createApp } from "../src/app.ts";
 import { MockDb } from "@/mocks/db";
@@ -18,6 +19,8 @@ export const READ_ONLY_KEY = `blip_readonly_${"r".repeat(43)}`;
 /** Monday in the sample world, 20 minutes before the first mission. */
 export const MONDAY = "2026-12-28T06:20:00+05:30";
 const API_HOST = "blip-api";
+export const NO_ANSWER =
+  "Blip's API did not answer, so this may be done or not. Send exactly the same call again within 10 minutes: it does nothing twice.";
 
 export interface Sent {
   method: string;
@@ -38,8 +41,25 @@ async function bodyOf(request: http.IncomingMessage) {
   return Buffer.concat(chunks).toString();
 }
 
-const error = (status: number, type: string, msg: string) =>
-  Response.json({ errors: [{ type, msg }] }, { status });
+const error = (status: number, type: string, msg: string, loc?: string[]) =>
+  Response.json({ errors: [{ type, msg, loc }] }, { status });
+
+const PRIVATE = ["latitude", "longitude", "notes", "cell", "file"];
+
+/** What a key gets instead of an answer for the app: null for what is private. */
+function forAKey(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(forAKey);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([name, child]) => [
+      name,
+      child !== "" &&
+      (PRIVATE.includes(name) || (name === "source" && "latitude" in value))
+        ? null
+        : forAKey(child),
+    ]),
+  );
+}
 
 export class FakeApi {
   readonly db = new MockDb();
@@ -50,6 +70,8 @@ export class FakeApi {
   readonly sent: Sent[] = [];
   /** Answers instead of the mock server when it returns something. */
   intercept: (sent: Sent) => Response | "hang up" | undefined = () => undefined;
+  /** A bare status for every answer, also one that `Response` can't hold. */
+  raw: number | null = null;
   readonly #handlers = createHandlers(this.db);
 
   readonly server = http.createServer((request, response) => {
@@ -57,6 +79,7 @@ export class FakeApi {
       const { method = "GET", url = "/", headers } = request;
       const sent = { method, path: url, headers, body: await bodyOf(request) };
       this.sent.push(sent);
+      if (this.raw !== null) return response.writeHead(this.raw).end();
       const answer = await this.#answer(sent);
       if (answer === "hang up") return request.socket.destroy();
       response
@@ -77,16 +100,65 @@ export class FakeApi {
       return error(403, "permission_denied", "This key may only read.");
     const own = this.intercept(sent);
     if (own) return own;
+    if (method === "PATCH" && this.#hides(path, body))
+      return error(400, "validation_error", "A key can't see that.", ["notes"]);
     const request = new Request(`http://${API_HOST}${path}`, {
       method,
       headers: {
         ...(headers as Record<string, string>),
         authorization: `Bearer mock-access.${Date.now() + 60_000}.x`,
+        "blip-source": "agent",
       },
       body: body || undefined,
     });
     const response = await getResponse(this.#handlers, request);
-    return response ?? error(404, "object_not_found", "No such route.");
+    if (!response) return error(404, "object_not_found", "No such route.");
+    if (response.status !== 200 || path.includes("search_external"))
+      return response;
+    let answer = (await response.json()) as object;
+    if (path.startsWith("/api/v1/event/?")) {
+      const { results } = answer as { results: { verb: string }[] };
+      const seen = results.filter(({ verb }) => verb !== "arrived");
+      answer = { count: seen.length, results: seen };
+    }
+    return Response.json(forAKey(answer));
+  }
+
+  /** What the person does in the app meanwhile. Gives the event that it wrote. */
+  async person(
+    method: "POST" | "PATCH" | "DELETE",
+    path: string,
+    body: object | undefined,
+    { at, source = "form" }: { at: Date; source?: string },
+  ) {
+    // Later than what came before, also for a clock that counts milliseconds.
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    const command_id = crypto.randomUUID();
+    const response = await getResponse(
+      this.#handlers,
+      new Request(`http://${API_HOST}/api/v1/${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer mock-access.${Date.now() + 60_000}.x`,
+          "Blip-Command-Id": command_id,
+          "Blip-Source": source,
+          "Blip-Occurred-At": at.toISOString(),
+        },
+        body: body && JSON.stringify(body),
+      }),
+    );
+    if (!response?.ok) throw new Error(`${path}: ${await response?.text()}`);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    return this.db.state.events.find(
+      ({ event }) => event.command_id === command_id,
+    )!.event;
+  }
+
+  /** Whether this would replace notes that are there. */
+  #hides(path: string, body: string) {
+    const { missions, places } = this.db.state;
+    const row = [...missions, ...places].find(({ id }) => path.includes(id));
+    return row?.notes !== "" && "notes" in (JSON.parse(body) as object);
   }
 
   /** What changed something: the writes, without the reads. */
@@ -163,13 +235,14 @@ export async function connect(
   return new Agent(client);
 }
 
-export async function start(at = MONDAY): Promise<World> {
+export async function start(at = MONDAY, patience?: number): Promise<World> {
   const api = new FakeApi();
   const clock = { now: new Date(at) };
   const notes: string[] = [];
   const app = createApp({
     api: { url: await listen(api.server), host: API_HOST },
     now: () => clock.now,
+    patience,
     note: (...parts) => notes.push(parts.join(" ")),
   });
   const url = await listen(app);

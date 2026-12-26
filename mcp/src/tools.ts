@@ -6,8 +6,12 @@
 import { askBlip } from "./ask.ts";
 import {
   change,
+  doneBefore,
+  eventsBefore,
   eventText,
   findPlaces,
+  notByAgents,
+  REPEATED,
   unchanged,
   undoChange,
 } from "./changes.ts";
@@ -121,21 +125,21 @@ const reading = [
     title: "The day",
     description: `See the person's day. Call this first, and again when time has passed.
 
-Returns the time on the person's clock, the objective (the one mission to do next, and "because" says why that one), and today's missions by status: active, overdue, available, upcoming, locked, missed, done, skipped. Each has its id, times, place, and "why" it has that status. Blip works these out itself, so repeat them and never work out a status or a time yourself.
+Returns the time on the person's clock, the objective (the one mission to do next, and "because" says why that one), and all of today's missions by status: active, overdue, available, upcoming, locked, missed, done, skipped. Each has its id, times, place, and "why" it has that status. Blip works these out itself, so repeat them and never work out a status or a time yourself.
 
-Missions of other days are not here: see list_missions.`,
+Missions of other days are not here, and "other_missions" counts them: see list_missions.`,
     input: z.strictObject({}),
     hints: { reads: true },
     async run(_args, session) {
       const day = await session.day();
-      const { now, weekday, timezone, missions } = buildSnapshot(day);
-      const ids = new Set(
-        missions.flatMap(({ id, status }) =>
-          status === "dormant" ? [] : [id],
-        ),
-      );
+      // Not its missions: it keeps the first 60, and a full day has more.
+      const { now, weekday, timezone } = buildSnapshot(day);
       // In the order of the app: what can be done now comes first.
-      const today = inOrder(day).filter(({ id }) => ids.has(id));
+      const today = inOrder(day).filter(({ derived }) =>
+        derived.status === "done" || derived.status === "skipped"
+          ? derived.occurrence_date === now.slice(0, 10)
+          : derived.status !== "dormant",
+      );
       const next = plainNext(day);
       return {
         now,
@@ -184,9 +188,9 @@ Returns up to ${PAGE} at a time, first what can be done now. "dormant" means not
   tool({
     name: "get_mission",
     title: "One mission",
-    description: `See everything about one mission: its dates and times, how it repeats, its next days, what it waits for and what waits for it. Call it before you change how a mission repeats or its single dates.
+    description: `See everything about one mission: its dates and times, how it repeats, what it waits for and what waits for it. Call it before you change how a mission repeats or its single dates.
 
-"has_notes" means that the person wrote notes. They are private: you can't read them, and setting "notes" replaces them.`,
+"next_days" are the dates of the next 7 days only. "single_dates" are all coming dates that have their own times or are cancelled, however far away. "has_notes" means that there are notes. They are private: you can't read or replace them.`,
     input: z.strictObject({ mission_id: missionId }),
     hints: { reads: true },
     async run({ mission_id }, session) {
@@ -228,8 +232,7 @@ Returns up to 8 results with name, address, category and a result_id for save_pl
     input: commands.find_place,
     hints: { reads: true, outside: true },
     async run({ query }, session) {
-      const day = await session.day();
-      const found = await findPlaces(session, day, query);
+      const found = await findPlaces(session, query);
       return {
         results: found.map(({ name, address, category, osm_id }) => ({
           result_id: resultId(query, osm_id),
@@ -246,7 +249,7 @@ Returns up to 8 results with name, address, category and a result_id for save_pl
     title: "What happened",
     description: `See what was added, changed, started, finished, skipped, deleted or undone, newest first, and by whom. Use it when the person asks what happened, or to find the event_id or batch_id for undo.
 
-"by" is "agent" for you and other agents, "text" or "voice" for Blip's own AI, and else the person.`,
+"by" is "agent" for you and other agents, "text", "voice" or "suggestion" for Blip's own AI, and else the person.`,
     input: z.strictObject({
       mission_id: missionId.optional(),
       days: z
@@ -300,6 +303,8 @@ function differs(mission: MissionRead, fields: Record<string, unknown>) {
   );
 }
 
+const DELETED = `That is deleted. ${REPEATED}`;
+
 const { place_id: _place, ...placeShape } = commands.save_place.shape;
 const {
   ref: _ref,
@@ -349,7 +354,7 @@ It is all or nothing. Returns the new missions with their status, and a batch_id
   tool({
     name: "update_mission",
     title: "Change a mission",
-    description: `Change one mission for good: its title, kind, place, dates, times, how it repeats or what it waits for. Send only what changes; null clears a field. "recurrence" and "after" replace the old ones, so read them with get_mission first.
+    description: `Change one mission for good: its title, kind, place, dates, times, how it repeats or what it waits for. Send only what changes; null clears a field. "recurrence" and "after" replace the old ones, so read them with get_mission first. A recurrence of "once" removes the times of single dates. Notes can be set only where there are none.
 
 For one day or one week that is different, use set_days. When it is done or left out, use complete_mission or skip_mission. Returns the mission as it is now, and a batch_id for undo.`,
     input: commands.update_mission.safeExtend({
@@ -387,7 +392,7 @@ For one day or one week that is different, use set_days. When it is done or left
     title: "Set single dates",
     description: `Set, move or cancel single dates of a repeating mission, such as this week's roster or one day off. Send the whole week in one call. Dates that you don't list stay as they are.
 
-A day off is {"date": "...", "cancelled": true}. An end that is not later than the start is on the next day. Not possible for a mission that happens once: use update_mission. Returns the mission with its next days, and a batch_id for undo.`,
+A day off is {"date": "...", "cancelled": true}. An end that is not later than the start is on the next day. Not possible for a mission that happens once: use update_mission. Returns the mission with its "single_dates", where you can see them, and a batch_id for undo.`,
     input: commands.set_days.safeExtend({ mission_id: missionId }),
     hints: {},
     async run(args, session) {
@@ -430,6 +435,8 @@ Returns the mission as it is now, and a batch_id for undo.`,
     verb: "Finished",
     description: `Mark a mission as done. Use it when the person says that it is done, and never because its time is over.
 
+Leave out "occurrence_date" for the turn of now. It is the date that the turn belongs to, and not the day on which the person did it: something from Monday that is done on Wednesday still counts for Monday.
+
 "also_changed" lists the missions that this unlocked: tell the person. A repeating mission comes back on its next date. Returns the mission as it is now, and a batch_id for undo.`,
   }),
   recording({
@@ -438,7 +445,7 @@ Returns the mission as it is now, and a batch_id for undo.`,
     command: "skip",
     status: "skipped",
     verb: "Skipped",
-    description: `Leave out a mission this time. It counts as settled, so missions that wait for it unlock: "also_changed" lists them. A repeating mission comes back on its next date. To stop it for good, use delete_mission.
+    description: `Leave out a mission this time. It counts as settled, so missions that wait for it unlock: "also_changed" lists them. A repeating mission comes back on its next date. To stop it for good, use delete_mission. Leave out "occurrence_date" for the turn of now, or give the date of another one.
 
 Returns the mission as it is now, and a batch_id for undo.`,
   }),
@@ -453,6 +460,9 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
     hints: { deletes: true },
     async run({ mission_id, confirm }, session) {
       const day = await session.day();
+      const call = { tool: "delete_mission", args: { mission_id } };
+      const before = doneBefore(session, day, call, DELETED);
+      if (before) return before;
       const mission = missionIn(day, mission_id);
       const title = quoted(mission.title);
       if (!confirm)
@@ -462,7 +472,7 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
       return change(
         session,
         day,
-        { tool: "delete_mission", args: { mission_id } },
+        call,
         [{ name: "delete_mission", args: { mission_id } }],
         () => `Deleted ${title}.`,
         { mayDelete: true },
@@ -475,7 +485,7 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
     title: "Save a place",
     description: `Save a place in the person's place book, or change a saved one. Give exactly one of result_id (a result of search_places, for a new place) or place_id (to change that place).
 
-"name" is what the person calls it. Send only the other fields that they told you about, such as opening hours. Look in list_places first, so that no place is there twice. Returns the place with its id, for add_missions, and a batch_id for undo.`,
+"name" is what the person calls it. Send only the other fields that they told you about, such as opening hours. Notes can be set only where there are none. Look in list_places first, so that no place is there twice. Returns the place with its id, for add_missions, and a batch_id for undo.`,
     input: z.strictObject({
       name: placeName,
       result_id: z
@@ -493,10 +503,15 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
       if ((result_id === undefined) === (fields.place_id === undefined))
         throw new Refusal("Give one of result_id or place_id, and not both.");
       if (fields.place_id) placeIn(day, fields.place_id);
+      const call = { tool: "save_place", args: { result_id, ...fields } };
+      const done = `Saved ${quoted(fields.name)}.`;
       let search_result_id: string | undefined;
       if (result_id) {
         const [query, osmId] = searchOf(result_id);
-        const found = await findPlaces(session, day, query);
+        // A search may find something else now. That must not hide that it worked.
+        const before = doneBefore(session, day, call, `${done} ${REPEATED}`);
+        if (before) return before;
+        const found = await findPlaces(session, query);
         if (!found.some(({ osm_id }) => osm_id === osmId))
           throw new Refusal(
             "The map doesn't have this result any more. Call search_places again.",
@@ -506,9 +521,9 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
       return change(
         session,
         day,
-        { tool: "save_place", args: { result_id, ...fields } },
+        call,
         [{ name: "save_place", args: { ...fields, search_result_id } }],
-        () => `Saved ${quoted(fields.name)}.`,
+        () => done,
       );
     },
   }),
@@ -523,6 +538,9 @@ Ask the person first, by name. Send confirm: true only after a clear yes. Withou
     hints: { deletes: true },
     async run({ place_id, confirm }, session) {
       const day = await session.day();
+      const call = { tool: "delete_place", args: { place_id } };
+      const before = doneBefore(session, day, call, DELETED);
+      if (before) return before;
       const name = quoted(placeIn(day, place_id).name);
       const used = day.missions.filter(
         ({ place }) => place === place_id,
@@ -534,7 +552,7 @@ Ask the person first, by name. Send confirm: true only after a clear yes. Withou
       return change(
         session,
         day,
-        { tool: "delete_place", args: { place_id } },
+        call,
         [{ name: "delete_place", args: { place_id } }],
         () =>
           `Deleted ${name}.${used ? ` Missions that have no place now: ${used}.` : ""}`,
@@ -546,18 +564,26 @@ Ask the person first, by name. Send confirm: true only after a clear yes. Withou
   tool({
     name: "undo",
     title: "Undo",
-    description: `Take back a change. Give the batch_id that a change returned, or an event_id from get_history. Without either, it takes back the last change, whoever made it.
+    description: `Take back a change. Give the batch_id that a change returned, or an event_id from get_history. Without either, it takes back the newest change that an agent made. An undo can't be undone.
 
-Say what was undone. A second undo without an id does not go further back: it tells you the change before, and its id.`,
+When it would also take away something that the person or Blip's own AI did, it does nothing and says what that is. Ask the person, and send confirm: true only after a clear yes. Taking back "created" removes the mission or place for good, and delete_mission does not: that one can be undone.
+
+Say what was undone. A second undo without an id does not go further back: it tells you the change before, and its id. "newer" is a later change that somebody else made: when the person meant that one, use its id.`,
     input: z.strictObject({
       batch_id: z
         .uuid()
         .optional()
         .describe("Takes back everything that was done in that one call."),
       event_id: z.uuid().optional().describe("Takes back this one change."),
+      confirm: z
+        .boolean()
+        .default(false)
+        .describe(
+          "True only after the person said yes to losing exactly what this tool named.",
+        ),
     }),
-    hints: {},
-    async run({ batch_id, event_id }, session) {
+    hints: { deletes: true },
+    async run({ batch_id, event_id, confirm }, session) {
       if (batch_id && event_id)
         throw new Refusal("Give batch_id or event_id, and not both.");
       const day = await session.day();
@@ -566,26 +592,65 @@ Say what was undone. A second undo without an id does not go further back: it te
         ({ id, verb }) =>
           verb !== "undone" && verb !== "arrived" && !undone.has(id),
       );
-      if (event_id || batch_id) {
-        const known = day.events.filter(
-          (event) => event.id === event_id || event.batch_id === batch_id,
+      const last = changes.find(({ source }) => source === "agent");
+      if (!event_id && !batch_id) {
+        // Agents' changes, and what was undone by anybody.
+        const [newest] = day.events.filter(
+          ({ source, verb }) => source === "agent" || verb === "undone",
         );
-        const event = changes.find((item) => known.includes(item));
-        if (event)
-          return undoChange(session, day, event, batch_id ? "batch" : "event");
-        if (known.length > 0)
+        const [newer] = changes;
+        if (!last)
+          return unchanged(
+            newer
+              ? `No agent changed anything that can be undone. The last change is ${eventText(newer, day)}: if the person means that one, call undo with event_id ${newer.id}.`
+              : "There is nothing to undo.",
+          );
+        if (newest?.verb === "undone")
+          return unchanged(
+            `The last change is undone already. The one before is ${eventText(last, day)}: to take that back too, call undo with event_id ${last.id}.`,
+          );
+      }
+      const batch = batch_id ?? (event_id ? null : last?.batch_id);
+      const undoing = changes.filter((event) =>
+        batch ? event.batch_id === batch : event.id === (event_id ?? last?.id),
+      );
+      const [event] = undoing;
+      if (!event) {
+        if (
+          day.events.some(
+            ({ id, ...other }) =>
+              id === event_id || (batch && other.batch_id === batch),
+          )
+        )
           return unchanged("This was undone already, so nothing was changed.");
         throw new Refusal(
           `There is no change with this ${batch_id ? "batch_id" : "event_id"} in the last 40 days. Find it with get_history.`,
         );
       }
-      const last = changes[0];
-      if (!last) return unchanged("There is nothing to undo.");
-      if (day.events.find(({ verb }) => verb !== "arrived")?.verb === "undone")
-        return unchanged(
-          `The last change is undone already. The one before is ${eventText(last, day)}: to take that back too, call undo with event_id ${last.id}.`,
+
+      const lost = notByAgents(undoing, day);
+      if (lost.length > 0 && !confirm)
+        throw new Refusal(
+          `Nothing was undone. This would take away what no agent did: ${lost.slice(0, 5).join(", ")}${lost.length > 5 ? ` and ${lost.length - 5} more` : ""}. An undo can't be undone. Ask the person, and after a clear yes send ${batch ? `batch_id ${batch}` : `event_id ${event.id}`} with confirm: true.`,
         );
-      return undoChange(session, day, last, last.batch_id ? "batch" : "event");
+      const change = await undoChange(
+        session,
+        day,
+        event,
+        batch ? "batch" : "event",
+      );
+      // Only when nobody said which one: the person may have meant their own.
+      const [newer] = changes;
+      if (event_id || batch_id || !newer || newer.source === "agent")
+        return change;
+      return {
+        ...change,
+        newer: {
+          event_id: newer.id,
+          is: eventText(newer, day),
+          next: "Somebody else did this later, and it is still there. If the person meant this one, ask, then call undo with its event_id.",
+        },
+      };
     },
   }),
 
@@ -594,7 +659,7 @@ Say what was undone. A second undo without an id does not go further back: it te
     title: "Ask Blip's AI",
     description: `Pass on what the person said, in any language, to Blip's own AI. It knows the day and turns the words into changes. Use it for a long or mixed request in the person's own words. When you know what to change, the other tools are quicker and exact.
 
-It answers with what it would do and changes nothing. Tell the person, or make the changes yourself with the other tools. With run: true it plans again and does it at once. When it asks something, ask the person, then send their answer as "text" with "earlier". It never deletes. It costs the person a little money each time.`,
+It answers with what it would do and changes nothing. Tell the person, and after a yes make exactly these changes with the other tools. With run: true it plans again, which can come out differently, and does it at once: use that only when the person needs no look at the plan first. When it asks something, ask the person, then send their answer as "text" with "earlier". It never deletes. It costs the person a little money each time.`,
     input: z.strictObject({
       text: z.string().trim().min(1).max(2000).describe("The person's words."),
       earlier: z
@@ -638,18 +703,28 @@ function recording(spec: {
     async run(args, session) {
       const day = await session.day();
       const mission = missionIn(day, args.mission_id);
+      const title = quoted(mission.title);
       const { status, occurrence_date } = mission.derived;
-      const date = args.occurrence_date ?? occurrence_date;
+      const sent = args.occurrence_date as string | undefined;
+      const date = sent ?? occurrence_date;
       if (status === spec.status && date === occurrence_date)
         return unchanged(
-          `${quoted(mission.title)} is ${status} already, so nothing was changed.`,
+          `${title} is ${status} already, so nothing was changed.`,
         );
+      const call = { tool: spec.name, args };
+      // The same words can mean a new turn when a day has ended since.
+      const counted = eventsBefore(session, day, call)?.[0]?.occurrence_date;
+      if (!sent && counted && counted !== occurrence_date)
+        return unchanged(
+          `${title} was ${spec.verb.toLowerCase()} for ${counted} a moment ago, so nothing was changed.${occurrence_date ? ` If the person means its turn of ${occurrence_date} too, send that as occurrence_date.` : ""}`,
+        );
+      const other = sent && sent !== occurrence_date ? ` for ${sent}` : "";
       return change(
         session,
         day,
-        { tool: spec.name, args },
+        call,
         [{ name: spec.command, args }],
-        () => `${spec.verb} ${quoted(mission.title)}.`,
+        () => `${spec.verb} ${title}${other}.`,
       );
     },
   });

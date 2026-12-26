@@ -45,6 +45,8 @@ class CommandMixin:
     def run_command(self, verb, action):
         headers = CommandHeaders.read(self.request.headers)
         user = self.request.user
+        # Whoever holds a key is an agent, whatever the header says.
+        source = CommandSource.agent if user.agent_key else headers.source
         with transaction.atomic():
             # The event claims the ID before any work is done. If the same command is
             # running right now, the unique constraint makes this insert wait for it, and
@@ -54,7 +56,7 @@ class CommandMixin:
                 command_id=headers.command_id,
                 defaults={
                     "verb": verb,
-                    "source": headers.source,
+                    "source": source,
                     "batch_id": headers.batch_id,
                     "created_by": user,
                     "updated_by": user,

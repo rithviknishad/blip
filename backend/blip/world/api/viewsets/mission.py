@@ -147,6 +147,9 @@ class MissionViewSet(
     def handle_record(self, spec):
         instance = self.get_object()
         self.authorize_update(None, instance)
+        if spec.verb == EventVerb.arrived and self.request.user.agent_key:
+            msg = "Only the app knows when somebody arrives."
+            raise InvalidFieldError(msg, loc=["verb"])
         self.event.mission = instance
         self.event.occurrence_date = spec.occurrence_date
         body = EventReadSpec.serialize(self.event).model_dump(mode="json")

@@ -63,12 +63,26 @@ export function missionView(mission: WorldMission, world: World) {
   });
 }
 
+/**
+ * Every date from today on that has times of its own or is cancelled. `next_days` ends
+ * after a week, and a roster is often known for longer.
+ */
+const singleDates = (mission: WorldMission, today: string) =>
+  mission.overrides
+    .filter(({ date }) => date >= today)
+    .map(({ date, window_start, window_end, cancelled }) =>
+      cancelled
+        ? { date, cancelled }
+        : { date, start: window_start, end: window_end },
+    );
+
 /** One mission, with everything that `update_mission` and `set_days` can change. */
 export function missionDetail(mission: WorldMission, world: World) {
   const link = (other: WorldMission) => ({
     ...named(other),
     status: other.derived.status,
   });
+  const today = world.local_now.slice(0, 10);
   return {
     ...missionView(mission, world),
     ...compact({
@@ -78,11 +92,13 @@ export function missionDetail(mission: WorldMission, world: World) {
       window_start: mission.window_start,
       window_end: mission.window_end,
       recurrence: mission.recurrence,
-      next_days: nextDays(mission, world.local_now.slice(0, 10)),
+      next_days: nextDays(mission, today),
+      single_dates: singleDates(mission, today),
       after: missionsOf(mission.after, world).map(link),
       unlocks: world.missions
         .filter(({ after }) => after.includes(mission.id))
         .map(link),
+      // The API gives null for a note that is there, and "" when there is none.
       has_notes: mission.notes !== "" || null,
     }),
   };
