@@ -23,9 +23,9 @@ export async function signIn(page: Page, info: TestInfo) {
   await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
 }
 
-/** From the map to the place book, the way a user goes. */
+/** Goes to the place book. The way in from the map is the settings, in 1M. */
 export async function openPlaces(page: Page) {
-  await page.getByRole("link", { name: "Places" }).click();
+  await page.goto("/places");
 }
 
 /**
