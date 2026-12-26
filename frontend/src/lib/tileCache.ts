@@ -44,7 +44,9 @@ export async function serveTiles(
   load: typeof fetch = fetch,
 ): Promise<Response> {
   const key = keyFor(request);
-  if (request.cache === "reload" || request.cache === "no-store") {
+  // "no-store" is not that: pmtiles says it with every request of Chrome on
+  // Windows, whose own cache mixes ranges up. This one does not.
+  if (request.cache === "reload") {
     // pmtiles does this when the file behind the address has changed.
     await dropFile(cache, request.url);
   } else {

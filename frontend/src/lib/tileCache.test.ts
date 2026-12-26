@@ -48,6 +48,16 @@ describe("serveTiles", () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
+  it("keeps the ranges when the browser's own cache is passed over", async () => {
+    // What pmtiles does with every request of Chrome on Windows.
+    const cache = fakeCache();
+    const load = loader();
+    await serveTiles(cache, range("0-9", { cache: "no-store" }), load);
+    await serveTiles(cache, range("10-19", { cache: "no-store" }), load);
+    await serveTiles(cache, range("0-9", { cache: "no-store" }), load);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps nothing but good ranges", async () => {
     const cache = fakeCache();
     const load = vi.fn<typeof fetch>(

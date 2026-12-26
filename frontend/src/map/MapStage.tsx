@@ -1,13 +1,14 @@
 import { mapCentreAtom, mapInsetsAtom } from "@/atoms/map";
 import { Button } from "@/components/ui/button";
 import { getConfig } from "@/config";
+import { KeptSource } from "@/map/firstTiles";
 import { MAP_PITCH, mapAtom } from "@/map/mapAtom";
-import { keepOwnLayers, loadStyle } from "@/map/style";
+import { keepOwnLayers, loadStyle, tilesAddress } from "@/map/style";
 import { useMapTheme } from "@/map/theme";
 import { useAtomValue, useSetAtom } from "jotai";
 import { addProtocol, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { Protocol } from "pmtiles";
+import { PMTiles, Protocol } from "pmtiles";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,12 @@ import { useTranslation } from "react-i18next";
 setWorkerUrl(workerUrl);
 const pmtiles = new Protocol();
 addProtocol("pmtiles", pmtiles.tile);
+
+/** Opens the map file once, in the way that also keeps its first pieces. */
+function openTiles(tilesUrl: string) {
+  const address = tilesAddress(tilesUrl);
+  if (!pmtiles.get(address)) pmtiles.add(new PMTiles(new KeptSource(address)));
+}
 
 /** The families that the styles name. MapLibre draws with them right away. */
 const MAP_FONTS = ["Figtree Medium", "Barlow Condensed SemiBold"];
@@ -102,6 +109,7 @@ export default function MapStage() {
     document.documentElement.dataset.theme = theme;
     if (!map) return;
     let cancelled = false;
+    if (tilesUrl) openTiles(tilesUrl);
     void Promise.all([loadStyle(theme, tilesUrl), loadFonts()]).then(
       ([style]) => {
         // After a failure the old style is still set, and only a full reload
