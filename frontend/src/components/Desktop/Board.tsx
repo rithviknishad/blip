@@ -1,4 +1,82 @@
-/** The docked mission list of wide screens. Packet 1L. */
+import { mapInsetsAtom } from "@/atoms/map";
+import { Legend } from "@/components/Hud/Legend";
+import { MissionList } from "@/components/MissionList/MissionList";
+import { buttonVariants } from "@/components/ui/button";
+import { timeText } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { useWorld } from "@/world/useWorld";
+import { Link, useLocation, useParams } from "@tanstack/react-router";
+import { useAtomValue } from "jotai";
+import { PlusIcon, SettingsIcon } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+/**
+ * The docked mission list of wide screens: the day, the key and the list. It
+ * steps aside while a sheet is docked on the left. Packet 1L.
+ */
 export function Board() {
-  return null;
+  const { t, i18n } = useTranslation(["mission", "settings"]);
+  const world = useWorld();
+  const insets = useAtomValue(mapInsetsAtom);
+  const missionId = useParams({ strict: false }).missionId ?? null;
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  // The heading is the only h1 of the page, unless a screen brings its own.
+  const [nested, setNested] = useState(false);
+  useLayoutEffect(() => {
+    setNested(
+      [...document.querySelectorAll("h1")].some(
+        (heading) => !ref.current?.contains(heading),
+      ),
+    );
+  }, [pathname]);
+
+  if (insets.left > 0) return null;
+
+  const day = world.local_now.slice(0, 10);
+  const weekday = new Intl.DateTimeFormat(i18n.language, {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00Z`));
+  const Heading = nested ? "h2" : "h1";
+
+  return (
+    <aside
+      ref={ref}
+      className="board glass"
+      aria-label={t("mission:list_title")}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Heading className="disp text-[34px] uppercase">
+            {t("mission:list_title")}
+          </Heading>
+          <p style={{ color: "var(--ink-soft)" }}>
+            {weekday}, {timeText(world.local_now.slice(11), i18n.language)}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            to="/missions/new"
+            aria-label={t("mission:new_title")}
+            className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
+          >
+            <PlusIcon aria-hidden />
+          </Link>
+          <Link
+            to="/settings"
+            aria-label={t("settings:title")}
+            className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
+          >
+            <SettingsIcon aria-hidden />
+          </Link>
+        </div>
+      </div>
+      <Legend />
+      <div className="scroll">
+        <MissionList selectedId={missionId} />
+      </div>
+    </aside>
+  );
 }

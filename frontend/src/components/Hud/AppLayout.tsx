@@ -43,10 +43,10 @@ export function AppLayout() {
       {docked && <Board />}
       <header
         className={cn(
-          "top",
-          // A docked sheet is wider than the board. On a small screen the
-          // day has no room beside it.
-          inSheet && "lg:left-115 max-xl:[&>.today]:hidden",
+          // On a small screen the day has no room beside the objective.
+          "top max-xl:[&>.today]:hidden",
+          // A docked sheet is wider than the board.
+          inSheet && "lg:left-115",
         )}
       >
         <div className="objective max-w-full">

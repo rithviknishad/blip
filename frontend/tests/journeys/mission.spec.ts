@@ -125,21 +125,22 @@ test("a long title is cut, not scrolled, and a quick second tap does not finish"
   await page.goto("/missions");
 
   await test.step("a long blocker title fits the card", async () => {
-    // The sample has no long title, so the saved state of the mock is changed,
-    // once the list has loaded and nothing else is still writing to it.
+    // The sample has no long title. The mock's saved state is changed before the
+    // app starts, because a request that is still running would write it back.
     await expect(
       page
         .getByRole("region", { name: "Missions" })
         .getByRole("heading", { name: "Locked" }),
     ).toBeVisible();
-    await page.evaluate((title) => {
+    await page.addInitScript((title) => {
       const state = JSON.parse(
         sessionStorage.getItem("blip.mock.state") ?? "{}",
       );
-      const ferry = state.missions.find(
+      const ferry = state.missions?.find(
         (mission: { id: string }) =>
           mission.id === "20000000-0000-4000-8000-000000000001",
       );
+      if (!ferry) return;
       ferry.title = title;
       sessionStorage.setItem("blip.mock.state", JSON.stringify(state));
     }, LONG);

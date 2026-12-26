@@ -243,7 +243,8 @@ def report(results, total_jobs, spent, stopped, args):
     right = sum(r["right"] for r in results)
     total = total_jobs
     for r in results:
-        if not r["right"]:
+        # The fake provider answers everything the same, so being wrong is no news.
+        if not r["right"] and args.provider != "fake":
             print(f"FAIL {r['kind']}/{r['id']} run {r['run']}: {r['reason']}")
     if stopped:
         print(f"STOPPED at the cost limit: {not_run} requests not run")

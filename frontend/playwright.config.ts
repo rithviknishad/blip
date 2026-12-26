@@ -50,7 +50,12 @@ export default defineConfig({
   timeout: 30_000,
   use: { baseURL: mockUrl, locale: "en-US", trace: "retain-on-failure" },
   projects: [
-    { name: "iphone", use: iphone },
+    {
+      name: "iphone",
+      // Wide-screen journeys (the board, 1L) run on the desktop project only.
+      testIgnore: "desktop.spec.ts",
+      use: iphone,
+    },
     {
       name: "desktop",
       // Phone-only journeys (the legend) are for the phone project.
