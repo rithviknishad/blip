@@ -539,7 +539,6 @@
     "/api/v1/mission/": {
       "get": {
         "operationId": "mission_list",
-        "description": "Answers 501 to every signed-in request. The packet that builds the route removes it.",
         "parameters": [
           {
             "in": "query",
@@ -603,7 +602,6 @@
       },
       "post": {
         "operationId": "mission_create",
-        "description": "Answers 501 to every signed-in request. The packet that builds the route removes it.",
         "parameters": [
           {
             "in": "header",
@@ -706,7 +704,6 @@
     "/api/v1/mission/{id}/": {
       "get": {
         "operationId": "mission_retrieve",
-        "description": "Answers 501 to every signed-in request. The packet that builds the route removes it.",
         "parameters": [
           {
             "in": "path",
@@ -762,7 +759,6 @@
       },
       "patch": {
         "operationId": "mission_partial_update",
-        "description": "Answers 501 to every signed-in request. The packet that builds the route removes it.",
         "parameters": [
           {
             "in": "header",
@@ -871,7 +867,6 @@
       },
       "delete": {
         "operationId": "mission_destroy",
-        "description": "Answers 501 to every signed-in request. The packet that builds the route removes it.",
         "parameters": [
           {
             "in": "header",
@@ -1190,7 +1185,6 @@
     "/api/v1/place/": {
       "get": {
         "operationId": "place_list",
-        "description": "Makes every write a command: it happens once per `Blip-Command-Id`, and it writes one\nevent in the same transaction. Put this first in the list of base classes.\n\nCreate, update and destroy already use it. Any other action that writes calls\n`self.run_command(verb, action)`, where `action` does the work and returns the\nresponse. Inside `action`, `self.event` is the event being written.",
         "parameters": [
           {
             "in": "query",
@@ -1254,7 +1248,6 @@
       },
       "post": {
         "operationId": "place_create",
-        "description": "Makes every write a command: it happens once per `Blip-Command-Id`, and it writes one\nevent in the same transaction. Put this first in the list of base classes.\n\nCreate, update and destroy already use it. Any other action that writes calls\n`self.run_command(verb, action)`, where `action` does the work and returns the\nresponse. Inside `action`, `self.event` is the event being written.",
         "parameters": [
           {
             "in": "header",
@@ -1357,7 +1350,6 @@
     "/api/v1/place/{id}/": {
       "get": {
         "operationId": "place_retrieve",
-        "description": "Makes every write a command: it happens once per `Blip-Command-Id`, and it writes one\nevent in the same transaction. Put this first in the list of base classes.\n\nCreate, update and destroy already use it. Any other action that writes calls\n`self.run_command(verb, action)`, where `action` does the work and returns the\nresponse. Inside `action`, `self.event` is the event being written.",
         "parameters": [
           {
             "in": "path",
@@ -1413,7 +1405,6 @@
       },
       "patch": {
         "operationId": "place_partial_update",
-        "description": "Makes every write a command: it happens once per `Blip-Command-Id`, and it writes one\nevent in the same transaction. Put this first in the list of base classes.\n\nCreate, update and destroy already use it. Any other action that writes calls\n`self.run_command(verb, action)`, where `action` does the work and returns the\nresponse. Inside `action`, `self.event` is the event being written.",
         "parameters": [
           {
             "in": "header",
@@ -1522,7 +1513,6 @@
       },
       "delete": {
         "operationId": "place_destroy",
-        "description": "Makes every write a command: it happens once per `Blip-Command-Id`, and it writes one\nevent in the same transaction. Put this first in the list of base classes.\n\nCreate, update and destroy already use it. Any other action that writes calls\n`self.run_command(verb, action)`, where `action` does the work and returns the\nresponse. Inside `action`, `self.event` is the event being written.",
         "parameters": [
           {
             "in": "header",
@@ -1682,7 +1672,6 @@
     "/api/v1/user/me/": {
       "get": {
         "operationId": "user_me",
-        "description": "Not a command: it changes no place or mission, so it writes no event.",
         "tags": [
           "user"
         ],

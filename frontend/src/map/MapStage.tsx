@@ -2,7 +2,7 @@ import { mapCentreAtom, mapInsetsAtom } from "@/atoms/map";
 import { Button } from "@/components/ui/button";
 import { getConfig } from "@/config";
 import { MAP_PITCH, mapAtom } from "@/map/mapAtom";
-import { loadStyle } from "@/map/style";
+import { keepOwnLayers, loadStyle } from "@/map/style";
 import { useMapTheme } from "@/map/theme";
 import { useAtomValue, useSetAtom } from "jotai";
 import { addProtocol, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
@@ -106,7 +106,11 @@ export default function MapStage() {
       ([style]) => {
         // After a failure the old style is still set, and only a full reload
         // makes MapLibre ask for the tile file again.
-        if (!cancelled) map.setStyle(style, { diff: attempt === 0 });
+        if (!cancelled)
+          map.setStyle(style, {
+            diff: attempt === 0,
+            transformStyle: keepOwnLayers,
+          });
       },
     );
     return () => {

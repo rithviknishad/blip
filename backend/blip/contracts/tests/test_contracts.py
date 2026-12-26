@@ -6,26 +6,13 @@ from tempfile import TemporaryDirectory
 from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, override_settings
+from django.urls import resolve
 
 from blip.contracts.examples import build_examples
 from blip.utils.tests.base import BlipAPITestBase
+from blip.world.api.viewsets.base import StubMixin
 
 ID = "20000000-0000-4000-8000-000000000001"
-# The routes that work. A packet that builds a route moves it here.
-BUILT = {
-    "auth_login",
-    "auth_logout",
-    "auth_token_refresh",
-    "event_list",
-    "event_undo",
-    "place_create",
-    "place_destroy",
-    "place_list",
-    "place_partial_update",
-    "place_retrieve",
-    "user_me",
-    "user_me_update",
-}
 
 
 def read(name):
@@ -93,11 +80,15 @@ class RoutesTest(BlipAPITestBase):
         url = item["path"].replace("{id}", ID)
         return self.command(item["method"].lower(), url, {})
 
-    def test_routes_that_are_not_built_say_so(self):
+    def test_a_route_says_that_it_is_not_built_only_while_it_is_a_stub(self):
         for item in read("examples/index.json"):
-            if item["operation_id"] not in BUILT:
-                with self.subTest(item["operation_id"]):
-                    self.assert_error(self.send(item), 501, "not_implemented")
+            view = resolve(item["path"].replace("{id}", ID)).func
+            with self.subTest(item["operation_id"]):
+                response = self.send(item)
+                if issubclass(view.cls, StubMixin):
+                    self.assert_error(response, 501, "not_implemented")
+                else:
+                    self.assertNotEqual(response.status_code, 501)
 
     def test_every_route_but_signing_in_needs_a_token(self):
         self.sign_out()

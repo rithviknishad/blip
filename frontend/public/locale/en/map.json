@@ -12,5 +12,7 @@
   "label": "Map",
   "credit": "© OpenStreetMap",
   "no_tiles": "The city map isn't set up on this site yet. Your places and missions still work.",
-  "no_webgl": "This browser can't draw the map. Your missions still work."
+  "no_webgl": "This browser can't draw the map. Your missions still work.",
+  "short_2d": "2D",
+  "short_3d": "3D"
 }

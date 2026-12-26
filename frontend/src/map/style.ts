@@ -36,6 +36,31 @@ export function applyTiles(
   return { ...style, sources };
 }
 
+/** Sources and layers that the app adds to the map have IDs that start so. */
+export const OWN_PREFIX = "blip-";
+
+/**
+ * Carries the app's own sources and layers over to the next theme. MapLibre
+ * would drop them, because they are not in the new style.
+ */
+export function keepOwnLayers(
+  previous: StyleSpecification | undefined,
+  next: StyleSpecification,
+): StyleSpecification {
+  if (!previous) return next;
+  const own = Object.entries(previous.sources).filter(([id]) =>
+    id.startsWith(OWN_PREFIX),
+  );
+  return {
+    ...next,
+    sources: { ...next.sources, ...Object.fromEntries(own) },
+    layers: [
+      ...next.layers,
+      ...previous.layers.filter(({ id }) => id.startsWith(OWN_PREFIX)),
+    ],
+  };
+}
+
 export async function loadStyle(
   theme: MapTheme,
   tilesUrl: string | null | undefined,

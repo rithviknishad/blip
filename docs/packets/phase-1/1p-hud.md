@@ -45,8 +45,8 @@ Goal: the live map shows my missions, the one current objective, and a moment wo
 7. `HomePage.tsx`: only the hidden `h1`. The link to the places moves to the settings. `openPlaces` in the test helpers becomes `await page.goto("/places")`.
 
 ## Acceptance
-- [ ] `hud.test.tsx`: the objective for each status, from the brief and without it, a brief that points to a locked mission; the counts; hiding a kind; all clear; no missions
-- [ ] The journey on both projects, with `setSampleTime` and `standInSampleWorld`: markers of the sample world; the ferry as the objective, "6:40 AM" and a distance; hiding the chores removes their markers; a tap on a marker opens its card; a completion shows the banner, which is gone in under 2 s and never stops a tap below it; the HUD fades after 6 s and returns (use `page.clock.runFor`). `expectAccessible` on the map
+- [ ] `hud.test.tsx`: the objective for each status, from the brief and without it, a brief that points to a locked mission; the counts; hiding a kind; all clear; no missions; the banner shows the title of `completedTitleAtom`, has `pointer-events: none`, and is gone after 2 s
+- [ ] The journey on both projects, with `setSampleTime` and `standInSampleWorld`: markers of the sample world; the ferry as the objective, "6:40 AM" and a distance; hiding the chores removes their markers; a tap on a marker changes the address to its card (1G draws the card); the position, the waypoint line's distance and the edge arrow of 1N are there when the ferry is under way, and still there after the theme changes; the HUD fades after 6 s and returns (`setSampleTime` stops only the date, timers run on: wait for the class with a limit of 8 s). `expectAccessible` on the map
 - [ ] `document.body.scrollWidth` never passes the screen, at 320 px, 390 px and 1440 px
 - [ ] With reduced motion, nothing moves, and the banner appears and disappears
 - [ ] Screenshots at 390 px in the three themes, and at 1440 px, next to the mockups

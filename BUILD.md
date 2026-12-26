@@ -501,7 +501,7 @@ What a keen worker might add. Do not.
 docs/evidence/phase-N/<ID>.md
 ```
 
-**Packet checklist:** it has no open choices, no "as needed" and no "etc."; every named file exists or is created by this packet; it touches at most about 8 files and 400 changed lines, not counting tests; no other packet in the wave owns the same path; every check runs without a secret.
+**Packet checklist:** it has no open choices, no "as needed" and no "etc."; every named file exists or is created by this packet; it touches at most about 8 files and 400 changed lines, not counting tests; no other packet in the wave owns the same path; every check runs without a secret; every text on the screen has a key that exists; every browser check needs only what is on the screen when the packet's wave starts; and no existing test or generated file describes the stub that the packet replaces.
 
 ### ADR
 

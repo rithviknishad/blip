@@ -1,11 +1,14 @@
 from datetime import timedelta
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from django.urls import reverse
 from django.utils import timezone
 
+from blip.utils.exceptions import ProviderUnavailableError
 from blip.utils.tests.base import BlipAPITestBase
 from blip.world.models import Event, Place
+from blip.world.undo import RESTORE
 
 PLACE = {"name": "Garden", "latitude": 9.9707, "longitude": 76.27969, "source": "pin"}
 
@@ -207,9 +210,11 @@ class UndoTest(EventAPITestBase):
         batch_id = uuid4()
         self.create_event(mission=self.create_mission(), batch_id=batch_id)
         self.command("post", self.places_url, PLACE, batch_id=batch_id)
-        # Mission changes cannot be undone yet, so the second step fails.
-        response = self.undo(self.newest(), {"scope": "batch"})
-        self.assert_error(response, 501, "not_implemented")
+        failing = Mock(side_effect=ProviderUnavailableError)
+        with patch.dict(RESTORE, {"mission": failing}):  # the second step
+            response = self.undo(self.newest(), {"scope": "batch"})
+        failing.assert_called_once()
+        self.assert_error(response, 503, "provider_unavailable")
         self.assertTrue(Place.objects.exists())
         self.assertFalse(Event.objects.filter(verb="undone").exists())
 

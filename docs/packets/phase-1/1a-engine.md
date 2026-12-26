@@ -54,7 +54,7 @@ Do not open `spikes/engine/` or `docs/design/prototype/engine.mjs`. The value of
 - [ ] All 74 cases in `engine-cases.json` pass in `frontend/src/engine/engine.test.ts`, one `it` for each, named by `rule` and `title`. Build each case the way `note` says. Compare the whole result with `toEqual`
 - [ ] No file in `frontend/src/engine/` calls `Date.now()`, `new Date()` without an argument, or imports React, jotai or `@/Utils`
 - [ ] `deriveWorld` gives the same result for missions and events in any order (one test that shuffles)
-- [ ] `frontend/src/world/world.test.tsx`: `joinWorld` joins places and distances; `useWorld` is not ready at first, then ready, and changes after `dispatch("complete", ...)` on the mock server. Wrap it in `QueryClientProvider` with the shared `queryClient`. Set the clock with `vi.setSystemTime(new Date("2026-12-28T00:50:00Z"))`
+- [ ] `frontend/src/world/world.test.tsx`: `joinWorld` joins places and distances; `useWorld` is not ready at first, then ready, and changes after `dispatch("complete", ...)` on the mock server. Wrap it in `QueryClientProvider` with the shared `queryClient`. Set the clock with `vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T00:50:00Z") })`: only the date is fake, so requests still finish. Undo it with `vi.useRealTimers()` after each test
 
 ## Checks
 | Command | Expect |

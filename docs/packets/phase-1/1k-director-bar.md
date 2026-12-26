@@ -65,7 +65,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
 - [ ] `useDirector.test.tsx` has one test for each row of the outcome table, each kind of answer, the 15 s limit, and a second `ask` while the first runs
 - [ ] `Brief.test.tsx`: the plain line first, then the brief; a brief that names a locked mission is not shown; a line of the director, and its end after 60 s
 - [ ] With AI off, no request to `ai/command/` or `ai/brief/` is sent (assert on the mock server)
-- [ ] The journey on both projects, with answers set as described below: two missions from one sentence land on the map, one notice, one Undo removes both; a question, a tap on an answer, the mission; a delete that asks first; an answer that fails and leaves the words; AI off. `expectAccessible` on the question and on AI off
+- [ ] The journey on both projects, with answers set as described below: two missions from one sentence give one notice with their number, and Undo says "Undone" (1I checks that they land on the map); a question, a tap on an answer, the mission; a delete that asks first; an answer that fails and leaves the words; AI off. `expectAccessible` on the question and on AI off
 - [ ] On the iPhone project the bar and the mic are at least 64 px high, and no other control on the map is larger
 
 The mock server runs inside the page, so `page.route` does not see its requests. In `handlers.ts`, let `ai/command/` and `ai/brief/` take their next answer from a JSON list in `sessionStorage`, under `blip.mock.ai.command` and `blip.mock.ai.brief`: `{ "status": 200, "body": {...} }`, first one first. Without that key, the answers stay as they are.

@@ -1,4 +1,4 @@
-import { applyTiles } from "@/map/style";
+import { applyTiles, keepOwnLayers } from "@/map/style";
 import { themeForTime } from "@/map/theme";
 import day from "@design/map-day.json";
 import night from "@design/map-night.json";
@@ -51,4 +51,31 @@ describe("applyTiles", () => {
       expect(layers.map(({ type }) => type)).toEqual(["background"]);
     },
   );
+});
+
+describe("keepOwnLayers", () => {
+  const next = {
+    version: 8,
+    sources: { base: { type: "vector" } },
+    layers: [{ id: "land", type: "background" }],
+  } as StyleSpecification;
+  const line = { type: "geojson", data: "x" } as const;
+  const previous = {
+    ...next,
+    sources: { old: { type: "vector" }, "blip-line": line },
+    layers: [
+      { id: "old", type: "background" },
+      { id: "blip-line", type: "line", source: "blip-line" },
+    ],
+  } as StyleSpecification;
+
+  it("takes only what the app added, and puts it on top", () => {
+    const { sources, layers } = keepOwnLayers(previous, next);
+    expect(sources).toEqual({ ...next.sources, "blip-line": line });
+    expect(layers.map(({ id }) => id)).toEqual(["land", "blip-line"]);
+  });
+
+  it("changes nothing for the first style", () => {
+    expect(keepOwnLayers(undefined, next)).toBe(next);
+  });
 });

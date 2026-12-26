@@ -1,5 +1,7 @@
 """OpenAPI from the specs, so that no viewset has to describe itself twice."""
 
+from inspect import getdoc
+
 from drf_spectacular.drainage import set_override
 from drf_spectacular.extensions import OpenApiSerializerExtension
 from drf_spectacular.openapi import AutoSchema
@@ -177,6 +179,11 @@ class BlipAutoSchema(AutoSchema):
             return f"{self.view.basename}_{self.view.action}"
         name = "_".join(self._tokenize_path())
         return f"{name}_update" if self.method == "PATCH" else name
+
+    def get_description(self):
+        """What the action says about itself. A class describes our code, not a route."""
+        name = getattr(self.view, "action", None) or self.method.lower()
+        return getdoc(getattr(self.view, name)) or ""
 
     def get_request_serializer(self):
         action = getattr(self.view, "action", None)

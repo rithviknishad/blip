@@ -62,7 +62,7 @@ Goal: one tap shows a mission, says exactly why it is in its state, and offers t
      | `locked`, place closed | none | Skip |
      | `done`, `skipped`, `missed`, `dormant` | none | Delete |
 
-   - The Start button has `data-key="s"` and the Done button `data-key="d"`, each with a `<kbd>` that shows the letter. Desktop keys press them (1L).
+   - The Start button has `data-key="s"` and the Done button `data-key="d"`, each with a `<kbd>` that shows the letter. Take both from one constant, `<kbd>{START_KEY.toUpperCase()}</kbd>`: a letter in the code counts as text for the linter. Desktop keys press them (1L).
    - Directions is a link to `directionsUrl(place)`, exported by `@/commands/registry`, in a new tab with `rel="noreferrer"`.
    - Delete is also in the card of every other status, as a quiet icon button in the header with `mission:delete`.
    - Offline: `ConnectionNote` in the card, and the buttons that write are disabled.
