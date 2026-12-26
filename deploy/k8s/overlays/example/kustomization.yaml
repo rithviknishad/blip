@@ -1,0 +1,9 @@
+# The example overlay: public web address through cert-manager, private API and tiles
+# through Tailscale. Copy it to overlays/local, which git ignores, and put the real names
+# there. The example names end in example.com and mean nothing.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ../../../backup
+  - ingress.yaml

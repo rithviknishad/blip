@@ -1,0 +1,62 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blip-web
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-example
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["map.example.com"]
+      secretName: blip-web-tls
+  rules:
+    - host: map.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: blip-web
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blip-api
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts: ["api.example.com"]
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: blip-api
+                port:
+                  number: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blip-tiles
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts: ["tiles.example.com"]
+  rules:
+    - host: tiles.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: blip-tiles
+                port:
+                  number: 80
