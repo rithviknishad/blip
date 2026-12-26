@@ -1,3 +1,4 @@
+import { OpenPlanCard } from "@/ai/replan/ReplanCard";
 import { cardSlotAtom } from "@/atoms/hud";
 import { pickingAtom } from "@/atoms/map";
 import { Board } from "@/components/Desktop/Board";
@@ -13,6 +14,7 @@ import { WorldLayer } from "@/components/Hud/WorldLayer";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { MapControls } from "@/map/nav/MapControls";
+import { Conversation } from "@/voice/conversation/Conversation";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -84,8 +86,10 @@ export function AppLayout() {
           {!docked && <Legend />}
           <CommandBar inSheet={inSheet} />
         </section>
+        {!covered && <Conversation />}
       </div>
       <Outlet />
+      <OpenPlanCard />
       <CompleteBanner />
       {docked && <Shortcuts />}
     </>

@@ -61,7 +61,12 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
   [
     "partial",
     { type: "partial", words: "And then" },
-    { listening: { ...heard, level: 0.4 }, answer: heard, question: heard },
+    {
+      listening: { ...heard, level: 0.4 },
+      thinking: heard,
+      answer: heard,
+      question: heard,
+    },
   ],
   [
     "partial without words",

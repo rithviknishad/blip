@@ -13,6 +13,7 @@ import {
 } from "@/components/Director/useDirector";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { startTalking } from "@/voice/conversation/talk";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "jotai";
@@ -220,7 +221,10 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           className="mic disabled:bg-hud-raised disabled:bg-none disabled:text-ink-soft disabled:shadow-none"
           aria-label={t("voice:talk")}
           disabled={!enabled}
-          onClick={() => input.current?.focus()}
+          onClick={() => {
+            // Without a voice, the microphone opens the field.
+            if (!startTalking()) input.current?.focus();
+          }}
         >
           <MicIcon aria-hidden />
         </button>

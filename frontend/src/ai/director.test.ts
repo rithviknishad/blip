@@ -346,3 +346,34 @@ describe("askDirector: answer labels are finished text", () => {
     });
   });
 });
+
+describe("askDirector: what a conversation adds", () => {
+  const input = {
+    text: "Delete the parcel",
+    earlier: [],
+    source: "voice" as const,
+    world: world({ missions: [mission(1)] }),
+  };
+  const parcel = "20000000-0000-4000-8000-000000000004";
+  const remove = { name: "delete_mission", args: { mission_id: parcel } };
+
+  it("tells the line before anything runs, and a no drops the answer", async () => {
+    answer({ commands: [create("new-1", "Parcel")], reply: "Added." });
+    const mayRun = vi.fn(async () => false);
+    expect(await askDirector({ ...input, mayRun })).toEqual({
+      type: "cancelled",
+    });
+    expect(mayRun).toHaveBeenCalledExactlyOnceWith("Added.");
+    expect(db.state.events).toHaveLength(0);
+  });
+
+  it("asks for a yes the way the caller wants", async () => {
+    answer({ commands: [remove], reply: "Gone." });
+    const confirm = vi.fn(async () => false);
+    expect(await askDirector({ ...input, confirm })).toEqual({
+      type: "declined",
+    });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(db.state.events).toHaveLength(0);
+  });
+});

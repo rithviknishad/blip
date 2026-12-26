@@ -1,0 +1,15 @@
+@layer components {
+  /* The card of a plan has the buttons. The panel only listens. */
+  body:has(.replan) .voice .actions:has(:disabled) {
+    display: none;
+  }
+
+  /* On a wide screen a notice stands right above the bar, and the panel is
+     higher than that. On a phone the notices know its height (`mapInsets`). */
+  @media (min-width: 1024px) {
+    [data-sonner-toaster] {
+      translate: 0 min(0px, var(--bar) - var(--voice, 0px));
+      transition: translate var(--t-mid) var(--ease-out);
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { Arrivals } from "@/location/Arrivals";
 import { db } from "@/mocks/server";
 import { queryClient } from "@/Utils/request/queryClient";
 import { startSession } from "@/Utils/request/session";
+import { voiceAtom } from "@/voice/conversation/voiceAtom";
 import type { World } from "@/world/types";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -113,6 +114,7 @@ afterEach(() => {
     store.set(positionAtom, null);
     store.set(pickingAtom, false);
     store.set(confirmAtom, null);
+    store.set(voiceAtom, { type: "closed" });
   });
   fake.navigate.mockClear();
   vi.unstubAllGlobals();
@@ -198,6 +200,10 @@ describe("Arrivals", () => {
           source: "map",
           answer: () => {},
         }),
+    ],
+    [
+      "I am talking to Blip",
+      () => store.set(voiceAtom, { type: "answer", line: "Ferry at 6:40." }),
     ],
     [
       "the user is typing",

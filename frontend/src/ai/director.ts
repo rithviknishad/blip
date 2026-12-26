@@ -10,6 +10,7 @@ import {
   type BatchResult,
   type CommandError,
   type CommandInput,
+  type Confirm,
   type UndoHandle,
 } from "@/commands";
 import aiApi from "@/types/ai/aiApi";
@@ -127,6 +128,10 @@ export async function askDirector(input: {
   source: "text" | "voice";
   world: World;
   signal?: AbortSignal;
+  /** Asks for a yes. The default is the app's own dialog. */
+  confirm?: Confirm;
+  /** Blip's line is known, and nothing has changed yet. A no drops the answer. */
+  mayRun?: (line: string) => Promise<boolean>;
 }): Promise<Outcome> {
   const snapshot = buildSnapshot(input.world);
   const signal = input.signal ?? new AbortController().signal;
@@ -163,6 +168,8 @@ export async function askDirector(input: {
   const reply = answer.reply;
   const question = answer.question || null;
   if (!commands.length && !reply && !question) return failed("unavailable");
+  if (input.mayRun && !(await input.mayRun(question ?? reply)))
+    return { type: "cancelled" };
 
   if (question) {
     const search = commands.find((command) => command.name === "find_place");
@@ -191,7 +198,8 @@ export async function askDirector(input: {
       batch: null,
     };
 
-  const batch = await dispatchBatch(rest, { source: input.source });
+  const { source, confirm } = input;
+  const batch = await dispatchBatch(rest, { source, confirm });
   if (batch.ok)
     return {
       type: "done",
