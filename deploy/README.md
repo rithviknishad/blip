@@ -111,7 +111,7 @@ no certificate manager and no cloud.
    kubectl -n blip exec -it deploy/blip-api -c api -- python manage.py create_owner me
    ```
 
-The images are built for amd64 and arm64. To use your own registry, set `images` in the
+The images are built for amd64 and arm64, by GitHub, for each tag such as `v0.1.0`. To use your own registry, set `images` in the
 overlay (or `BLIP_IMAGES` in `.env`), and build from the root of the repo:
 
 ```

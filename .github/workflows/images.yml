@@ -1,0 +1,51 @@
+# Publishes the images of a version. Push a tag such as v0.1.0 to start it.
+# In a fork, they go to the packages of the fork's owner.
+name: images
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { name: blip-web, from: "-f deploy/web/Dockerfile ." }
+          - { name: blip-api, from: backend }
+          - { name: blip-backup, from: deploy/backup }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - env:
+          NAME: ${{ matrix.name }}
+          FROM: ${{ matrix.from }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
+          # $FROM is written above, and holds more than one word.
+          # shellcheck disable=SC2086
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --build-arg "VERSION=$version" \
+            --label "org.opencontainers.image.title=$NAME" \
+            --label "org.opencontainers.image.description=Part of Blip, see $source" \
+            --label "org.opencontainers.image.url=$source" \
+            --label "org.opencontainers.image.source=$source" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$version" \
+            --tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$NAME:$version" $FROM
