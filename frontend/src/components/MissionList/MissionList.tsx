@@ -1,7 +1,10 @@
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { MissionIcon } from "@/components/Common/MissionIcon";
-import { statusLine } from "@/components/MissionCard/statusLine";
+import {
+  statusLine,
+  type StatusLine,
+} from "@/components/MissionCard/statusLine";
 import { groupMissions } from "@/components/MissionList/groups";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,6 +70,7 @@ export function MissionList({ selectedId }: MissionListProps) {
           <li key={mission.id}>
             <MissionRow
               mission={mission}
+              line={statusLine(mission, world)}
               selected={mission.id === selectedId}
             />
           </li>
@@ -76,16 +80,17 @@ export function MissionList({ selectedId }: MissionListProps) {
   ));
 }
 
+/** One row. The list works out the status line, so a row needs no world. */
 function MissionRow({
   mission,
+  line,
   selected,
 }: {
   mission: WorldMission;
+  line: StatusLine;
   selected: boolean;
 }) {
   const { t } = useTranslation("mission");
-  const world = useWorld();
-  const line = statusLine(mission, world);
   return (
     <Link
       to="/missions/$missionId"

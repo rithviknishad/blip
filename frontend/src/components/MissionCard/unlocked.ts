@@ -1,4 +1,10 @@
-import type { DerivedWorld } from "@/engine/types";
+import { deriveWorld } from "@/engine";
+import type {
+  DerivedWorld,
+  EngineEvent,
+  EngineMission,
+  EnginePlace,
+} from "@/engine/types";
 
 /**
  * The missions that were waiting for another one, and are free now. A mission
@@ -18,4 +24,42 @@ export function unlockedBy(
       now.status !== "locked"
     );
   });
+}
+
+interface CompletionInput {
+  missions: readonly EngineMission[];
+  places: readonly EnginePlace[];
+  /** The events the cache held before the command: without the new one. */
+  eventsBefore: readonly EngineEvent[];
+  /** The events after it: with the new one. */
+  eventsAfter: readonly EngineEvent[];
+  timezone: string;
+  /** One instant for both worlds, so only the events differ. ISO 8601. */
+  now: string;
+}
+
+/** The missions a completion unlocked, with both worlds worked out at the same instant. */
+export function unlockedByCompletion({
+  missions,
+  places,
+  eventsBefore,
+  eventsAfter,
+  timezone,
+  now,
+}: CompletionInput): string[] {
+  const before = deriveWorld({
+    missions,
+    places,
+    events: eventsBefore,
+    now,
+    timezone,
+  });
+  const after = deriveWorld({
+    missions,
+    places,
+    events: eventsAfter,
+    now,
+    timezone,
+  });
+  return unlockedBy(before, after);
 }

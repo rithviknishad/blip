@@ -110,3 +110,57 @@ test("a mission from the list to undo", async ({ page }, info) => {
     await expect(stall.getByRole("status")).toHaveText("Skipped");
   });
 });
+
+test("a long title is cut, not scrolled, and a quick second tap does not finish", async ({
+  page,
+}, info) => {
+  const LONG =
+    "Take the whole family to the new photography exhibition at the harbour gallery";
+  await page
+    .context()
+    .route("https://www.google.com/**", (route) => route.abort());
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+  await page.goto("/missions");
+
+  await test.step("a long blocker title fits the card", async () => {
+    // The sample has no long title, so the saved state of the mock is changed,
+    // once the list has loaded and nothing else is still writing to it.
+    await expect(
+      page
+        .getByRole("region", { name: "Missions" })
+        .getByRole("heading", { name: "Locked" }),
+    ).toBeVisible();
+    await page.evaluate((title) => {
+      const state = JSON.parse(
+        sessionStorage.getItem("blip.mock.state") ?? "{}",
+      );
+      const ferry = state.missions.find(
+        (mission: { id: string }) =>
+          mission.id === "20000000-0000-4000-8000-000000000001",
+      );
+      ferry.title = title;
+      sessionStorage.setItem("blip.mock.state", JSON.stringify(state));
+    }, LONG);
+    await page.goto("/missions/20000000-0000-4000-8000-000000000002");
+    const go = page.getByRole("button", { name: `Go to ${LONG}` });
+    await expect(go).toBeVisible();
+    const card = page.locator("section.card");
+    const cardBox = await card.boundingBox();
+    const goBox = await go.boundingBox();
+    expect(
+      goBox && cardBox && goBox.x + goBox.width <= cardBox.x + cardBox.width,
+    ).toBe(true);
+    await expectAccessible(page);
+  });
+
+  await test.step("a second tap on Start does not finish the ferry", async () => {
+    await page.goto("/missions/20000000-0000-4000-8000-000000000001");
+    const ferry = page.getByRole("region", { name: LONG });
+    await setSampleTime(page, "2026-12-28T06:30");
+    await ferry.getByRole("button", { name: /^Start/ }).dblclick();
+    await expect(ferry.getByRole("status")).toHaveText(/^On the way/);
+    await expect(page.getByText(`${LONG} done`)).toBeHidden();
+  });
+});

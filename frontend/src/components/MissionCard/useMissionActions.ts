@@ -1,22 +1,30 @@
 import { completedTitleAtom } from "@/atoms/hud";
-import { dispatch, type UndoHandle } from "@/commands";
-import { unlockedBy } from "@/components/MissionCard/unlocked";
-import { deriveWorld, type DerivedWorld } from "@/engine";
+import { dispatch } from "@/commands";
+import { unlockedByCompletion } from "@/components/MissionCard/unlocked";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
+import type { EventRead } from "@/types/event/event";
+import type { MissionRead } from "@/types/mission/mission";
+import type { PlaceRead } from "@/types/place/place";
 import { queries } from "@/Utils/request/queries";
 import type { World, WorldMission } from "@/world/types";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSetAtom } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-/** The derived status of every mission the card has been given. */
-function derivedOf(world: World): DerivedWorld {
-  return Object.fromEntries(
-    world.missions.map((mission) => [mission.id, mission.derived]),
-  );
+/** What the cache holds now: the lists the engine works from. */
+function cached(queryClient: QueryClient) {
+  return {
+    missions:
+      queryClient.getQueryData<MissionRead[]>(queries.missions().queryKey) ??
+      [],
+    places:
+      queryClient.getQueryData<PlaceRead[]>(queries.places().queryKey) ?? [],
+    events:
+      queryClient.getQueryData<EventRead[]>(queries.events().queryKey) ?? [],
+  };
 }
 
 /**
@@ -65,6 +73,8 @@ export function useMissionActions(mission: WorldMission, world: World) {
   }
 
   async function complete(): Promise<boolean> {
+    // The cache as it is before the command: its events lack the new one.
+    const before = cached(queryClient);
     setBusy(true);
     const result = await dispatch(
       "complete",
@@ -75,20 +85,21 @@ export function useMissionActions(mission: WorldMission, world: World) {
     if (!result.ok) return failed(result.error, commandErrorText(result.error));
 
     setCompletedTitle(title);
-    // The cache already holds the new event, so the world is worked out again.
-    const after = deriveWorld({
-      missions: queryClient.getQueryData(queries.missions().queryKey) ?? [],
-      places: queryClient.getQueryData(queries.places().queryKey) ?? [],
-      events: queryClient.getQueryData(queries.events().queryKey) ?? [],
-      now: new Date().toISOString(),
+    // The same instant for both worlds, after the new event is in the cache.
+    const now = new Date().toISOString();
+    const after = cached(queryClient);
+    const [first] = unlockedByCompletion({
+      missions: after.missions,
+      places: after.places,
+      eventsBefore: before.events,
+      eventsAfter: after.events,
       timezone: world.timezone,
+      now,
     });
-    const [first] = unlockedBy(derivedOf(world), after);
-    const unlocked = world.missions.find((item) => item.id === first);
-    const undo: UndoHandle | null = result.undo;
+    const unlocked = after.missions.find((item) => item.id === first);
     if (unlocked)
-      toastWithUndo(t("hud:unlocked", { title: unlocked.title }), undo);
-    else toastWithUndo(t("mission:completed_notice", { title }), undo);
+      toastWithUndo(t("hud:unlocked", { title: unlocked.title }), result.undo);
+    else toastWithUndo(t("mission:completed_notice", { title }), result.undo);
     return true;
   }
 

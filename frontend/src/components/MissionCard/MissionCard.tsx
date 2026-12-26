@@ -1,13 +1,14 @@
 import { mapInsetsAtom } from "@/atoms/map";
+import { directionsUrl } from "@/commands";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { statusLine } from "@/components/MissionCard/statusLine";
+import { useTapGuard } from "@/components/MissionCard/tapGuard";
 import { useMissionActions } from "@/components/MissionCard/useMissionActions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { MissionStatus } from "@/engine/types";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -18,33 +19,18 @@ import { useWorld } from "@/world/useWorld";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useSetAtom } from "jotai";
-import {
-  CircleDotIcon,
-  ClockIcon,
-  LockIcon,
-  PencilIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react";
+import { CircleDotIcon, ClockIcon, LockIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** The keys of the two main actions. The buttons show the letter as a hint. */
-const START_KEY = "s";
-const DONE_KEY = "d";
+export const START_KEY = "s";
+export const DONE_KEY = "d";
 
 /** Over this many characters the title takes the smaller size. */
 const LONG_TITLE = 28;
 /** The gap between the card and the bottom of the phone screen, in pixels. */
 const BOTTOM_GAP = 22;
-
-/** The statuses whose card has no actions, so Delete sits in the actions. */
-const SETTLED: readonly MissionStatus[] = [
-  "done",
-  "skipped",
-  "missed",
-  "dormant",
-];
 
 /** One mission, over the map. Packet 1G. */
 export function MissionCard() {
@@ -57,7 +43,9 @@ export function MissionCard() {
 
   let content: ReactNode;
   if (!world.ready) content = world.failed ? <Failed /> : <Loading />;
-  else if (mission) content = <Detail mission={mission} world={world} />;
+  else if (mission)
+    // Keyed by the mission, so nothing of one mission carries over to the next.
+    content = <Detail key={mission.id} mission={mission} world={world} />;
   else content = <Missing />;
 
   return (
@@ -127,14 +115,16 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   const online = useOnline();
   const actions = useMissionActions(mission, world);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(
-    () => headingRef.current?.focus({ preventScroll: true }),
-    [mission.id],
-  );
+  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
 
   const { status, reason, waiting_for: waitingFor } = mission.derived;
   const place = mission.place_read;
   const writes = online && !actions.busy;
+  const counts = useTapGuard(status);
+  // A main button that was tapped too soon after a change does nothing.
+  const main = (act: () => unknown) => () => {
+    if (counts()) void act();
+  };
   const line = statusLine(mission, world);
   const StateIcon =
     status === "locked"
@@ -172,20 +162,22 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   const start = (
     <Button
       variant="primary"
+      className="min-w-0 flex-1"
       data-key={START_KEY}
       disabled={!writes}
-      onClick={() => void actions.start()}
+      onClick={main(actions.start)}
     >
       {t("start")}
       <kbd>{START_KEY.toUpperCase()}</kbd>
     </Button>
   );
-  const done = (main: boolean) => (
+  const done = (primary: boolean) => (
     <Button
-      variant={main ? "primary" : "secondary"}
+      variant={primary ? "primary" : "secondary"}
+      className={primary ? "min-w-0 flex-1" : undefined}
       data-key={DONE_KEY}
       disabled={!writes}
-      onClick={() => void actions.complete()}
+      onClick={primary ? main(actions.complete) : () => void actions.complete()}
     >
       {t("done")}
       <kbd>{DONE_KEY.toUpperCase()}</kbd>
@@ -203,27 +195,43 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   const goToBlocker = (
     <Button
       variant="primary"
+      className="min-w-0 flex-1"
+      // Going to another card writes nothing, so it is not held back.
       onClick={() =>
         void navigate({
           to: "/missions/$missionId",
           params: { missionId: blocker ?? "" },
         })
       }
+      aria-label={t("go_to_blocker", { title: blockerTitle })}
     >
-      {t("go_to_blocker", { title: blockerTitle })}
+      <span className="block min-w-0 truncate">
+        {t("go_to_blocker", { title: blockerTitle })}
+      </span>
     </Button>
+  );
+  const directions = hasPlace && (
+    <a
+      href={directionsUrl(place)}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(buttonVariants({ variant: "secondary" }), "focus-ring")}
+    >
+      {t("directions")}
+    </a>
   );
 
   // The main action and the others, by status, as the packet's table says.
-  let main: ReactNode = null;
+  let mainAction: ReactNode = null;
   let others: ReactNode = null;
   if (status === "active") {
-    main = done(true);
+    mainAction = done(true);
+    others = directions;
   } else if (
     (status === "available" || status === "upcoming" || status === "overdue") &&
     hasPlace
   ) {
-    main = start;
+    mainAction = start;
     others = (
       <>
         {done(false)}
@@ -235,19 +243,13 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
     status === "upcoming" ||
     status === "overdue"
   ) {
-    main = done(true);
+    mainAction = done(true);
     others = skip;
   } else if (waiting) {
-    main = goToBlocker;
+    mainAction = goToBlocker;
     others = skip;
   } else if (status === "locked") {
     others = skip;
-  } else if (SETTLED.includes(status)) {
-    others = (
-      <Button variant="danger" disabled={!writes} onClick={() => void remove()}>
-        {t("delete")}
-      </Button>
-    );
   }
 
   return (
@@ -272,31 +274,7 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
           </h2>
           <p className="sub">{parts.join(", ")}</p>
         </div>
-        <Link
-          to="/missions/$missionId/edit"
-          params={{ missionId: mission.id }}
-          aria-label={t("edit")}
-          className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
-        >
-          <PencilIcon aria-hidden />
-        </Link>
-        {!SETTLED.includes(status) && (
-          <Button
-            variant="icon"
-            aria-label={t("delete")}
-            disabled={!writes}
-            onClick={() => void remove()}
-          >
-            <Trash2Icon aria-hidden />
-          </Button>
-        )}
-        <Link
-          to="/"
-          aria-label={t("close")}
-          className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
-        >
-          <XIcon aria-hidden />
-        </Link>
+        <CloseLink />
       </header>
       <ConnectionNote />
       <p
@@ -310,12 +288,29 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
         <StateIcon aria-hidden />
         <span>{t(line.key, line.values)}</span>
       </p>
-      {(main || others) && (
+      {(mainAction || others) && (
         <div className="acts">
-          {main}
+          {mainAction}
           {others}
         </div>
       )}
+      <div className="flex items-center justify-between">
+        <Link
+          to="/missions/$missionId/edit"
+          params={{ missionId: mission.id }}
+          className="flex h-11 items-center px-3 font-semibold text-ink-soft focus-ring"
+        >
+          {t("edit")}
+        </Link>
+        <button
+          type="button"
+          disabled={!writes}
+          onClick={() => void remove()}
+          className="flex h-11 items-center px-3 font-semibold text-danger focus-ring disabled:opacity-50"
+        >
+          {t("delete")}
+        </button>
+      </div>
     </>
   );
 }
