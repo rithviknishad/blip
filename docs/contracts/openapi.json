@@ -25,6 +25,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -82,6 +85,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -128,6 +134,9 @@
           "ai"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -230,6 +239,9 @@
           "auth"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -387,6 +399,9 @@
         ],
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -499,6 +514,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -563,6 +581,9 @@
           "mission"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -665,6 +686,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -721,6 +745,9 @@
           "mission"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -831,6 +858,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -930,6 +960,9 @@
           "mission"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1036,6 +1069,9 @@
           "required": true
         },
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1150,6 +1186,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1214,6 +1253,9 @@
           "place"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1316,6 +1358,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1372,6 +1417,9 @@
           "place"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1482,6 +1530,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1582,6 +1633,9 @@
         ],
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1640,6 +1694,9 @@
         ],
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1685,6 +1742,9 @@
           "user"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1740,6 +1800,9 @@
         },
         "security": [
           {
+            "agentKey": []
+          },
+          {
             "jwtAuth": []
           }
         ],
@@ -1778,6 +1841,177 @@
         }
       }
     },
+    "/api/v1/user/token/": {
+      "get": {
+        "operationId": "user_token_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "tags": [
+          "user"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenListSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "user_token_create",
+        "description": "Make a key. `token` is the key itself, and is told only this once.",
+        "tags": [
+          "user"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessTokenCreateSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenCreatedSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user/token/{id}/": {
+      "delete": {
+        "operationId": "user_token_destroy",
+        "description": "End a key. It stops working at once.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "user"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/voice/session/": {
       "post": {
         "operationId": "voice_session",
@@ -1786,6 +2020,9 @@
           "voice"
         ],
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -1843,6 +2080,9 @@
           "required": true
         },
         "security": [
+          {
+            "agentKey": []
+          },
           {
             "jwtAuth": []
           }
@@ -2052,6 +2292,139 @@
           "tts",
           "spent_this_month",
           "monthly_limit"
+        ],
+        "type": "object"
+      },
+      "AccessTokenCreateSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Which agent it is for.",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "read_only": {
+            "default": false,
+            "description": "It may look, and change nothing.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "AccessTokenCreatedSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "description": "The visible start of the key.",
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_date": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "token": {
+            "description": "The key itself. It is told only this once.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "read_only",
+          "last_used_at",
+          "created_date",
+          "token"
+        ],
+        "type": "object"
+      },
+      "AccessTokenListSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How many there are in total.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AccessTokenReadSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "results"
+        ],
+        "type": "object"
+      },
+      "AccessTokenReadSpec": {
+        "additionalProperties": false,
+        "description": "`digest` is left out on purpose.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "description": "The visible start of the key.",
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_date": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "read_only",
+          "last_used_at",
+          "created_date"
         ],
         "type": "object"
       },
@@ -3881,6 +4254,11 @@
       }
     },
     "securitySchemes": {
+      "agentKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "blip_..."
+      },
       "jwtAuth": {
         "type": "http",
         "scheme": "bearer",
