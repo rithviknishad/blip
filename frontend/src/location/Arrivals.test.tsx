@@ -78,6 +78,9 @@ function stay(seconds: number, north = 0) {
     act(() => watchers.forEach((tell) => tell(position)));
   }
 }
+/** A notice is there a moment before it can be seen. */
+const isAsked = () =>
+  waitFor(() => expect(screen.getByText(PROMPT)).toBeVisible());
 const events = () => db.state.events.map(({ event }) => event);
 
 beforeEach(() => {
@@ -123,7 +126,7 @@ describe("Arrivals", () => {
     stay(20);
     expect(screen.queryByText(PROMPT)).toBeNull();
     stay(30);
-    expect(await screen.findByText(PROMPT)).toBeVisible();
+    await isAsked();
     await waitFor(() => expect(events()).toHaveLength(1));
     expect(events()[0]).toMatchObject({
       verb: "arrived",
@@ -149,7 +152,7 @@ describe("Arrivals", () => {
   it("takes the question back when I leave", async () => {
     open(at("available"));
     stay(21);
-    expect(await screen.findByText(PROMPT)).toBeVisible();
+    await isAsked();
     stay(3, 60);
     expect(screen.getByText(PROMPT)).toBeVisible();
     stay(6, 160);
@@ -210,7 +213,7 @@ describe("Arrivals", () => {
     act(() => void busy());
     open(at("active"));
     stay(21);
-    expect(await screen.findByText(PROMPT)).toBeVisible();
+    await isAsked();
     expect(fake.navigate).not.toHaveBeenCalled();
     document.querySelectorAll("body > input").forEach((item) => item.remove());
   });
