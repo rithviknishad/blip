@@ -80,7 +80,7 @@ export function RosterEditor({
             key={date}
             className="flex flex-wrap items-center gap-2 border-t border-hud-line pt-2"
           >
-            <div className="w-12 leading-tight">
+            <div className="w-12 leading-tight whitespace-nowrap">
               <p className="text-sm font-semibold">{day}</p>
               <p className="text-sm text-ink-soft">{dayText(date)}</p>
             </div>
