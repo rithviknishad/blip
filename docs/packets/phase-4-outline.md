@@ -1,5 +1,7 @@
 # Phase 4: outlines
 
+**Alerts at a time** are a packet of their own, [4E](phase-4/4e-time-alerts.md), and need no native app (ADR 0028). The rest below needs Xcode, a paid Apple developer account and the user's phone.
+
 Not ready to build. ADR 17 (Capacitor) is not verified, so the phase starts with a spike: can a web app in Capacitor on the user's iPhone watch places in the background and alert with the phone locked?
 
 | Packet | Goal | Owns | Must settle first |
