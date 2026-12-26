@@ -34,7 +34,7 @@ const BLOCKING = new Set([
 
 const DECIDING = new Set(["started", "completed", "skipped"]);
 
-/** Events that a later undo took back. Undone events are dropped too. */
+/** Events that a later undo took back, and the undo events themselves, are dropped. */
 function liveEvents(events: readonly EngineEvent[]): EngineEvent[] {
   const reverted = new Set<string>();
   for (const event of events) {
@@ -43,6 +43,31 @@ function liveEvents(events: readonly EngineEvent[]): EngineEvent[] {
   return events.filter(
     (event) => event.verb !== "undone" && !reverted.has(event.id),
   );
+}
+
+/** The live events of each mission, read once. */
+function ledgerOf(events: readonly EngineEvent[]): Map<string, EngineEvent[]> {
+  const byMission = new Map<string, EngineEvent[]>();
+  for (const event of liveEvents(events)) {
+    if (event.mission === null) continue;
+    const list = byMission.get(event.mission);
+    if (list) list.push(event);
+    else byMission.set(event.mission, [event]);
+  }
+  return byMission;
+}
+
+/** The instant and its local reading, computed once per call. */
+interface Clock {
+  now: string;
+  nowMs: number;
+  at: LocalDateTime;
+  today: string;
+}
+
+function clockOf(now: string, timezone: string): Clock {
+  const at = localDateTime(now, timezone);
+  return { now, nowMs: Date.parse(now), at, today: dateOf(at) };
 }
 
 /** Which of two decisions came later: by instant, then by the larger id. */
@@ -56,17 +81,11 @@ function isLater(a: EngineEvent, b: EngineEvent): boolean {
 /** The started, completed or skipped event that decides an occurrence. */
 function decisionFor(
   events: readonly EngineEvent[],
-  missionId: string,
   date: string,
 ): EngineEvent | null {
   let best: EngineEvent | null = null;
   for (const event of events) {
-    if (
-      event.mission !== missionId ||
-      event.occurrence_date !== date ||
-      !DECIDING.has(event.verb)
-    )
-      continue;
+    if (event.occurrence_date !== date || !DECIDING.has(event.verb)) continue;
     if (best === null || isLater(event, best)) best = event;
   }
   return best;
@@ -80,19 +99,17 @@ function decisionFor(
 function currentOccurrence(
   mission: EngineMission,
   events: readonly EngineEvent[],
-  now: string,
-  at: LocalDateTime,
-  today: string,
+  clock: Clock,
 ): string | null {
   if (mission.recurrence.type === "once") return mission.starts_on;
 
+  const { today, at, nowMs } = clock;
   const yesterday = addDays(today, -1);
   if (occursOn(mission, yesterday)) {
-    const decision = decisionFor(events, mission.id, yesterday);
+    const decision = decisionFor(events, yesterday);
     const startedAt = decision ? Date.parse(decision.occurred_at) : NaN;
     const young =
-      decision?.verb === "started" &&
-      Date.parse(now) - startedAt < STILL_STARTED_MS;
+      decision?.verb === "started" && nowMs - startedAt < STILL_STARTED_MS;
     const { ends_at, crosses } = windowOn(mission, yesterday);
     const running = crosses && ends_at !== null && at < ends_at;
     if (young || running) return yesterday;
@@ -127,10 +144,10 @@ function blocks(
   return !(end !== null && starts_at !== null && starts_at >= end);
 }
 
-function result(
-  status: DerivedStatus["status"],
+function resultOf(
   window: OccurrenceWindow | null,
   occurrence: string | null,
+  status: DerivedStatus["status"],
   extra: Partial<DerivedStatus> = {},
 ): DerivedStatus {
   return {
@@ -145,27 +162,30 @@ function result(
   };
 }
 
-/** The status of one mission. Predecessors must already be derived. */
-export function deriveStatus(input: DeriveStatusInput): DerivedStatus {
-  const { mission, place, predecessors, now, timezone } = input;
-  const events = liveEvents(input.events);
-  const at = localDateTime(now, timezone);
-  const today = dateOf(at);
+/** The status of one mission, from a clock and a ledger that are already read. */
+function statusWith(
+  mission: EngineMission,
+  place: EnginePlace | null,
+  predecessors: readonly PredecessorState[],
+  clock: Clock,
+  events: readonly EngineEvent[],
+): DerivedStatus {
+  const { at, today } = clock;
   const repeating = mission.recurrence.type !== "once";
 
-  const occurrence = currentOccurrence(mission, events, now, at, today);
+  const occurrence = currentOccurrence(mission, events, clock);
   if (occurrence === null) {
-    return result("dormant", null, null, {
+    return resultOf(null, null, "dormant", {
       unlocks_at: nextStart(mission, today),
     });
   }
 
   const window = windowOn(mission, occurrence);
-  const decision = decisionFor(events, mission.id, occurrence);
+  const decision = decisionFor(events, occurrence);
   const stateAt = (
     status: DerivedStatus["status"],
     extra: Partial<DerivedStatus> = {},
-  ) => result(status, window, occurrence, extra);
+  ) => resultOf(window, occurrence, status, extra);
 
   if (decision?.verb === "completed") return stateAt("done");
   if (decision?.verb === "skipped") return stateAt("skipped");
@@ -208,15 +228,29 @@ export function deriveStatus(input: DeriveStatusInput): DerivedStatus {
   return stateAt("available");
 }
 
+/** The status of one mission. Predecessors must already be derived. */
+export function deriveStatus(input: DeriveStatusInput): DerivedStatus {
+  return statusWith(
+    input.mission,
+    input.place,
+    input.predecessors,
+    clockOf(input.now, input.timezone),
+    liveEvents(input.events),
+  );
+}
+
 /** The status of every mission, with predecessors resolved in order. */
 export function deriveWorld(input: DeriveWorldInput): DerivedWorld {
   const { missions, places, events, now, timezone } = input;
+  const clock = clockOf(now, timezone);
+  const ledger = ledgerOf(events);
   const byId = new Map(missions.map((mission) => [mission.id, mission]));
   const placeById = new Map<string, EnginePlace>(
     places.map((place) => [place.id, place]),
   );
   const derived: DerivedWorld = {};
   const inProgress = new Set<string>();
+  const none: EngineEvent[] = [];
 
   // Visiting in ID order makes the result the same for any input order, also
   // when a loop has to be broken.
@@ -237,14 +271,13 @@ export function deriveWorld(input: DeriveWorldInput): DerivedWorld {
       });
     }
     inProgress.delete(mission.id);
-    const status = deriveStatus({
+    const status = statusWith(
       mission,
-      place: mission.place ? (placeById.get(mission.place) ?? null) : null,
-      events,
+      mission.place ? (placeById.get(mission.place) ?? null) : null,
       predecessors,
-      now,
-      timezone,
-    });
+      clock,
+      ledger.get(mission.id) ?? none,
+    );
     derived[mission.id] = status;
     return status;
   }

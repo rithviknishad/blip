@@ -1,23 +1,91 @@
 import { positionAtom } from "@/atoms/position";
 import { localDateTime } from "@/engine/time";
+import type { DevicePosition } from "@/lib/geolocation";
 import { queries } from "@/Utils/request/queries";
-import { joinWorld } from "@/world/joinWorld";
+import { nowAtom } from "@/world/clock";
+import {
+  joinFrame,
+  withPosition,
+  type Frame,
+  type FrameInput,
+} from "@/world/joinWorld";
 import type { World } from "@/world/types";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useEffect, useMemo, useState } from "react";
-
-const TICK_MS = 30_000;
-
-/** The instant now. The arguments only say why it is read again. */
-const readClock = (..._reasons: unknown[]) => new Date();
+import { useMemo } from "react";
 
 /** The timezone of the device, used until the user's own has loaded. */
 const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+// Each step remembers its last answer. Callers that ask with the same objects
+// get the same answer back, so the work is done once for all of them.
+
+let lastFrame: { input: FrameInput; frame: Frame } | null = null;
+
+/** The world without the position, derived again only when an input changes. */
+function frameFor(input: FrameInput): Frame {
+  const last = lastFrame;
+  if (
+    last &&
+    last.input.missions === input.missions &&
+    last.input.places === input.places &&
+    last.input.events === input.events &&
+    last.input.now === input.now &&
+    last.input.timezone === input.timezone
+  )
+    return last.frame;
+  const frame = joinFrame(input);
+  lastFrame = { input, frame };
+  return frame;
+}
+
+interface Answer {
+  frame: Frame | null;
+  position: DevicePosition | null;
+  failed: boolean;
+  now: Date;
+  timezone: string;
+  world: World;
+}
+
+let lastAnswer: Answer | null = null;
+
+/** The whole answer. Distances are joined again only when the position changes. */
+function answerFor(answer: Omit<Answer, "world">): World {
+  const last = lastAnswer;
+  if (
+    last &&
+    last.frame === answer.frame &&
+    last.position === answer.position &&
+    last.failed === answer.failed &&
+    last.now === answer.now &&
+    last.timezone === answer.timezone
+  )
+    return last.world;
+
+  const { frame, position, failed, now, timezone } = answer;
+  const world: World = frame
+    ? { ready: true, failed: false, ...withPosition(frame, position) }
+    : {
+        ready: false,
+        failed,
+        now: now.toISOString(),
+        local_now: localDateTime(now.toISOString(), timezone),
+        timezone,
+        missions: [],
+        places: [],
+        position: position
+          ? { latitude: position.latitude, longitude: position.longitude }
+          : null,
+      };
+  lastAnswer = { ...answer, world };
+  return world;
+}
+
 /**
  * Everything on the map right now. It changes when data changes, when the user
- * moves, and at least twice a minute.
+ * moves, and at least twice a minute. Every caller that asks at the same time
+ * gets the same object.
  */
 export function useWorld(): World {
   const missions = useQuery(queries.missions());
@@ -25,73 +93,41 @@ export function useWorld(): World {
   const events = useQuery(queries.events());
   const me = useQuery(queries.me());
   const position = useAtomValue(positionAtom);
-
-  // The clock moves every 30 s and when the page is shown again. A new tick
-  // or new data makes `readClock` run again, and so the world is read afresh.
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const next = () => setTick((n) => n + 1);
-    const timer = setInterval(next, TICK_MS);
-    // Timers sleep while the phone is locked.
-    document.addEventListener("visibilitychange", next);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", next);
-    };
-  }, []);
-  const now = useMemo(
-    () => readClock(tick, missions.data, events.data),
-    [tick, missions.data, events.data],
-  );
+  const now = useAtomValue(nowAtom);
 
   const queried = [missions, places, events, me];
   const ready = queried.every((query) => query.data !== undefined);
-  const failed = !ready && queried.some((query) => query.isError);
+  // Failed only while nothing is saved and a try has already gone wrong.
+  const failed =
+    !ready &&
+    queried.some(
+      (query) => query.data === undefined && query.errorUpdateCount > 0,
+    );
   const timezone = me.data?.timezone ?? deviceTimezone();
 
-  return useMemo(() => {
-    // Only the coordinates leave the atom, not the accuracy.
-    const coordinates = position
-      ? { latitude: position.latitude, longitude: position.longitude }
-      : null;
-    if (
-      missions.data === undefined ||
-      places.data === undefined ||
-      events.data === undefined ||
-      me.data === undefined
-    ) {
-      const instant = now.toISOString();
-      return {
-        ready: false,
+  const frame = useMemo(
+    () =>
+      ready && missions.data && places.data && events.data && me.data
+        ? frameFor({
+            missions: missions.data,
+            places: places.data,
+            events: events.data,
+            now,
+            timezone: me.data.timezone,
+          })
+        : null,
+    [ready, missions.data, places.data, events.data, me.data, now],
+  );
+
+  return useMemo(
+    () =>
+      answerFor({
+        frame,
+        position,
         failed,
-        now: instant,
-        local_now: localDateTime(instant, timezone),
-        timezone,
-        missions: [],
-        places: [],
-        position: coordinates,
-      };
-    }
-    return {
-      ready: true,
-      failed: false,
-      ...joinWorld({
-        missions: missions.data,
-        places: places.data,
-        events: events.data,
         now,
-        timezone: me.data.timezone,
-        position: coordinates,
+        timezone,
       }),
-    };
-  }, [
-    now,
-    failed,
-    timezone,
-    missions.data,
-    places.data,
-    events.data,
-    me.data,
-    position,
-  ]);
+    [frame, position, failed, now, timezone],
+  );
 }

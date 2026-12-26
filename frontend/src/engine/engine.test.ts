@@ -167,21 +167,23 @@ describe("deriveWorld", () => {
   });
 
   it("ends when two missions wait for each other, and leaves out the closing link", () => {
-    const base = buildCase(allCases[0]);
-    const [a, b] = [base.missions[0], base.missions[1]];
+    const template: EngineMission = {
+      id: "",
+      title: "Loop",
+      kind: "chore",
+      place: null,
+      starts_on: "2026-12-26",
+      ends_on: null,
+      due_on: null,
+      window_start: null,
+      window_end: null,
+      recurrence: { type: "daily", every: 1 },
+      overrides: [],
+      after: [],
+    };
     const missions: EngineMission[] = [
-      {
-        ...a,
-        id: "aaa",
-        after: ["bbb"],
-        recurrence: { type: "daily", every: 1 },
-      },
-      {
-        ...b,
-        id: "bbb",
-        after: ["aaa"],
-        recurrence: { type: "daily", every: 1 },
-      },
+      { ...template, id: "aaa", after: ["bbb"] },
+      { ...template, id: "bbb", after: ["aaa"] },
     ];
     const result = deriveWorld({
       missions,
@@ -190,9 +192,150 @@ describe("deriveWorld", () => {
       now: "2026-12-28T09:00:00+05:30",
       timezone: "Asia/Kolkata",
     });
-    expect(Object.keys(result).sort()).toEqual(["aaa", "bbb"]);
-    expect(result.bbb.waiting_for).toEqual([]);
-    expect(result.aaa.waiting_for.every((id) => id === "bbb")).toBe(true);
+    // "aaa" is derived first, so "bbb" is derived without its link back, and
+    // "bbb" is still available, so it holds "aaa" up.
+    expect(result.bbb).toMatchObject({ status: "available", waiting_for: [] });
+    expect(result.aaa).toMatchObject({
+      status: "locked",
+      waiting_for: ["bbb"],
+    });
+  });
+
+  it("gives a late once mission overdue, when its repeating predecessor starts after the deadline", () => {
+    const late: EngineMission = {
+      id: "late",
+      title: "Late errand",
+      kind: "chore",
+      place: null,
+      starts_on: "2026-12-26",
+      ends_on: null,
+      due_on: "2026-12-27",
+      window_start: null,
+      window_end: null,
+      recurrence: { type: "once" },
+      overrides: [],
+      after: ["turn"],
+    };
+    const turn: EngineMission = {
+      ...late,
+      id: "turn",
+      due_on: null,
+      after: [],
+      starts_on: "2026-12-28",
+      recurrence: { type: "daily", every: 1 },
+      window_start: "09:00",
+      window_end: null,
+    };
+    const result = deriveWorld({
+      missions: [late, turn],
+      places: [],
+      events: [],
+      now: "2026-12-28T10:00:00+05:30",
+      timezone: "Asia/Kolkata",
+    });
+    // The deadline is 2026-12-28T00:00, and the turn starts at 09:00, after it.
+    expect(result.late).toMatchObject({
+      status: "overdue",
+      ends_at: "2026-12-28T00:00",
+      waiting_for: [],
+    });
+  });
+});
+
+describe("deriveWorld speed", () => {
+  /** A busy day: 200 missions of every kind, 2,000 events, seeded so every run is the same. */
+  function busyWorld() {
+    let seed = 42;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const pick = <T>(items: readonly T[]) =>
+      items[Math.floor(random() * items.length)];
+    const places: EnginePlace[] = Array.from({ length: 20 }, (_, i) => ({
+      id: `place-${i}`,
+      opening_rules: [
+        { days: [1, 2, 3, 4, 5], open: "08:00", close: "18:00" },
+        { days: [6, 7], open: "18:00", close: "02:00" },
+      ],
+    }));
+    const recurrences: EngineMission["recurrence"][] = [
+      { type: "daily", every: 1 },
+      { type: "weekly", every: 1, days: [1, 3, 5] },
+      { type: "monthly", every: 1, day_of_month: 31 },
+      { type: "once" },
+      { type: "roster" },
+    ];
+    const missions: EngineMission[] = Array.from({ length: 200 }, (_, i) => {
+      const recurrence = pick(recurrences);
+      const day = `2026-12-${String(20 + (i % 9)).padStart(2, "0")}`;
+      return {
+        id: `m-${String(i).padStart(3, "0")}`,
+        title: `Mission ${i}`,
+        kind: "chore",
+        place: random() < 0.8 ? pick(places).id : null,
+        starts_on: day,
+        ends_on: null,
+        due_on: random() < 0.3 ? "2027-01-02" : null,
+        window_start: random() < 0.5 ? "09:00" : null,
+        window_end: random() < 0.5 ? "17:00" : null,
+        recurrence,
+        overrides:
+          recurrence.type === "roster"
+            ? [
+                {
+                  date: "2026-12-28",
+                  window_start: null,
+                  window_end: null,
+                  cancelled: false,
+                },
+              ]
+            : [],
+        after:
+          i > 0 && random() < 0.2
+            ? [`m-${String(i - 1).padStart(3, "0")}`]
+            : [],
+      };
+    });
+    const verbs: EngineEvent["verb"][] = [
+      "started",
+      "completed",
+      "skipped",
+      "arrived",
+    ];
+    const events: EngineEvent[] = Array.from({ length: 2000 }, (_, i) => {
+      const hour = Math.floor(random() * 24);
+      return {
+        id: `e-${i}`,
+        verb: random() < 0.05 ? "undone" : pick(verbs),
+        mission: pick(missions).id,
+        occurrence_date: random() < 0.5 ? "2026-12-27" : "2026-12-28",
+        occurred_at: `2026-12-28T${String(hour).padStart(2, "0")}:15:00+05:30`,
+        reverts: null,
+      };
+    });
+    return { missions, places, events };
+  }
+
+  it("derives 200 missions from 2,000 events in under 50 ms on average over 20 runs", () => {
+    const { missions, places, events } = busyWorld();
+    const input = {
+      missions,
+      places,
+      events,
+      now: "2026-12-28T10:30:00+05:30",
+      timezone: "Asia/Kolkata",
+    };
+    deriveWorld(input); // warm up
+    const times: number[] = [];
+    for (let run = 0; run < 20; run++) {
+      const start = performance.now();
+      const result = deriveWorld(input);
+      times.push(performance.now() - start);
+      expect(Object.keys(result)).toHaveLength(200);
+    }
+    const average = times.reduce((sum, t) => sum + t, 0) / times.length;
+    expect(average).toBeLessThan(50);
   });
 });
 

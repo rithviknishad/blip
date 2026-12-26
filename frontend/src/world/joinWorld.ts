@@ -10,19 +10,25 @@ import type { MissionRead } from "@/types/mission/mission";
 import type { Coordinates, PlaceRead } from "@/types/place/place";
 import type { World, WorldMission } from "@/world/types";
 
-export interface JoinWorldInput {
+/** Everything the status depends on. The position is not one of them. */
+export interface FrameInput {
   missions: MissionRead[];
   places: PlaceRead[];
   events: EventRead[];
   now: Date;
   timezone: string;
-  position: Coordinates | null;
 }
 
-export function joinWorld(
-  input: JoinWorldInput,
-): Omit<World, "ready" | "failed"> {
-  const { missions, places, events, now, timezone, position } = input;
+/** The world without distances. Derived once for the same inputs. */
+export type Frame = Omit<
+  World,
+  "ready" | "failed" | "position" | "missions"
+> & {
+  missions: Omit<WorldMission, "distance_m">[];
+};
+
+export function joinFrame(input: FrameInput): Frame {
+  const { missions, places, events, now, timezone } = input;
   const instant = now.toISOString();
   const derived = deriveWorld({
     missions,
@@ -32,23 +38,42 @@ export function joinWorld(
     timezone,
   });
   const placeById = new Map(places.map((place) => [place.id, place]));
-
-  const joined: WorldMission[] = missions.map((mission) => {
-    const place = mission.place ? (placeById.get(mission.place) ?? null) : null;
-    return {
-      ...mission,
-      derived: derived[mission.id],
-      place_read: place,
-      distance_m: position && place ? metresBetween(position, place) : null,
-    };
-  });
-
   return {
     now: instant,
     local_now: localDateTime(instant, timezone),
     timezone,
-    missions: joined,
+    missions: missions.map((mission) => ({
+      ...mission,
+      derived: derived[mission.id],
+      place_read: mission.place ? (placeById.get(mission.place) ?? null) : null,
+    })),
     places,
-    position,
   };
+}
+
+/** Adds the distances from the user. Only this depends on the position. */
+export function withPosition(
+  frame: Frame,
+  position: Coordinates | null,
+): Omit<World, "ready" | "failed"> {
+  const here = position
+    ? { latitude: position.latitude, longitude: position.longitude }
+    : null;
+  return {
+    ...frame,
+    position: here,
+    missions: frame.missions.map((mission) => ({
+      ...mission,
+      distance_m:
+        here && mission.place_read
+          ? metresBetween(here, mission.place_read)
+          : null,
+    })),
+  };
+}
+
+export function joinWorld(
+  input: FrameInput & { position: Coordinates | null },
+): Omit<World, "ready" | "failed"> {
+  return withPosition(joinFrame(input), input.position);
 }
