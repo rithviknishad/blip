@@ -30,10 +30,11 @@ Every Phase 1 row of "Game feel" and "AI first" in `BUILD.md`. This packet is wh
    1. The app opens on the map. The objective is the ferry, and a line says what is next.
    2. One sentence makes two missions. Both land on the map, and one Undo removes both. Do it again.
    3. A week of different times sets each day.
-   4. Start the ferry: the line and its distance appear. Directions has the right address.
-   5. Done: the banner, "Unlocked", and the stall is no longer locked.
+   4. Start the ferry: the line and its distance appear. Directions has the right address. The line, the position and the arrow at the edge of the screen are still there after the map look changes.
+   5. Done: the banner, "Unlocked", and the stall is no longer locked. With reduced motion the banner shows without moving, and goes away by itself.
    6. "What now?" opens a mission that is available.
    7. Chores are hidden and shown again.
+   8. On `desktop`, start and finish a mission with the keys `s` and `d`.
 
    On `real`, the text provider is the fake one, whose answer is always the same. There, steps 2, 3 and 6 use the form and the list instead.
 4. `offline.spec.ts`, on `iphone` and `desktop`: open the app once, cut the network, reload. The map, the missions, the objective and the plain line are there. The bar says why it is off. Every button that writes is disabled. The network returns, and everything works without a reload.

@@ -1,5 +1,5 @@
 # 1L Desktop HUD
-Phase 1, wave 2, depends on: 1A. Uses the stubs of 1G, 1K, 1N and 1P until they are merged
+Phase 1, wave 2, the last one, depends on: 1A, 1G, 1K, 1N and 1P
 Goal: on a wide screen the map has a mission board, the day from left to right, and a key for everything I do often.
 
 ## Serves
@@ -9,8 +9,8 @@ Goal: on a wide screen the map has a mission board, the day from left to right, 
 
 ## Read first
 1. `frontend/src/components/Desktop/Board.tsx`, `DayTimeline.tsx`, `Shortcuts.tsx` (the stubs)
-2. `frontend/src/components/Hud/AppLayout.tsx` (frozen: how they are placed)
-3. `frontend/src/components/MissionList/MissionList.tsx` and `frontend/src/components/Hud/Legend.tsx` (you render them, 1G and 1P fill them)
+2. `frontend/src/components/Hud/AppLayout.tsx` (frozen: how they are placed. It puts the timeline in `.top`, to the right of the objective, so the timeline sets no place of its own)
+3. `frontend/src/components/MissionList/MissionList.tsx` and `frontend/src/components/Hud/Legend.tsx` (you render them, they are finished)
 4. `frontend/src/world/types.ts`
 5. `docs/design/hud.css`: the part "/* desktop: panels dock beside the map */" and `.today`
 6. `docs/design/screens/map-hud.html`, at 1440 px
@@ -41,7 +41,7 @@ Goal: on a wide screen the map has a mission board, the day from left to right, 
 ## Acceptance
 - [ ] `timeline.test.ts`: a slot before 05:00, one over midnight, one without an end, two at the same time, a hidden kind, and the line for now at 04:59, 05:00 and 01:59
 - [ ] `Shortcuts.test.tsx`: each rule above, with plain buttons made in the test
-- [ ] `desktop.spec.ts` runs on the project `desktop` only (`test.skip` is not allowed: use `testIgnore` for `iphone` in `playwright.config.ts`, your one line there): the board shows the day of `setSampleTime`, the slots are links, keys work on the buttons that are merged. `expectAccessible` at 1440 px and at 1024 px
+- [ ] `desktop.spec.ts` runs on the project `desktop` only (`test.skip` is not allowed: use `testIgnore` for `iphone` in `playwright.config.ts`, your one line there. The project `desktop` has a line of 1P, leave it): the board shows the day of `setSampleTime`, the slots are links, every key named above works on its real button. `expectAccessible` at 1440 px and at 1024 px
 - [ ] At 1023 px none of the three is rendered
 - [ ] Screenshots at 1440 x 900 and 1024 x 768 next to the mockup, in the evidence
 
