@@ -451,3 +451,36 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1l -->
+### `make check # after merging 1l`
+
+Exit code **2**, 2026-12-26 17:21, on `b133421`.
+
+```text
+check-repo: 784 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 19.213s
+OK
+FAIL e2e 50.1s
+  ✘  70 [desktop] › tests/journeys/mission.spec.ts:10:1 › a mission from the list to undo (5.5s)
+    Error: expect(locator).toBeVisible() failed
+[...]
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mission-a-mission-from-the-list-to-undo-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mission-a-mission-from-the-list-to-undo-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/journeys/mission.spec.ts:10:1 › a mission from the list to undo ──────────────
+  88 passed (49.3s)
+
+Checks failed in 52.1s
+make[1]: *** [check-frontend] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->
