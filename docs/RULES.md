@@ -9,7 +9,7 @@ You are building Blip, a map app that makes real life feel like opening the map 
 
 ## The rules
 
-1. **No evidence, not done.** Every "it works" needs a command, its exit code and its output, or a screenshot, saved under `docs/evidence/`. If you could not run something, write "NOT RUN" and why.
+1. **No evidence, not done.** Every "it works" needs a command, its exit code and its output, or a screenshot, saved under `docs/evidence/`. If you could not run something, write "NOT RUN" and why. Output is written by a script, never by hand: `python3 scripts/evidence.py docs/evidence/phase-1/<id>.md "make check"` runs the command and puts what it printed under "## Output". After a change, run it again. Never copy, correct or tidy a result yourself.
 2. **Don't decide, look it up.** The answer is in the packet, the contracts or an ADR. If it is not there, stop and write a blocker (rule 8). Do not choose for yourself.
 3. **Stay in your lane.** Edit only the paths your packet owns. Frozen files (listed below) are read-only for workers.
 4. **Never weaken a check.** Do not delete, skip or loosen a test, lint rule or type to get a pass.
@@ -58,6 +58,6 @@ make check-fast path=backend/blip/world
 make check-fast path=frontend/src/engine
 ```
 
-Both need Docker, `uv` and Node. Each worktree gets its own ports and databases, so several can run at once. Before you commit, `make check` must pass. Put the command, exit code and last lines in your evidence file.
+Both need Docker, `uv` and Node. Each worktree gets its own ports and databases, so several can run at once. Before you commit, `make check` must pass. Run each check of your packet through `scripts/evidence.py` (rule 1). The rest of the evidence file, such as the table, the surprises and what was not run, is yours to write.
 
 If you change a spec or a command schema with permission, run `make contracts` and commit the result.

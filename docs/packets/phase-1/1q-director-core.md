@@ -29,7 +29,7 @@ Goal: plain functions that show the AI the day, check what it says, run what it 
    - Places: at most 100, nearest first, then by name.
    - Build every object field by field. Never spread a mission or a place: that is how a note or a coordinate would leak.
 2. `plainNext.ts`: `plainNext(world: World): WorldMission | null`. The first match of: `active`; `overdue`; an `available` `main`; an `upcoming` `main` that starts today within 2 hours; any other `available`, earliest `ends_at` first (null last), then `main`, `chore`, `exploration`; the next `upcoming`. Ties: earlier `starts_at`, then `title`.
-3. `plainLine.ts`: `plainLine(world: World): { key: "hud:offline_plain_next" | "director:brief_none"; values: Record<string, string> }`. For `plainNext`: `title`, and `time` is `whenText(starts_at)` when `upcoming`, "now" from `hud:now` when `active` or `available`, `hud:overdue` when `overdue`. The caller translates.
+3. `plainLine.ts`: `plainLine(world: World): string`, a finished sentence: `hud:offline_plain_next`, or `director:brief_none` when nothing is next. For `plainNext`: `title`, and `time` is `whenText(starts_at)` when `upcoming`, "now" from `hud:now` when `active` or `available`, `hud:overdue` when `overdue`. Everything this packet returns is finished text, made with `i18n.t` as in `lib/undoToast.ts`.
 4. `brief.ts`:
    - `canBrief(world): boolean`: some mission is `active`, `overdue`, `available` or `upcoming`.
    - `checkBrief(brief: Brief, world: World): Brief | null`: null when `next_mission_id` is null, unknown, or not in one of those four statuses. Unknown IDs leave `order`.
@@ -50,6 +50,7 @@ Goal: plain functions that show the AI the day, check what it says, run what it 
      | { type: "question"; question: string; answers: Answer[] }
      | { type: "list"; kind: MissionKind | null }
      | { type: "declined" }
+     | { type: "cancelled" }
      | { type: "failed"; reason: "offline" | "limit" | "unavailable" | "commands"; error: CommandError | null; undo: UndoHandle | null };
    export function askDirector(input: {
      text: string; earlier: EarlierTurn[]; source: "text" | "voice"; world: World; signal?: AbortSignal;

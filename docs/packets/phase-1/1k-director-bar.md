@@ -39,7 +39,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
      | `done` without a batch | The field empties. `line` is `reply`. With a `mission_id`, go to its card |
      | `question` | `phase` is `question`, `line` is the question, `answers` are shown. The field keeps nothing, and `earlier` grows by `{ text, question }`, at most 3 |
      | `list` | Go to `/missions`. With a kind, hide the other two in `hiddenKindsAtom` |
-     | `declined` | The words stay in the field |
+     | `declined`, `cancelled` | The words stay in the field |
      | `failed` | The words stay in the field. A notice: `offline` is `hud:server_unreachable`, `limit` is `director:limit` with the first day of the next month, `unavailable` is `director:failed`, `commands` is the text of `commandErrorText`, with Undo if there is one |
    - `answer(tap)`: `say` asks again with that text. `save_place` runs `dispatch("save_place", { name, category, search_result_id })` and then asks again with the name of the place. `drop_pin` puts the first text of `earlier` back into the field and goes to `/places/new`.
    - Any new text while a question is open counts as its answer. Closing the question (`actions.close`) drops it.

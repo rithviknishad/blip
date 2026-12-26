@@ -95,7 +95,7 @@ Every request that changes a place or a mission sends these. The server writes o
 ```json
 {
   "now": "2026-12-28T06:20", "weekday": "Monday", "timezone": "Asia/Kolkata",
-  "missions": [{ "id": "uuid", "title": "", "kind": "main", "status": "upcoming", "reason": null, "waiting_for": [], "starts_at": "2026-12-28T06:40", "ends_at": "2026-12-28T07:10", "unlocks_at": null, "repeats": "roster", "next_days": [{ "date": "2026-12-28", "start": "06:40", "end": "07:10" }], "place": "Harbour ferry jetty", "distance": "about 2 km", "estimate_minutes": 30 }],
+  "missions": [{ "id": "uuid", "title": "", "kind": "main", "status": "upcoming", "reason": null, "waiting_for": [], "starts_at": "2026-12-28T06:40", "ends_at": "2026-12-28T07:10", "unlocks_at": "2026-12-28T06:40", "repeats": "roster", "next_days": [{ "date": "2026-12-28", "start": "06:40", "end": "07:10" }], "place": "Harbour ferry jetty", "distance": "about 2 km", "estimate_minutes": 30 }],
   "places": [{ "id": "uuid", "name": "", "aliases": [], "category": "transport", "distance": "about 2 km" }]
 }
 ```
