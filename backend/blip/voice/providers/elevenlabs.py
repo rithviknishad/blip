@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import requests
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.cache import cache
 from django.utils import timezone
 
 from blip.utils.exceptions import ProviderUnavailableError
@@ -33,22 +33,27 @@ TOKEN_LIFETIME = timedelta(minutes=15)
 # The vendor closes a session after this time, so this is the most it can cost.
 MAX_SECONDS = 180
 
-SPEAKING_MODEL = "eleven_v4_turbo"
+# The quickest one: a whole reply after 0.3 s. It speaks no Malayalam, and Blip answers in
+# English only (ADR 0018).
+SPEAKING_MODEL = "eleven_flash_v2_5"
 SPEAKING_FORMAT = "mp3_44100_64"
+VOICE_KEY = "voice:elevenlabs:first"
+VOICE_SECONDS = 24 * 60 * 60
 
 # Dollars. Listening includes what the vendor adds for `keyterms`.
 PRICE_PER_HOUR = Decimal("0.27")
 PRICE_PER_CHARACTER = Decimal("0.04") / 1000
 
 
-def post(path, **kwargs):
+def send(method, path, **kwargs):
     """
     Logs the status or the kind of failure, and nothing else: the error of a bad header
     holds the key itself.
     """
     headers = {"xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "")}
     try:
-        response = http.post(
+        response = http.request(
+            method,
             f"{API}/{path}",
             headers=headers,
             timeout=TIMEOUT_SECONDS,
@@ -69,7 +74,8 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
     def create_session(self, words):
         language, *others = settings.BLIP_SPEECH_LANGUAGES
         expires_at = timezone.now() + TOKEN_LIFETIME
-        response = post(
+        response = send(
+            "POST",
             "single-use-token/realtime_scribe",
             params={"max_session_duration_seconds": MAX_SECONDS},
         )
@@ -86,7 +92,9 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
                 "model_id": LISTENING_MODEL,
                 "audio_format": "pcm_16000",
                 "commit_strategy": "turn_prediction",
-                "end_of_turn_silence_ms": 700,
+                # 700 is no safer: at 400 no recorded sentence was cut, and it is 0.2 s
+                # quicker.
+                "end_of_turn_silence_ms": 400,
                 "vad_silence_threshold_secs": 1.2,
                 "multilang_mode": bool(others),
                 "language_code": language,
@@ -105,13 +113,24 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
         )
 
 
+def first_voice():
+    """Without a setting, the account's own first voice. Every account has some."""
+    voice = cache.get(VOICE_KEY)
+    if voice is None:
+        try:
+            voice = send("GET", "voices").json()["voices"][0]["voice_id"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            logger.warning("The voice service listed no voice")
+            raise ProviderUnavailableError from None
+        cache.set(VOICE_KEY, voice, timeout=VOICE_SECONDS)
+    return voice
+
+
 class ElevenLabsTextToSpeechProvider(TextToSpeechProvider):
     def speak(self, text):
-        voice = settings.BLIP_VOICE
-        if not voice:
-            msg = "BLIP_VOICE is empty. Set it to the ID of a voice."
-            raise ImproperlyConfigured(msg)
-        response = post(
+        voice = settings.BLIP_VOICE or first_voice()
+        response = send(
+            "POST",
             f"text-to-speech/{voice}/stream",
             params={"output_format": SPEAKING_FORMAT},
             json={"text": text, "model_id": SPEAKING_MODEL},
