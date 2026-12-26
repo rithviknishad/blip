@@ -488,39 +488,32 @@ make: *** [check] Error 2
 <!-- run: make check # after merging 1l, again, with the fixed sign-in helper -->
 ### `make check # after merging 1l, again, with the fixed sign-in helper`
 
-Exit code **2**, 2026-12-26 17:27, on `2d5fd50`.
+Exit code **0**, 2026-12-26 17:35, on `72b0232`.
 
 ```text
 check-repo: 784 files, no problems
 check-packets: 24 packets, no problems
 All checks passed!
-Ran 255 tests in 18.905s
+Ran 255 tests in 18.633s
 OK
-FAIL e2e 46.3s
-  ✘   5 [iphone] › tests/journeys/card-over-bar.spec.ts:45:1 › on a phone the bar is there on the map and on a card, and under no sheet (1.8s)
-  ✘   1 [iphone] › tests/journeys/card-over-bar.spec.ts:78:1 › the command bar stays in reach while a mission is open (2.3s)
-  ✘  23 [iphone] › tests/journeys/mission-form.spec.ts:15:1 › a mission from its first save to a roster edit (1.3s)
-  ✘  25 [iphone] › tests/journeys/mission.spec.ts:10:1 › a mission from the list to undo (1.4s)
-  ✘  26 [iphone] › tests/journeys/mission.spec.ts:114:1 › a long title is cut, not scrolled, and a quick second tap does not finish (1.2s)
-  ✘  39 [iphone] › tests/journeys/states.spec.ts:95:1 › a place that is gone says so (1.2s)
-  ✘  42 [iphone] › tests/journeys/states.spec.ts:133:1 › the smallest phone fits every screen (749ms)
-  ✘  41 [iphone] › tests/journeys/states.spec.ts:114:3 › I'm here › saves where the phone is (724ms)
-  ✘  43 [iphone] › tests/journeys/states.spec.ts:143:1 › the saved spot is the one under the pin (1.2s)
+  89 passed (48.3s)
+All checks passed in 51.0s
+  1 passed (13.0s)
 [...]
-  9 failed
-    [iphone] › tests/journeys/card-over-bar.spec.ts:45:1 › on a phone the bar is there on the map and on a card, and under no sheet
-    [iphone] › tests/journeys/card-over-bar.spec.ts:78:1 › the command bar stays in reach while a mission is open
-    [iphone] › tests/journeys/mission-form.spec.ts:15:1 › a mission from its first save to a roster edit
-    [iphone] › tests/journeys/mission.spec.ts:10:1 › a mission from the list to undo ───────────────
-    [iphone] › tests/journeys/mission.spec.ts:114:1 › a long title is cut, not scrolled, and a quick second tap does not finish
-    [iphone] › tests/journeys/states.spec.ts:95:1 › a place that is gone says so ───────────────────
-    [iphone] › tests/journeys/states.spec.ts:114:3 › I'm here › saves where the phone is ───────────
-    [iphone] › tests/journeys/states.spec.ts:133:1 › the smallest phone fits every screen ──────────
-    [iphone] › tests/journeys/states.spec.ts:143:1 › the saved spot is the one under the pin ───────
-  80 passed (45.6s)
+director eval: provider fake, 1 requests and briefs, 6 at a time, 0.1 s
 
-Checks failed in 48.4s
-make[1]: *** [check-frontend] Error 1
-make: *** [check] Error 2
+
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        880          10   0.00000
+
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
+
+OK
 ```
 <!-- end -->
