@@ -1,6 +1,6 @@
 # 0012. Voice is ears and a mouth around the text director
 
-Status: Proposed, unverified
+Status: Accepted. The delay is still too long, see Evidence
 Date: 2026-12-26
 
 ## Context
@@ -20,13 +20,13 @@ Speech becomes text, our own text director decides, and the reply becomes speech
 
 ## Evidence
 
-`docs/evidence/phase-0/provider-research.md`, prices read on 2026-12-26. Expected cost: about $3.20 to $6.60 a month. S5 passed with Claude Haiku 5.5 (`docs/evidence/phase-0/S5.md`), Malayalam included. S2 ran for speaking only: first sound after about 0.35 s. **Unverified:** listening, because the key lacks that permission. Malayalam accuracy is the main risk: independent tests of an older Scribe version show 16 to 23% word errors.
+`docs/evidence/phase-0/provider-research.md`, prices read on 2026-12-26. Expected cost: about $3.20 to $6.60 a month. S5 passed with Claude Haiku 5.5 (`docs/evidence/phase-0/S5.md`), Malayalam included. S2 passed: 20 of 20 invented recordings gave the right command, and 17 of 20 in loud noise, in English, Malayalam and a mix (`docs/evidence/phase-0/S2.md`). **Not met:** it takes about 4 seconds from the last word to the first sound. Phase 2 has to shorten that. **Unverified:** the user's own voice, outdoors. Malayalam accuracy is the main risk: independent tests of an older Scribe version show 16 to 23% word errors.
 
 The research was done by a Claude model and picked a Claude model. That is a conflict of interest. S5 was meant to run GPT-6 Luna too, but there was no key for it, so the two were not compared.
 
 ## Consequences
 
-One prompt, one schema and one set of tests for typing and voice. Each part can be swapped alone. Harder: three services add up to more delay than one, and we handle interruptions ourselves. ElevenLabs may train on content unless that is turned off in the account, which must happen before the first real recording.
+One prompt, one schema and one set of tests for typing and voice. Each part can be swapped alone. Harder: three services add up to more delay than one, and we handle interruptions ourselves. ElevenLabs may train on content; the user is fine with that (2026-12-26).
 
 ## Reopen if
 

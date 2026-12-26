@@ -15,7 +15,7 @@ One file per decision, using the template in `BUILD.md`. "Accepted" here means t
 | [0009](0009-maplibre-protomaps.md) | MapLibre with a self-hosted Protomaps extract | Accepted |
 | [0010](0010-places-and-search.md) | My own place book first, then OpenStreetMap search | Accepted |
 | [0011](0011-directions-by-url.md) | Directions open Google Maps by URL | Accepted |
-| [0012](0012-voice-cascade.md) | Voice is ears and a mouth around the text director | Proposed, unverified |
+| [0012](0012-voice-cascade.md) | Voice is ears and a mouth around the text director | Accepted, delay still too long |
 | [0013](0013-location-private.md) | Raw location stays on the device | Accepted |
 | [0014](0014-jwt-login.md) | Care-style JWT login, with an account made by a command | Accepted |
 | [0015](0015-hosting-split.md) | Public page, private API | Accepted |

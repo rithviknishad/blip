@@ -1,12 +1,13 @@
 # Status
 
-Current phase and wave: **Phase 0 is done. Phase 1 has not started: it waits for the user's word.**
+Current phase and wave: **Phase 1, wave 1.** Started on 2026-12-26 with the user's word. Packets are merged into `p1/daily-map`.
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
 | Packet | State | Branch | Evidence | Reviewer result |
 |---|---|---|---|---|
 | Phase 0 skeleton and packets | Done | `p0/foundation` | `docs/evidence/phase-0/` | - |
+| 1A, 1C, 1J, 1N | Building | `p1/<packet>` | `docs/evidence/phase-1/` | |
 
 ## Phase 0 checklist
 
@@ -31,15 +32,14 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 
 | What | Blocks | Needs |
 |---|---|---|
-| S2 listening not run | Phase 2, not Phase 1 | The user turns on "Speech to Text" for the ElevenLabs key. Before a real recording, training on data is turned off in the account |
+| Voice takes about 4 s to answer, ADR 12 asks for 2 | The exit test of Phase 2 | An idea in `docs/evidence/phase-0/S2.md` tried before Phase 2 starts |
 | S3 phone not run | Nothing yet. ADRs 0003, 0009, 0011 and 0016 have parts that wait for it | The user's iPhone, after the first deployment |
 
 ## Unverified ADRs
 
 | ADR | What is unverified |
 |---|---|
-| 0012 Voice cascade | Listening: accuracy, delay, cost. Text and speaking have run |
 | 0017 Capacitor | Not looked at yet. Phase 4 |
 | 0021 Roads | Which routing engine, and whether the cluster can carry it. Phase 3 |
 
-Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0023 (the adapters themselves).
+Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0023 (the adapters themselves), 0012 (the user's own voice, and the delay).

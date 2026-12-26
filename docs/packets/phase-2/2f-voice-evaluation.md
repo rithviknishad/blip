@@ -29,7 +29,7 @@ None, supporting work. It decides the exit test: at least 90% of the phrases giv
 ## Acceptance
 - [ ] The run with the fake provider works without a key, and is part of `make check` for one phrase
 - [ ] Every phrase passes a check of its shape. No real name, place or routine
-- [ ] The README says what the user does before recording: turn off training on their data in the account
+- [ ] The README says how the user makes recordings of their own, and where to keep them
 
 The runs with the real provider are done by the orchestrator. Write "NOT RUN, waits for the orchestrator" in the evidence.
 
