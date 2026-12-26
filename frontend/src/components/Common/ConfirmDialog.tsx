@@ -45,9 +45,31 @@ function useWording() {
         text: count > 0 ? t("place:delete_body_used", { count }) : undefined,
       };
     }
+    if (name === "create_mission")
+      return { ask: t("director:confirm_add", { title: args.title }) };
+    if (name === "save_place")
+      return {
+        ask: t("director:confirm_save_place", {
+          name:
+            args.name ??
+            places.find(({ id }) => id === args.place_id)?.name ??
+            t("this_one"),
+        }),
+      };
+    if (name === "undo") return { ask: t("director:confirm_undo") };
     const title = missionTitle("mission_id" in args ? args.mission_id : "");
     if (name === "delete_mission")
       return { ask: t("mission:delete_ask", { title }) };
+    if (name === "skip") return { ask: t("director:confirm_skip", { title }) };
+    if (name === "complete")
+      return { ask: t("director:confirm_complete", { title }) };
+    if (name === "start_navigation")
+      return { ask: t("director:confirm_start", { title }) };
+    if (name === "set_days")
+      return {
+        ask: t("change_mission", { title }),
+        text: t("director:confirm_days", { count: args.days.length }),
+      };
     return {
       ask: t("change_mission", { title }),
       text:
@@ -79,6 +101,11 @@ export function ConfirmDialog() {
   const { commands, answer } = shown;
   const [first] = commands;
   const deletes = commands.some(({ name }) => name.startsWith("delete_"));
+  // A plan can hold more than missions, such as a new place.
+  const mixed = commands.some(
+    ({ name }) =>
+      !["update_mission", "set_days", "delete_mission"].includes(name),
+  );
   const single = commands.length === 1 && first ? wordingOf(first) : null;
 
   return (
@@ -89,7 +116,9 @@ export function ConfirmDialog() {
       <AlertDialogContent>
         <AlertDialogTitle>
           {single?.ask ??
-            t("director:confirm_many", { count: commands.length })}
+            t(mixed ? "director:confirm_changes" : "director:confirm_many", {
+              count: commands.length,
+            })}
         </AlertDialogTitle>
         {single ? (
           <AlertDialogDescription>
@@ -113,7 +142,13 @@ export function ConfirmDialog() {
             variant={deletes ? "danger" : "primary"}
             onClick={() => answer(true)}
           >
-            {t(single ? "mission:delete" : "director:confirm_many_yes")}
+            {t(
+              single
+                ? "mission:delete"
+                : mixed
+                  ? "director:confirm_changes_yes"
+                  : "director:confirm_many_yes",
+            )}
           </Button>
           <AlertDialogCancel>
             {t(single ? "mission:keep" : "director:confirm_no")}

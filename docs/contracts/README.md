@@ -140,17 +140,20 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 | Name | Args | Yes needed when the AI calls it | Route |
 |---|---|---|---|
 | `create_mission` | `title, kind`, optional `place_id, starts_on, ends_on, due_on, window_start, window_end, recurrence, days, after, estimate_minutes, notes` | No | POST `mission/`, then `set_days/` if `days` is given |
-| `update_mission` | `mission_id` and any of the fields above except `days` | If the batch updates more than one mission | PATCH `mission/{id}/` |
-| `set_days` | `mission_id, days[]` | No | POST `mission/{id}/set_days/` |
+| `update_mission` | `mission_id` and any of the fields above except `days` | If the batch changes more than one mission | PATCH `mission/{id}/` |
+| `set_days` | `mission_id, days[]` | If the batch changes more than one mission | POST `mission/{id}/set_days/` |
 | `delete_mission` | `mission_id` | Always | DELETE `mission/{id}/` |
 | `save_place` | `name`, and one of `use_current_location: true`, `search_result_id` or `place_id` (to edit), optional `aliases, category, opening_rules, arrival_radius_m, notes` | No | POST or PATCH `place/` |
 | `delete_place` | `place_id` | Always | DELETE `place/{id}/` |
 | `start_navigation` | `mission_id` | No | POST `record/` `started`, then opens directions |
 | `complete` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
 | `skip` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
+| `arrive` | `mission_id`, optional `occurrence_date` | Not for the AI: only the position sends it | POST `record/` |
 | `undo` | optional `event_id`. Default is the last batch | No | POST `event/{id}/undo/` |
 | `find_place` | `query` | Read only | GET `place/search_external/` |
 | `list_missions` | optional `kind, status` | Read only | none, answered from the engine |
+
+**A yes covers the whole batch.** As soon as one command needs it, the question shows everything that the batch would change.
 
 **Refs.** `create_mission` and `save_place` may carry `ref`, from `new-1` to `new-99`. A later command of the same request may use it in `after` or `place_id`, so "post the parcel, then see the gallery" works in one go. The dispatcher puts the real ID in its place, and the API never sees a ref.
 

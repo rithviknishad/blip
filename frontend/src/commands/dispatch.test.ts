@@ -118,7 +118,11 @@ describe("the yes", () => {
     );
     expect(deps.confirm).toHaveBeenCalledExactlyOnceWith({
       source: "voice",
-      commands: [{ name: "delete_place", args: { place_id: place.id } }],
+      // Everything that a no stops and a yes starts, not only the delete.
+      commands: [
+        { name: "save_place", args: { name: "A", use_current_location: true } },
+        { name: "delete_place", args: { place_id: place.id } },
+      ],
     });
     expect(results.map((item) => !item.ok && item.error.code)).toEqual([
       "declined",

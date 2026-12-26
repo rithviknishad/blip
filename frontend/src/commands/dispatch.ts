@@ -9,7 +9,7 @@
  * 5. return the result with an `undo` handle
  */
 import type { OutgoingWrite } from "@/commands/outbox/types";
-import { commandsNeedingYes, isAiSource, ONLY_FROM } from "@/commands/policy";
+import { changesToConfirm, isAiSource, ONLY_FROM } from "@/commands/policy";
 import { checkRefs, remember, withIds } from "@/commands/refs";
 import { registry, undoEvent } from "@/commands/registry";
 import {
@@ -272,7 +272,7 @@ export function createDispatcher(deps: DispatchDeps) {
     if (problems.some(Boolean))
       return refuse((index) => problems[index] ?? new CommandError("not_run"));
 
-    const asking = commandsNeedingYes(valid, source);
+    const asking = changesToConfirm(valid, source);
     if (asking.length > 0 && !(await confirm({ commands: asking, source })))
       return refuse(() => new CommandError("declined"));
 

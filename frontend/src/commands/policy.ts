@@ -47,7 +47,20 @@ export function isAiSource(source: EventSource) {
   return AI_SOURCES.has(source);
 }
 
-/** The commands of one batch that need a yes. Empty means: go ahead. */
+/**
+ * What to ask a yes for: everything the batch would change, as soon as one of its
+ * commands needs a yes. So nobody agrees to a plan and gets a skip that it did
+ * not show. Empty means: go ahead.
+ */
+export function changesToConfirm(
+  commands: readonly ValidCommand[],
+  source: EventSource,
+): ValidCommand[] {
+  if (commandsNeedingYes(commands, source).length === 0) return [];
+  return commands.filter(({ name }) => !READ_ONLY_COMMANDS.has(name));
+}
+
+/** The commands of one batch that need a yes by themselves. */
 export function commandsNeedingYes(
   commands: readonly ValidCommand[],
   source: EventSource,

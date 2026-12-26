@@ -30,5 +30,15 @@
   "try_now": "I have an hour free. What now?",
   "try_add": "Pick up a parcel tomorrow after four",
   "try_week": "{{title}} this week: Tuesday 7:15, Wednesday off",
-  "off_by_you": "Blip's AI is off. Turn it on in settings, or add missions by form."
+  "off_by_you": "Blip's AI is off. Turn it on in settings, or add missions by form.",
+  "confirm_add": "Add \"{{title}}\"",
+  "confirm_skip": "Skip \"{{title}}\"",
+  "confirm_complete": "Mark \"{{title}}\" done",
+  "confirm_start": "Start \"{{title}}\"",
+  "confirm_save_place": "Save the place \"{{name}}\"",
+  "confirm_undo": "Undo the last change",
+  "confirm_days_one": "The time of 1 day",
+  "confirm_days_other": "The times of {{count}} days",
+  "confirm_changes": "Make {{count}} changes?",
+  "confirm_changes_yes": "Make them"
 }

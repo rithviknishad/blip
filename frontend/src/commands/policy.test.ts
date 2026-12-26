@@ -1,4 +1,4 @@
-import { commandsNeedingYes } from "@/commands/policy";
+import { changesToConfirm, commandsNeedingYes } from "@/commands/policy";
 import type { ValidCommand } from "@/commands/schemas";
 import { describe, expect, it } from "vitest";
 
@@ -66,5 +66,28 @@ describe("commandsNeedingYes", () => {
     expect(commandsNeedingYes([update("a"), setDays("a")], "voice")).toEqual(
       [],
     );
+  });
+});
+
+describe("changesToConfirm", () => {
+  const id = (n: number) => `20000000-0000-4000-8000-00000000000${n}`;
+  const move = (n: number): ValidCommand => ({
+    name: "update_mission",
+    args: { mission_id: id(n), window_start: "10:00" },
+  });
+  const skip: ValidCommand = { name: "skip", args: { mission_id: id(3) } };
+  const look: ValidCommand = { name: "list_missions", args: {} };
+
+  it("shows a skip that comes with a plan, and leaves out what only looks", () => {
+    expect(changesToConfirm([move(1), look, move(2), skip], "voice")).toEqual([
+      move(1),
+      move(2),
+      skip,
+    ]);
+  });
+
+  it("asks nothing when no command needs a yes", () => {
+    expect(changesToConfirm([move(1), skip], "voice")).toEqual([]);
+    expect(changesToConfirm([move(1), move(2)], "form")).toEqual([]);
   });
 });

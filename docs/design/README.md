@@ -45,7 +45,7 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | mission-form | `components/MissionForm/MissionForm`, `RosterEditor` | `.sheet` |
 | place-book | `components/Place/PlaceList`, `PlaceForm`, `PlaceSearch` | `.sheet`, `.row` |
 | pin-drop | `components/Place/PinDrop` | see `screens/screens.css` |
-| voice-overlay | `components/Voice/VoiceOverlay` | see `screens/screens.css` |
+| voice-overlay (the states only; for the look see `docs/evidence/phase-2/2d/`) | `components/Voice/VoiceOverlay` | `components/Voice/voice.css` |
 | login | `components/Auth/LoginPage` | see `screens/screens.css` |
 | settings | `components/Settings/SettingsSheet` | `.sheet` |
 
