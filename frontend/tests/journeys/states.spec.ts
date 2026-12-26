@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { expectAccessible, setServerDown, signIn } from "../helpers/app";
+import {
+  expectAccessible,
+  openPlaces,
+  setServerDown,
+  signIn,
+} from "../helpers/app";
 
 const places = (page: Page) =>
   page.getByRole("link", { name: "Harbour gallery" });
@@ -38,7 +43,7 @@ test("saved places open while the server is out of reach", async ({
   page,
 }, info) => {
   await signIn(page, info);
-  await page.getByRole("link", { name: "Places" }).click();
+  await openPlaces(page);
   await expect(places(page)).toBeVisible();
   await page.waitForFunction(() =>
     localStorage.getItem("blip.queries")?.includes("Harbour gallery"),
@@ -185,7 +190,7 @@ test("the saved spot is the one under the pin", async ({ page }, info) => {
 
 test("the app opens without any network", async ({ page, context }, info) => {
   await signIn(page, info);
-  await page.getByRole("link", { name: "Places" }).click();
+  await openPlaces(page);
   await expect(places(page)).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);

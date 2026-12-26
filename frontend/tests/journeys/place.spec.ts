@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, signIn } from "../helpers/app";
+import { expectAccessible, openPlaces, signIn } from "../helpers/app";
 
 test("a place from its first pin to undo", async ({ page }, info) => {
   const name = `Lighthouse ${Date.now()}`;
@@ -14,7 +14,7 @@ test("a place from its first pin to undo", async ({ page }, info) => {
     .evaluate((map) => map.setAttribute("data-first", ""));
 
   await test.step("create it at the centre of the map", async () => {
-    await page.getByRole("link", { name: "Places" }).click();
+    await openPlaces(page);
     await expect(
       sheet.getByRole("heading", { name: "Places", exact: true }),
     ).toBeVisible();

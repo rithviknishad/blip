@@ -17,7 +17,13 @@ export async function signIn(page: Page, info: TestInfo) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: "Places" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
+}
+
+/** From the map to the place book, the way a user goes. */
+export async function openPlaces(page: Page) {
+  await page.getByRole("link", { name: "Places" }).click();
 }
 
 /** Acts as if the private network is off. Only for the mock server. */
