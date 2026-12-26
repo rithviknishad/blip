@@ -75,6 +75,28 @@ test("on a phone the bar is there on the map and on a card, and under no sheet",
   }
 });
 
+test("nothing of the HUD is cut by a sheet, or lies under the hint for a pin", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await signIn(page, info);
+  const line = page.locator(".objective p.brief");
+  await expect(line).toBeVisible();
+  await page.goto("/places/new");
+  await expect(page.getByRole("heading", { name: "New place" })).toBeVisible();
+  await expect(line).toBeVisible({ visible: info.project.name !== "iphone" });
+  await expect(page.locator(".obj-tag")).toBeVisible();
+
+  await page.getByRole("button", { name: "Drop a pin" }).click();
+  await expect(
+    page.getByRole("button", { name: "Use this spot" }),
+  ).toBeVisible();
+  await expect(page.locator(".obj-tag")).toBeHidden();
+  await expect(line).toBeHidden();
+  await page.getByRole("button", { name: "Use this spot" }).click();
+  await expect(page.locator(".obj-tag")).toBeVisible();
+});
+
 test("the command bar stays in reach while a mission is open", async ({
   page,
 }, info) => {

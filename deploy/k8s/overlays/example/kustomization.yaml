@@ -39,11 +39,15 @@ configMapGenerator:
       - BLIP_AGE_RECIPIENT=age1-replace-with-the-public-key
       - BLIP_BACKUP_REMOTE=remote:blip-backups
 images:
+  # Write your registry in newName. The name on the left stays as it is.
   - name: registry.example.com/blip/api
+    newName: registry.example.com/blip/api
     newTag: "1.0.0"
   - name: registry.example.com/blip/web
+    newName: registry.example.com/blip/web
     newTag: "1.0.0"
   - name: registry.example.com/blip/backup
+    newName: registry.example.com/blip/backup
     newTag: "1.0.0"
 patches:
   - target: { kind: CronJob, name: blip-backup }

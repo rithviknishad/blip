@@ -423,7 +423,13 @@
       "mission_id": {
        "mission": "stall"
       },
-      "window_start": "08:00"
+      "window_start": "08:00",
+      "window_end": {
+       "any_of": [
+        null,
+        "13:00"
+       ]
+      }
      }
     }
    ]
@@ -836,14 +842,7 @@
   "expect": {
    "commands": [],
    "mission_id": {
-    "any_of": [
-     {
-      "mission": "ferry"
-     },
-     {
-      "mission": "viewpoint"
-     }
-    ]
+    "mission": "ferry"
    }
   }
  },
@@ -979,7 +978,12 @@
        {
         "date": "2027-01-01",
         "window_start": "21:00",
-        "window_end": {"any_of": [null, "00:15"]},
+        "window_end": {
+         "any_of": [
+          null,
+          "00:15"
+         ]
+        },
         "cancelled": {
          "any_of": [
           false,
@@ -1244,6 +1248,107 @@
      }
     }
    ]
+  }
+ },
+ {
+  "id": "now-ferry-half-hour",
+  "group": "what-now",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "now": "2026-12-28T06:05",
+  "text": "I have half an hour. What should I do?",
+  "expect": {
+   "commands": [],
+   "mission_id": {
+    "mission": "ferry"
+   }
+  }
+ },
+ {
+  "id": "now-early-morning",
+  "group": "what-now",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "now": "2026-12-31T05:30",
+  "text": "what next?",
+  "expect": {
+   "commands": [],
+   "mission_id": {
+    "any_of": [
+     {
+      "mission": "filter"
+     },
+     {
+      "mission": "viewpoint"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "now-under-way",
+  "group": "what-now",
+  "events": [
+   {
+    "mission": "ferry",
+    "verb": "started",
+    "date": "2026-12-28",
+    "time": "06:41"
+   }
+  ],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "now": "2026-12-28T06:45",
+  "text": "What now?",
+  "expect": {
+   "commands": [],
+   "mission_id": {
+    "mission": "ferry"
+   }
+  }
+ },
+ {
+  "id": "now-after-ferry",
+  "group": "what-now",
+  "events": [
+   {
+    "mission": "ferry",
+    "verb": "completed",
+    "date": "2026-12-28",
+    "time": "07:05"
+   }
+  ],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "now": "2026-12-28T09:15",
+  "text": "Done with that. What now?",
+  "expect": {
+   "commands": [],
+   "mission_id": {
+    "mission": "stall"
+   }
+  }
+ },
+ {
+  "id": "now-malayalam",
+  "group": "what-now",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "now": "2026-12-28T06:20",
+  "text": "ഇനി എന്താ ചെയ്യേണ്ടത്?",
+  "expect": {
+   "commands": [],
+   "mission_id": {
+    "mission": "ferry"
+   }
   }
  }
 ]

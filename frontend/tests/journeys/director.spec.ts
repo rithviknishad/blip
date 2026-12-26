@@ -89,7 +89,12 @@ test("a question, a tap on an answer, then the mission", async ({
   await expectAccessible(page);
 
   await answers.getByRole("button", { name: "Harbour gallery" }).click();
-  await expect(bar(page)).toBeFocused();
+  // On a phone the field would open the keyboard, over the map.
+  await expect(
+    info.project.name === "iphone"
+      ? page.getByRole("button", { name: "Talk to Blip" })
+      : bar(page),
+  ).toBeFocused();
   await expect(page.getByText("On the map.", { exact: true })).toBeVisible();
 });
 
@@ -232,7 +237,7 @@ test("the bar and the mic are the largest controls, at least 64 px high", async 
   }
 });
 
-test("a long reply is four lines high and scrolls, and a change with no reply says what it did", async ({
+test("a long reply is six lines high and scrolls, and a change with no reply says what it did", async ({
   page,
 }, info) => {
   await signIn(page, info);
@@ -265,9 +270,9 @@ test("a long reply is four lines high and scrolls, and a change with no reply sa
       scroll: el.scrollHeight,
     };
   });
-  // Four lines of text, the padding included, and the rest scrolls.
+  // Six lines of text, the padding included, and the rest scrolls.
   expect(
-    Math.abs(shape.height - (4 * shape.line + shape.padding)),
+    Math.abs(shape.height - (6 * shape.line + shape.padding)),
   ).toBeLessThanOrEqual(2);
   expect(shape.scroll).toBeGreaterThan(shape.client);
 
@@ -276,4 +281,48 @@ test("a long reply is four lines high and scrolls, and a change with no reply sa
     page.getByText("Post the parcel today saved", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+});
+
+test("a change of several missions says what changes, and needs a yes", async ({
+  page,
+}, info) => {
+  await signIn(page, info);
+  await queueCommands(page, [
+    proposal({
+      commands: [
+        {
+          name: "update_mission",
+          args: {
+            mission_id: POST_THE_PARCEL,
+            window_start: "16:00",
+            window_end: "17:00",
+          },
+        },
+        {
+          name: "update_mission",
+          args: {
+            mission_id: "20000000-0000-4000-8000-000000000008",
+            title: "See the harbour at sunset",
+          },
+        },
+      ],
+      reply: "Both moved.",
+    }),
+  ]);
+  await say(page, "Move the parcel to four, and the viewpoint to sunset");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Change 2 missions?");
+  await expect(
+    dialog.getByRole("listitem").filter({ hasText: "Post the parcel" }),
+  ).toContainText("From: 4:00 PM, To: 5:00 PM");
+  await expect(
+    dialog.getByRole("listitem").filter({ hasText: "harbour viewpoint" }),
+  ).toContainText("What: See the harbour at sunset");
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath("change.jpg"), type: "jpeg" });
+
+  // A no keeps everything, the words too.
+  await dialog.getByRole("button", { name: "No" }).click();
+  await expect(bar(page)).toHaveValue(/^Move the parcel/);
+  await expect(page.getByText("Both moved.")).toBeHidden();
 });

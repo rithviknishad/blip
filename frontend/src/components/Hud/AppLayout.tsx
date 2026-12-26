@@ -41,7 +41,9 @@ export function AppLayout() {
     <>
       <WorldLayer />
       {docked && <Board />}
+      {/* While a spot is picked, the hint for it stands here. */}
       <header
+        hidden={picking}
         className={cn(
           // On a small screen the day has no room beside the objective.
           "top max-xl:[&>.today]:hidden",
@@ -51,7 +53,10 @@ export function AppLayout() {
       >
         <div className="objective max-w-full">
           <ObjectiveTag />
-          <Brief />
+          {/* A sheet of a phone would cut it in half. */}
+          <div hidden={inSheet && !docked}>
+            <Brief />
+          </div>
         </div>
         {docked ? <DayTimeline /> : <ListButton />}
       </header>

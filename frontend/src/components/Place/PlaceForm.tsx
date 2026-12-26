@@ -1,5 +1,6 @@
 import { dispatch } from "@/commands";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
+import { DiscardQuestion } from "@/components/Common/DiscardQuestion";
 import { CategoryIcon } from "@/components/Place/categories";
 import { OpeningHoursField } from "@/components/Place/OpeningHoursField";
 import {
@@ -30,7 +31,7 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { PLACE_CATEGORIES, type PlaceRead } from "@/types/place/place";
 import { useOnline } from "@/Utils/request/connectivity";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -63,7 +64,13 @@ export function PlaceForm({
     resolver: zodResolver(placeFormSchema),
     defaultValues: placeFormValues(place),
   });
-  const { isSubmitting, errors } = form.formState;
+  const { isSubmitting, isDirty, errors } = form.formState;
+  // Set once saved, so the form may leave without asking.
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const leaveAfterSave = useEffectEvent(onSaved);
+  useEffect(() => {
+    if (savedId !== null) leaveAfterSave(savedId);
+  }, [savedId]);
 
   const save = form.handleSubmit(async (values) => {
     const args = savePlaceArgs(values, place);
@@ -71,7 +78,7 @@ export function PlaceForm({
     const result = await dispatch("save_place", args);
     if (result.ok) {
       toastWithUndo(t("saved", { name: result.data.name }), result.undo);
-      onSaved(result.data.id);
+      setSavedId(result.data.id);
       return;
     }
     const { error } = result;
@@ -195,6 +202,7 @@ export function PlaceForm({
           {t(isSubmitting ? "mission:saving" : "save")}
         </Button>
       </SheetFooter>
+      <DiscardQuestion unsaved={() => isDirty && savedId === null} />
     </Form>
   );
 }

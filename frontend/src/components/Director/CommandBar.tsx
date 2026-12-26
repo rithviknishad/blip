@@ -11,6 +11,7 @@ import {
   useDirector,
   usesWords,
 } from "@/components/Director/useDirector";
+import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
@@ -42,6 +43,8 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const mic = useRef<HTMLButtonElement>(null);
+  const docked = useIsDocked();
   const thinking = state.phase === "thinking";
 
   // A suggestion or an example fills the field and takes the focus. It does not send.
@@ -61,6 +64,9 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
     event.preventDefault();
     const words = text.trim();
     if (!enabled || !words || thinking) return;
+    // On a phone the keyboard goes, or it would lie over what comes back: the new
+    // markers, a card, the answers.
+    if (!docked) input.current?.blur();
     void ask(words).then((outcome) => {
       // Only the words that were sent go. Words typed meanwhile stay.
       if (usesWords(outcome))
@@ -68,15 +74,19 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
     });
   };
 
+  // The button that was tapped goes away, so the focus needs a place in the bar.
+  // The field would open the keyboard of a phone. The microphone does not.
+  const focusBar = () => (docked ? input : mic).current?.focus();
+
   const close = () => {
     reset();
     setText("");
-    input.current?.focus();
+    focusBar();
   };
 
   const tap = (item: Answer) => {
     void answer(item.tap);
-    input.current?.focus();
+    focusBar();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -205,6 +215,7 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           </button>
         </label>
         <button
+          ref={mic}
           type="button"
           className="mic disabled:bg-hud-raised disabled:bg-none disabled:text-ink-soft disabled:shadow-none"
           aria-label={t("voice:talk")}

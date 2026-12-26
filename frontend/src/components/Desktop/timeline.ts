@@ -45,13 +45,6 @@ function daysBetween(from: string, to: string) {
   );
 }
 
-/** Until 02:00 the track still shows the day before, which it ends with. */
-function trackDate(now: string) {
-  const day = new Date(`${now.slice(0, 10)}T00:00Z`);
-  if (minuteOf(now) + 24 * 60 < TRACK_END) day.setUTCDate(day.getUTCDate() - 1);
-  return day.toISOString().slice(0, 10);
-}
-
 /**
  * The missions that occur today with a start on this date, as slots on the
  * track, in the order they start. The later one comes last, so it is on top.
@@ -60,15 +53,13 @@ export function daySlots(
   world: World,
   hiddenKinds: readonly MissionKind[],
 ): Slot[] {
-  const today = trackDate(world.local_now);
+  const today = world.local_now.slice(0, 10);
   const found: { start: number; slot: Slot }[] = [];
 
   for (const mission of world.missions) {
     const { derived } = mission;
     if (hiddenKinds.includes(mission.kind)) continue;
-    if (derived.occurrence_date !== today) continue;
-    if (!derived.starts_at || derived.starts_at.slice(0, 10) !== today)
-      continue;
+    if (derived.starts_at?.slice(0, 10) !== today) continue;
 
     const start = minuteOf(derived.starts_at);
     let length = DEFAULT_MINUTES;
@@ -102,12 +93,10 @@ export function daySlots(
 }
 
 /**
- * Where the line for now is, in percent, or null when the time is outside the
- * track. Times from 00:00 to 01:59 belong to the end of the track.
+ * Where the line for now is, in percent, or null before 05:00. After midnight
+ * the engine has moved on to the new day, so the track shows what is ahead.
  */
 export function nowLeft(world: World): number | null {
-  let minute = minuteOf(world.local_now);
-  if (minute < TRACK_START) minute += 24 * 60;
-  if (minute >= TRACK_END) return null;
-  return trackLeft(minute);
+  const minute = minuteOf(world.local_now);
+  return minute < TRACK_START ? null : trackLeft(minute);
 }

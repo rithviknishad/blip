@@ -8,9 +8,13 @@ const STYLES: Record<MapTheme, () => Promise<{ default: unknown }>> = {
   night: () => import("@design/map-night.json"),
 };
 
+/** The absolute address of a tile file. */
+export const tilesAddress = (tilesUrl: string) =>
+  new URL(tilesUrl, window.location.href).href;
+
 /** The absolute `pmtiles://` address of a tile file. */
 export function pmtilesUrl(tilesUrl: string) {
-  return `pmtiles://${new URL(tilesUrl, window.location.href).href}`;
+  return `pmtiles://${tilesAddress(tilesUrl)}`;
 }
 
 /** Puts the tile file into a style. Without one, only the land stays. */

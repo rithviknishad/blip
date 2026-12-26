@@ -1,5 +1,6 @@
 import { confirmAtom } from "@/atoms/confirm";
 import type { ValidCommand } from "@/commands";
+import { changeText } from "@/components/Common/changeText";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -9,11 +10,20 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { dateInTimezone, minuteOfDay } from "@/lib/dates";
 import { queries } from "@/Utils/request/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+/** Now, as the user's clock says it. */
+function localNow(timezone = "UTC") {
+  const now = new Date();
+  const minutes = minuteOfDay(now, timezone);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${dateInTimezone(now, timezone)}T${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+}
 
 /** What the dialog says about one command, from data that is already loaded. */
 function useWording() {
@@ -21,6 +31,7 @@ function useWording() {
   const queryClient = useQueryClient();
   const places = queryClient.getQueryData(queries.places().queryKey) ?? [];
   const missions = queryClient.getQueryData(queries.missions().queryKey) ?? [];
+  const me = queryClient.getQueryData(queries.me().queryKey);
 
   const missionTitle = (missionId: string) =>
     missions.find(({ id }) => id === missionId)?.title ?? t("this_one");
@@ -35,9 +46,20 @@ function useWording() {
       };
     }
     const title = missionTitle("mission_id" in args ? args.mission_id : "");
-    return name === "delete_mission"
-      ? { ask: t("mission:delete_ask", { title }) }
-      : { ask: t("change_mission", { title }) };
+    if (name === "delete_mission")
+      return { ask: t("mission:delete_ask", { title }) };
+    return {
+      ask: t("change_mission", { title }),
+      text:
+        name === "update_mission"
+          ? changeText(args, {
+              place: (id) =>
+                places.find((place) => place.id === id)?.name ?? t("this_one"),
+              mission: missionTitle,
+              now: localNow(me?.timezone),
+            })
+          : undefined,
+    };
   };
 }
 
@@ -74,13 +96,16 @@ export function ConfirmDialog() {
             {single.text ?? t("mission:delete_body")}
           </AlertDialogDescription>
         ) : (
-          <AlertDialogDescription
-            render={<ul />}
-            className="grid list-disc gap-1 pl-5"
-          >
-            {commands.map((command, index) => (
-              <li key={index}>{wordingOf(command).ask}</li>
-            ))}
+          <AlertDialogDescription render={<ul />} className="grid gap-2.5">
+            {commands.map((command, index) => {
+              const { ask, text } = wordingOf(command);
+              return (
+                <li key={index}>
+                  <span className="block font-semibold text-ink">{ask}</span>
+                  {text}
+                </li>
+              );
+            })}
           </AlertDialogDescription>
         )}
         <AlertDialogFooter>

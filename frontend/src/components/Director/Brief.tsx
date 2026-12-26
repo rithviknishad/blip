@@ -53,7 +53,7 @@ export function Brief() {
   return (
     <div aria-live="polite">
       {text !== null && (
-        <p className="brief glass m-0 max-h-[calc(5.4em+20px)] overflow-y-auto">
+        <p className="brief glass m-0 max-h-[calc(8.1em+20px)] overflow-y-auto">
           <BlipMark />
           <span>{text}</span>
         </p>

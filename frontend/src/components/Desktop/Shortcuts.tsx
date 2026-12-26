@@ -51,7 +51,12 @@ export function Shortcuts() {
       const key = event.key.toLowerCase();
       const targets = [
         ...document.querySelectorAll<HTMLElement>("[data-key]"),
-      ].filter((element) => element.dataset.key === key && visible(element));
+      ].filter(
+        (element) =>
+          element.dataset.key === key &&
+          visible(element) &&
+          !element.matches(":disabled"),
+      );
       const target = targets.at(-1);
       if (!target) return;
 

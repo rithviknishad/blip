@@ -13,6 +13,7 @@ import type { World } from "@/world/types";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -105,7 +106,24 @@ describe("the bar", () => {
     ).toBeNull();
   });
 
-  it("after an answer, the focus is in the field", async () => {
+  it.each([
+    [
+      "on a phone the focus goes to the microphone, which opens no keyboard",
+      false,
+    ],
+    ["on a wide screen the focus is in the field", true],
+  ])("after an answer or X, %s", async (_, wide) => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (media) =>
+        ({
+          matches: wide,
+          media,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const target = () =>
+      wide ? field() : screen.getByRole("button", { name: "Talk to Blip" });
     store.set(directorAtom, {
       phase: "question",
       text: "",
@@ -115,10 +133,8 @@ describe("the bar", () => {
     });
     renderBar();
     fireEvent.click(screen.getByRole("button", { name: "Dock" }));
-    await waitFor(() => expect(field()).toHaveFocus());
-  });
+    await waitFor(() => expect(target()).toHaveFocus());
 
-  it("after X, the focus is in the field", () => {
     store.set(directorAtom, {
       phase: "question",
       text: "",
@@ -126,9 +142,10 @@ describe("the bar", () => {
       line: "Where?",
       answers: [{ label: "Dock", tap: { type: "say", text: "Dock" } }],
     });
+    cleanup();
     renderBar();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(field()).toHaveFocus();
+    expect(target()).toHaveFocus();
   });
 
   it("the answers and Send are disabled while Blip thinks", () => {

@@ -48,6 +48,34 @@ test("the board shows the day of the clock, with the missions on the track as li
   });
 });
 
+test("the board stays away while a spot is picked for a form", async ({
+  page,
+}, info) => {
+  await signIn(page, info);
+  await page.goto("/places/new");
+  await page.getByLabel("Name", { exact: true }).fill("Lighthouse");
+  await page.getByRole("button", { name: "Drop a pin" }).click();
+  await expect(
+    page.getByRole("button", { name: "Use this spot" }),
+  ).toBeVisible();
+  await expect(board(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Use this spot" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Lighthouse",
+  );
+
+  // Escape leaves the field, and then the form: that one asks first.
+  await page.getByLabel("Name", { exact: true }).focus();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Discard changes?");
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Lighthouse",
+  );
+});
+
 test("at 1024 px the board is there, and the day leaves its room to the objective", async ({
   page,
 }, info) => {
