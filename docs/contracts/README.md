@@ -55,7 +55,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **Mission** `{id, title, kind, place, starts_on, ends_on, due_on, window_start, window_end, recurrence, overrides[], after[], estimate_minutes, notes, created_date, modified_date}`
 
-- `kind`: `main`, `chore`, `exploration`. Create needs `title`, `kind`, `starts_on`.
+- `title` 1 to 120 characters. `kind`: `main`, `chore`, `exploration`. Create needs `title`, `kind`, `starts_on`.
 - `recurrence` is one of `{type: "once"}` (default), `{type: "daily", every}`, `{type: "weekly", every, days[]}`, `{type: "monthly", every, day_of_month}`, `{type: "roster"}`. `every` is 1 to 52, default 1.
 - `overrides[]` is `{date, window_start, window_end, cancelled}`, one per date, sorted. Read only here: change it with `set_days`.
 - `due_on` only with `once`, `ends_on` only without it. Neither may be before `starts_on`.

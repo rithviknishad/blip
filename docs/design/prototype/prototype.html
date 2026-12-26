@@ -138,7 +138,7 @@ h1,h2,h3,p{margin:0}svg{display:block}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:6px 0;text-align:left;border-top:1px solid var(--hud-line)}.group+.row{border-top:0}
 .row svg.mk{flex:none;width:44px;height:44px}.row .g{flex:1;min-width:0}.row .n{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.row .s{display:block;font-size:var(--text-sm);color:var(--ink-soft)}.row .d{font:600 20px/1 var(--font-display);color:var(--ink-soft);font-variant-numeric:tabular-nums}
 /* a title over 28 characters steps down a size, and a tall card scrolls instead of covering the objective */
-.card h2.long{font-size:var(--text-lg);line-height:1.25}.card{max-height:min(62dvh,480px);overflow-y:auto}
+.card h2.long{font-size:var(--text-lg);line-height:1.25}.card .acts{position:sticky;bottom:0}@media (max-width:359px){.card h2.long{font-size:var(--text-md)}}.card{max-height:min(62dvh,480px);overflow-y:auto}
 /* toast with undo */
 .toast{display:flex;align-items:center;gap:12px;justify-self:stretch;padding:6px 6px 6px 16px;min-height:56px;animation:rise var(--t-mid) var(--ease-out)}.toast span{flex:1}.toast button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--hud-press);font-weight:650}
 /* mission complete */

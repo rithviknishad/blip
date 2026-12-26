@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
                 ('created_date', models.DateTimeField(auto_now_add=True)),
                 ('modified_date', models.DateTimeField(auto_now=True)),
                 ('deleted', models.BooleanField(default=False)),
-                ('title', models.CharField(max_length=200)),
+                ('title', models.CharField(max_length=120)),
                 ('kind', models.CharField(max_length=32)),
                 ('starts_on', models.DateField()),
                 ('ends_on', models.DateField(blank=True, null=True)),

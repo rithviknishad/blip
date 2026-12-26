@@ -19,7 +19,7 @@ class MissionKind(StrEnum):
 
 
 Title = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
 Every = Annotated[int, Field(ge=1, le=52)]
 

@@ -13,7 +13,7 @@ class Mission(BaseModel):
     frontend engine works it out from the mission and its events.
     """
 
-    title = models.CharField(max_length=200)
+    title = models.CharField(max_length=120)
     kind = models.CharField(max_length=32)
     place = models.ForeignKey(
         "world.Place",

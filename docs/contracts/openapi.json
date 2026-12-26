@@ -2345,7 +2345,7 @@
             "type": "string"
           },
           "title": {
-            "maxLength": 200,
+            "maxLength": 120,
             "minLength": 1,
             "type": "string"
           },
@@ -2519,7 +2519,7 @@
         "additionalProperties": false,
         "properties": {
           "title": {
-            "maxLength": 200,
+            "maxLength": 120,
             "minLength": 1,
             "type": "string"
           },
@@ -2711,7 +2711,7 @@
         "description": "Times for single days change through `set_days`.",
         "properties": {
           "title": {
-            "maxLength": 200,
+            "maxLength": 120,
             "minLength": 1,
             "type": "string"
           },
