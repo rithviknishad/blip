@@ -102,8 +102,9 @@ export function voiceReducer(state: VoiceState, event: VoiceEvent): VoiceState {
     case "partial": {
       const { words } = event;
       if (type === "listening") return { ...state, words };
-      // The next thing I say takes the place of what Blip said.
-      return mayTalk && words.trim()
+      // The next thing I say takes the place of what Blip said. While Blip
+      // thinks, it means that the sentence was not over.
+      return (mayTalk || type === "thinking") && words.trim()
         ? { type: "listening", words, level: 0 }
         : state;
     }

@@ -1,4 +1,5 @@
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
+import { planAtom } from "@/ai/replan/confirmPlan";
 import { idOf, mission } from "@/ai/testWorld";
 import { barTextAtom, hiddenKindsAtom, showOnMapAtom } from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
@@ -152,6 +153,23 @@ describe("outcome: done", () => {
     expect(store.get(directorAtom).line).toBe("Ferry at 6:40.");
     expect(toast).not.toHaveBeenCalled();
   });
+});
+
+it("a plan is asked for on its own card, as in a conversation", async () => {
+  const hook = setup();
+  await run(hook, "Move everything", done());
+  const move = (n: number) => ({
+    name: "update_mission" as const,
+    args: { mission_id: idOf(n), window_start: "16:00" },
+  });
+  testState.missions = [mission(1), mission(2)];
+  hook.rerender();
+  await run(hook, "Move everything", done());
+  const { confirm } = ask.mock.calls[1][0];
+  const yes = confirm!({ commands: [move(1), move(2)], source: "text" });
+  expect(store.get(planAtom)?.effects).toHaveLength(2);
+  store.get(planAtom)!.answer(true);
+  expect(await yes).toBe(true);
 });
 
 describe("outcome: question", () => {
@@ -536,6 +554,10 @@ describe("round 2: asking and saving", () => {
     });
     expect(save).toHaveBeenCalledTimes(1);
     expect(ask).toHaveBeenCalledTimes(3);
+    // The director can only use a place that is in the world it is given.
+    expect(ask.mock.calls[1][0].world.places.map(({ id }) => id)).toContain(
+      "p-1",
+    );
     expect(ask.mock.calls[2][0]).toMatchObject({ text: "Harbour gallery" });
   });
 

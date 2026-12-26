@@ -8,6 +8,7 @@ import { targetsOf } from "@/location/targets";
 import { watchFixes } from "@/location/watchFixes";
 import { queries } from "@/Utils/request/queries";
 import { queryClient } from "@/Utils/request/queryClient";
+import { isTalkingAtom } from "@/voice/conversation/voiceAtom";
 import { useWorld } from "@/world/useWorld";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { atom, useAtomValue } from "jotai";
@@ -33,6 +34,7 @@ export function Arrivals() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const picking = useAtomValue(pickingAtom);
   const asking = useAtomValue(confirmAtom) !== null;
+  const talking = useAtomValue(isTalkingAtom);
   const found = useAtomValue(foundAtom);
   const progress = useRef(START);
   /** Where the user is, as long as the notice about it stands. */
@@ -64,7 +66,8 @@ export function Arrivals() {
     const active = world.missions.find(
       ({ id, derived }) => derived.status === "active" && arrived.includes(id),
     );
-    if (active && path === "/" && !picking && !asking && !isTyping())
+    const busy = picking || asking || talking || isTyping();
+    if (active && path === "/" && !busy)
       void navigate({
         to: "/missions/$missionId",
         params: { missionId: active.id },

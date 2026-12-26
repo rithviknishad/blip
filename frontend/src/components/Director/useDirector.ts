@@ -4,6 +4,7 @@
  * always agree. Packet 1K.
  */
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
+import { confirmPlan } from "@/ai/replan/confirmPlan";
 import type { EarlierTurn } from "@/ai/types";
 import { barTextAtom, hiddenKindsAtom, showOnMapAtom } from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
@@ -181,7 +182,7 @@ function noticeForBatch(batch: BatchResult, before: World, reply: string) {
   return i18n.t("mission:status_done");
 }
 
-function failureText(
+export function failureText(
   outcome: Extract<Outcome, { type: "failed" }>,
   localNow: string,
 ) {
@@ -200,7 +201,7 @@ function failureText(
 }
 
 /** Shows the result of one answer, and says whether the words are used up. */
-function apply(
+export function apply(
   outcome: Outcome,
   before: World,
   navigate: Navigate,
@@ -314,6 +315,7 @@ export async function runAsk(
       source: "text",
       world,
       signal: controller.signal,
+      confirm: confirmPlan(world),
     });
   } finally {
     clearTimeout(timer);
@@ -385,7 +387,8 @@ export async function runTap(
   }
   savedPlaces.set(result.osm_id, saved.data.id);
   toastWithUndo(i18n.t("place:saved", { name: saved.data.name }), saved.undo);
-  return runAsk(saved.data.name, world, navigate, before);
+  const places = [...world.places, saved.data];
+  return runAsk(saved.data.name, { ...world, places }, navigate, before);
 }
 
 /** Closes an open question, and forgets the exchange. Cancels a request still running. */
