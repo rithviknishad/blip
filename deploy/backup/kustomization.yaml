@@ -1,0 +1,20 @@
+# The nightly backup. The age public key and the remote are set in the overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blip
+resources:
+  - cronjob.yaml
+configMapGenerator:
+  - name: blip-backup-config
+    literals:
+      - BLIP_AGE_RECIPIENT=age1-replace-with-the-public-key-in-the-local-overlay
+      - BLIP_BACKUP_REMOTE=remote:blip-backups
+      - PGHOST=blip-postgres
+      - PGPORT=5432
+      - PGUSER=blip
+      - PGDATABASE=blip
+      - RCLONE_CONFIG=/etc/rclone/rclone.conf
+images:
+  - name: blip-backup
+    newName: registry.example.com/blip/backup
+    newTag: latest

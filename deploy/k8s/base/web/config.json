@@ -1,0 +1,6 @@
+{
+  "api_url": "https://api.example.com",
+  "tiles_url": "https://tiles.example.com/city.pmtiles",
+  "map_center": { "latitude": 0, "longitude": 0 },
+  "map_zoom": 2
+}

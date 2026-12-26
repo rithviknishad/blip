@@ -1,0 +1,19 @@
+# The page. Build from the root of the repo:
+#   docker build -f deploy/web/Dockerfile --build-arg VERSION=<version> -t <image> .
+# Only dist/ reaches the image. deploy/web/Dockerfile.dockerignore keeps local files out.
+
+# syntax=docker/dockerfile:1
+FROM node:24-alpine AS build
+WORKDIR /repo
+COPY frontend/ ./frontend/
+COPY docs/contracts/ ./docs/contracts/
+COPY docs/design/ ./docs/design/
+WORKDIR /repo/frontend
+ARG VERSION=dev
+ENV VITE_VERSION=$VERSION
+RUN npm ci --no-audit --no-fund \
+ && npm run build
+
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+COPY deploy/web/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /repo/frontend/dist/ /usr/share/nginx/html/
