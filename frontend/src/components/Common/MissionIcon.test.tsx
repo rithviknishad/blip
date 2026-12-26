@@ -9,6 +9,7 @@ it.each(MISSION_STATUSES)("draws a mission that is %s", (status) => {
   );
   expect(container.querySelector("svg text")).toHaveTextContent("C");
   expect(container.firstElementChild).toHaveAttribute("aria-hidden");
+  expect(container.querySelector("svg")).not.toHaveAttribute("aria-label");
 });
 
 it("draws any first letter as text", () => {

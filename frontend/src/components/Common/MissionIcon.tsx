@@ -14,8 +14,16 @@ export function markerState(status: MissionStatus): MarkerState {
   return status;
 }
 
-const toElement = (svg: string) =>
-  new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+/** The art names itself for pages that show it alone. Here the words are next to it. */
+function toElement(svg: string) {
+  const { documentElement } = new DOMParser().parseFromString(
+    svg,
+    "image/svg+xml",
+  );
+  documentElement.removeAttribute("role");
+  documentElement.removeAttribute("aria-label");
+  return documentElement;
+}
 
 interface MissionIconProps {
   kind: MarkerKind;
