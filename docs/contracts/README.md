@@ -77,6 +77,12 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press. `near` is the centre of the map, rounded to one decimal (about 10 km). It is never the user's position. When an access token asks without `near`, the server takes the middle of the saved places.
 
+**Places nearby** `GET place/nearby/?near=lat,lng&kind=` returns `{"results": [...]}` with the same fields, at most 20, a mix of kinds with the closest first. They are what may become a side mission.
+
+- `near` is the user's position, rounded to two decimals (about 1 km). More decimals answer 400. No log holds it.
+- `kind` is `park`, `viewpoint`, `cafe`, `museum` or `market`. Without it, all of them.
+- The app asks only when the map tiles of the unlocked areas give too few places. The server keeps an answer for a week.
+
 **Area** `{id, cell, name, state, error, bytes, file, is_home, created_date, modified_date}` (ADR 0025)
 
 - `cell` is a tile of the zoom 10 grid as `10/x/y`, with x and y from 0 to 1023. It is all that the phone ever says about where it looks. No log holds a cell.
@@ -106,6 +112,10 @@ Every request that changes a place or a mission sends these. The server writes o
   - `mission_id` is the mission that `reply` is about, as in "what now?". The app opens it.
   - `reply` is shown only after the commands worked.
 - `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`. The app does not call it when no mission is `active`, `overdue`, `available`, or `upcoming` today. It shows `director.brief_none` instead.
+- `POST ai/suggest/` takes `{snapshot, free_minutes, candidates: [{ref, name, category, distance, open_until}]}` and returns `{suggestions: [{ref, title, reason}]}`, at most 3, the best first. None is an answer too.
+  - The app finds the candidates, 1 to 20 of them, and leaves out what is closed or too far for the time. `ref` is `c1` to `c99`, made up for this request, because an ID of OpenStreetMap would say where the user is.
+  - `distance` is written as in the snapshot. `open_until` is a local minute as in the snapshot, or null when no hours are known.
+  - They are offers. The app makes a mission only when the user accepts one, with the source `suggestion`.
 - `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
 - `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.
 - `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. Money is in US dollars, as numbers. No vendor names.
@@ -131,9 +141,10 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 
 | Answer | Refused when |
 |---|---|
-| Both | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
+| All | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
 | Command | A command acts on a `done` or `skipped` mission (except `undo`). `question` is set together with any command but one `find_place`. Neither `question`, `reply` nor `commands` holds anything |
 | Brief | `next_mission_id` is not `active`, `overdue`, `available` or `upcoming`. `headline` is over 90 characters or `reason` over 140. A clock time is not in the snapshot. A weekday or "tomorrow" is not the day `next_mission_id` starts or ends |
+| Side missions | A `ref` is not one of the candidates, or is there twice. A title does not hold the name of its candidate. A reason is over 110 characters. A clock time or another number is not in the request. A day is named |
 
 `order` in a brief is repaired, not refused: unknown, repeated and finished missions are dropped, and `next_mission_id` moves to the front.
 

@@ -15,10 +15,12 @@ from uuid import UUID
 import jsonschema
 from pydantic import ValidationError
 
-from blip.ai.schemas import BRIEF_SCHEMA, COMMAND_SCHEMA
+from blip.ai.schemas import BRIEF_SCHEMA, COMMAND_SCHEMA, SUGGEST_SCHEMA
 from blip.ai.spec import (
     AIBriefReadSpec,
     AICommandReadSpec,
+    AISuggestReadSpec,
+    AISuggestRequestSpec,
     MissionStatus,
     SnapshotSpec,
 )
@@ -42,6 +44,7 @@ KEPT_IN_ORDER = {*OPEN, MissionStatus.locked}
 FINISHED = {MissionStatus.done, MissionStatus.skipped}
 MAX_HEADLINE = 90
 MAX_REASON = 140
+MAX_OFFER_REASON = 110
 HOURS, MINUTES, TWELVE = 24, 60, 12
 
 # Quotes and dashes that may sit at the edge of a word.
@@ -57,6 +60,7 @@ TWENTY_FOUR_HOUR = re.compile(
     r"\b(\d{1,2}):(\d{2})\b(?!\s?[ap]\.?m(?![a-z]))", re.IGNORECASE
 )
 CLOCK_IN_TEXT = re.compile(r"(\d{1,2}):(\d{2})")
+DIGITS = re.compile(r"\d+")
 DAY_WORD = re.compile(r"\b(" + "|".join(WEEKDAYS) + r"|tomorrow)\b", re.IGNORECASE)
 
 SHAPE = "The answer does not have the shape that the schema asks for."
@@ -72,6 +76,10 @@ HEADLINE_LONG = "The headline is over 90 characters."
 REASON_LONG = "The reason is over 140 characters."
 CLOCK = "A clock time is not in the snapshot."
 UNDO_EVENT = "Undo without an event ID: leave it out, and undo the last change."
+UNKNOWN_REF = "Use only refs of the candidates, each at most once."
+NAME = "Each title has to hold the name of its candidate, exactly as it is given."
+OFFER_LONG = "A reason is over 110 characters."
+NUMBER = "A number is not in the request."
 DAY = "A day is named that is not the day the next mission starts or ends."
 
 
@@ -109,6 +117,45 @@ def check_brief(data, snapshot: SnapshotSpec) -> AIBriefReadSpec:
     _check_days(texts, mission, snapshot)
     _check_script(texts, snapshot)
     return _repaired_order(brief, snapshot)
+
+
+def check_suggest(data, request: AISuggestRequestSpec) -> AISuggestReadSpec:
+    """Every offer is about a real candidate, names it, and says nothing it can't know."""
+    answer = _shape(data, SUGGEST_SCHEMA, AISuggestReadSpec)
+    candidates = {candidate.ref: candidate for candidate in request.candidates}
+    refs = [suggestion.ref for suggestion in answer.suggestions]
+    if len(set(refs)) < len(refs) or not candidates.keys() >= set(refs):
+        raise Refused(UNKNOWN_REF)
+    for suggestion in answer.suggestions:
+        candidate = candidates[suggestion.ref]
+        if _plain(candidate.name) not in _plain(suggestion.title):
+            raise Refused(NAME)
+        if len(suggestion.reason) > MAX_OFFER_REASON:
+            raise Refused(OFFER_LONG)
+        texts = [suggestion.title, suggestion.reason]
+        _check_clock(texts, request.snapshot, candidate)
+        known = f"{request.free_minutes} {candidate.name} {candidate.distance}"
+        _check_numbers(texts, set(DIGITS.findall(known)))
+        # It is for now, so no day has a place in it.
+        if any(DAY_WORD.search(text.replace(candidate.name, "")) for text in texts):
+            raise Refused(DAY)
+        _check_script(texts, request.snapshot, candidate)
+    return answer
+
+
+def _plain(name):
+    """Words without accents, signs and capitals, between spaces, to look for one name."""
+    letters = unicodedata.normalize("NFKD", name.casefold())
+    kept = "".join(char for char in letters if not unicodedata.combining(char))
+    words = "".join(char if char.isalnum() else " " for char in kept).split()
+    return f" {' '.join(words)} "
+
+
+def _check_numbers(texts, known):
+    for text in texts:
+        without_clocks = TWENTY_FOUR_HOUR.sub(" ", TWELVE_HOUR.sub(" ", text))
+        if not known.issuperset(DIGITS.findall(without_clocks)):
+            raise Refused(NUMBER)
 
 
 def _shape(data, schema, spec):
@@ -181,10 +228,11 @@ def _check_question(data):
         raise Refused(EMPTY)
 
 
-def _check_clock(texts, snapshot):
+def _check_clock(texts, *sources):
     known = {
         int(hour) * MINUTES + int(minute)
-        for text in _strings(snapshot.model_dump(mode="json"))
+        for source in sources
+        for text in _strings(source.model_dump(mode="json"))
         for hour, minute in CLOCK_IN_TEXT.findall(text)
     }
     for text in texts:
@@ -222,10 +270,11 @@ def _check_days(texts, mission, snapshot):
                 raise Refused(DAY)
 
 
-def _check_script(texts, snapshot):
+def _check_script(texts, *sources):
     known = set()
-    for text in _strings(snapshot.model_dump(mode="json")):
-        known.update(_words(text))
+    for source in sources:
+        for text in _strings(source.model_dump(mode="json")):
+            known.update(_words(text))
     for text in texts:
         for word in _words(text):
             if word in known:

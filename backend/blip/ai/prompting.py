@@ -4,7 +4,7 @@ import json
 from datetime import date, timedelta
 
 from blip.ai.checks import WEEKDAYS
-from blip.ai.spec import EarlierTurnSpec, SnapshotSpec
+from blip.ai.spec import AISuggestRequestSpec, EarlierTurnSpec, SnapshotSpec
 
 
 def _json_block(value):
@@ -39,3 +39,14 @@ def user_message(
     if text is not None:
         blocks.append(f"<request>\n{text}\n</request>")
     return "\n\n".join(blocks)
+
+
+def suggest_message(request: AISuggestRequestSpec):
+    candidates = [c.model_dump(mode="json") for c in request.candidates]
+    return "\n\n".join(
+        [
+            user_message(request.snapshot),
+            f"<free_minutes>\n{request.free_minutes}\n</free_minutes>",
+            f"<candidates>\n{_json_block(candidates)}\n</candidates>",
+        ]
+    )

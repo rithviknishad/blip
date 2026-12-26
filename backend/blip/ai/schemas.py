@@ -6,7 +6,7 @@ frozen `commands.schema.json`, next to this file.
 import json
 from pathlib import Path
 
-from blip.ai.spec import AIBriefReadSpec
+from blip.ai.spec import AIBriefReadSpec, AISuggestReadSpec
 
 _COMMANDS = json.loads(
     (Path(__file__).parent / "commands.schema.json").read_text(encoding="utf-8")
@@ -32,3 +32,4 @@ COMMAND_SCHEMA = {
 }
 
 BRIEF_SCHEMA = AIBriefReadSpec.model_json_schema()
+SUGGEST_SCHEMA = AISuggestReadSpec.model_json_schema()
