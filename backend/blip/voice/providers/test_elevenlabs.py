@@ -6,7 +6,6 @@ from decimal import Decimal
 from unittest.mock import Mock, patch
 
 import requests
-from django.core.cache import cache
 from django.db import transaction
 from django.test import override_settings
 from django.urls import reverse
@@ -42,8 +41,7 @@ def breaks_after(*chunks):
 class ElevenLabsTest(BlipAPITestBase):
     def setUp(self):
         super().setUp()
-        self.sent = self.enterContext(patch("requests.Session.request"))
-        cache.clear()
+        self.sent = self.enterContext(patch("requests.Session.post"))
         self.enterContext(patch.dict(os.environ, {"ELEVENLABS_API_KEY": KEY}))
 
     def listen(self, *results):
@@ -62,7 +60,6 @@ class ElevenLabsTest(BlipAPITestBase):
     def test_the_request_for_a_listening_token(self):
         self.listen()
         self.sent.assert_called_once_with(
-            "POST",
             "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe",
             headers={"xi-api-key": KEY},
             timeout=10,
@@ -121,7 +118,6 @@ class ElevenLabsTest(BlipAPITestBase):
     def test_the_request_for_speech(self):
         self.speak()
         self.sent.assert_called_once_with(
-            "POST",
             "https://api.elevenlabs.io/v1/text-to-speech/voice-1/stream",
             headers={"xi-api-key": KEY},
             timeout=10,
@@ -174,24 +170,9 @@ class ElevenLabsTest(BlipAPITestBase):
         self.assertIn("ChunkedEncodingError", logs.output[0])
 
     @override_settings(BLIP_VOICE="")
-    def test_without_a_setting_it_takes_the_first_voice_and_remembers_it(self):
-        voices = answer(body={"voices": [{"voice_id": "mine"}, {"voice_id": "other"}]})
-        sound = [answer(chunks=[b"one"]), answer(chunks=[b"one"])]
-        self.assertEqual(self.speak(voices, sound[0]).status_code, 200)
-        self.assertEqual(self.speak(sound[1]).status_code, 200)
-        addresses = [call.args[1] for call in self.sent.call_args_list]
-        self.assertEqual(
-            [
-                address.removeprefix("https://api.elevenlabs.io/v1/")
-                for address in addresses
-            ],
-            ["voices", "text-to-speech/mine/stream", "text-to-speech/mine/stream"],
-        )
-
-    @override_settings(BLIP_VOICE="")
-    def test_an_account_without_a_voice_is_a_503(self):
-        with self.assertLogs("blip.voice.providers.elevenlabs", "WARNING"):
-            self.assertEqual(self.speak(answer(body={"voices": []})).status_code, 503)
+    def test_without_a_setting_it_takes_a_voice_that_every_account_has(self):
+        self.assertEqual(self.speak().status_code, 200)
+        self.assertRegex(self.sent.call_args.args[0], r"/text-to-speech/\w{20}/stream$")
 
     def test_every_failure_is_a_503_and_never_shows_the_key(self):
         errors = requests.exceptions

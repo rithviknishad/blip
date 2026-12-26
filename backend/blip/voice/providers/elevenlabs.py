@@ -7,7 +7,6 @@ from decimal import Decimal
 
 import requests
 from django.conf import settings
-from django.core.cache import cache
 from django.utils import timezone
 
 from blip.utils.exceptions import ProviderUnavailableError
@@ -37,23 +36,23 @@ MAX_SECONDS = 180
 # English only (ADR 0018).
 SPEAKING_MODEL = "eleven_flash_v2_5"
 SPEAKING_FORMAT = "mp3_44100_64"
-VOICE_KEY = "voice:elevenlabs:first"
-VOICE_SECONDS = 24 * 60 * 60
+# "River", calm and neutral. One of the voices that every account can use, also with a key
+# that may not list them.
+DEFAULT_VOICE = "SAz9YHcvj6GT2YYXdXww"
 
 # Dollars. Listening includes what the vendor adds for `keyterms`.
 PRICE_PER_HOUR = Decimal("0.27")
 PRICE_PER_CHARACTER = Decimal("0.04") / 1000
 
 
-def send(method, path, **kwargs):
+def post(path, **kwargs):
     """
     Logs the status or the kind of failure, and nothing else: the error of a bad header
     holds the key itself.
     """
     headers = {"xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "")}
     try:
-        response = http.request(
-            method,
+        response = http.post(
             f"{API}/{path}",
             headers=headers,
             timeout=TIMEOUT_SECONDS,
@@ -74,8 +73,7 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
     def create_session(self, words):
         language, *others = settings.BLIP_SPEECH_LANGUAGES
         expires_at = timezone.now() + TOKEN_LIFETIME
-        response = send(
-            "POST",
+        response = post(
             "single-use-token/realtime_scribe",
             params={"max_session_duration_seconds": MAX_SECONDS},
         )
@@ -113,24 +111,10 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
         )
 
 
-def first_voice():
-    """Without a setting, the account's own first voice. Every account has some."""
-    voice = cache.get(VOICE_KEY)
-    if voice is None:
-        try:
-            voice = send("GET", "voices").json()["voices"][0]["voice_id"]
-        except (ValueError, KeyError, IndexError, TypeError):
-            logger.warning("The voice service listed no voice")
-            raise ProviderUnavailableError from None
-        cache.set(VOICE_KEY, voice, timeout=VOICE_SECONDS)
-    return voice
-
-
 class ElevenLabsTextToSpeechProvider(TextToSpeechProvider):
     def speak(self, text):
-        voice = settings.BLIP_VOICE or first_voice()
-        response = send(
-            "POST",
+        voice = settings.BLIP_VOICE or DEFAULT_VOICE
+        response = post(
             f"text-to-speech/{voice}/stream",
             params={"output_format": SPEAKING_FORMAT},
             json={"text": text, "model_id": SPEAKING_MODEL},
