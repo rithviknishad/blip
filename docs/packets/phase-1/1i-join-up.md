@@ -2,6 +2,8 @@
 Phase 1, wave 3, depends on: every other packet of Phase 1, except 1R
 Goal: the parts are one app. The exit test of Phase 1 runs by itself, on the mock server and on the real API.
 
+Two people work on this packet at the same time. **Part A** is steps 1 to 4 of Build. **Part B** is steps 5 and 6: it changes nothing in the app, and lists the differences for part A and the orchestrator.
+
 ## Serves
 Every Phase 1 row of "Game feel" and "AI first" in `BUILD.md`. This packet is where they are seen together.
 
@@ -21,7 +23,8 @@ Every Phase 1 row of "Game feel" and "AI first" in `BUILD.md`. This packet is wh
 - `frontend/playwright.config.ts`: `testMatch` of the project `real`
 - `backend/blip/world/management/commands/load_sample_world.py` and its test
 - `scripts/check-e2e-real.sh`
-- Small fixes in other folders, at most 60 changed lines in all, each named in the evidence with its reason. A bigger one is a blocker
+- Part B: `frontend/scripts/states.mjs`, `docs/evidence/phase-1/states/` and `docs/evidence/phase-1/1i-states.md`
+- Part A: small fixes in other folders, at most 60 changed lines in all, each named in the evidence with its reason. A bigger one is a blocker
 
 ## Build
 1. `load_sample_world <username>`: puts the sample world into an account that has no places, missions or events, or else stops with an error. `--starts <date>` moves all dates so that the sample's Monday, 2026-12-28, becomes that date. It refuses to run with `config.settings.production`.
@@ -38,8 +41,8 @@ Every Phase 1 row of "Game feel" and "AI first" in `BUILD.md`. This packet is wh
 
    On `real`, the text provider is the fake one, whose answer is always the same. There, steps 2, 3 and 6 use the form and the list instead.
 4. `offline.spec.ts`, on `iphone` and `desktop`: open the app once, cut the network, reload. The map, the missions, the objective and the plain line are there. The bar says why it is off. Every button that writes is disabled. The network returns, and everything works without a reload.
-5. Go through the 82 states of the mockups that belong to Phase 1. Take one screenshot of the app for each, at 390 px, and put it next to the mockup in `docs/evidence/phase-1/states/index.html`. List every difference, and fix those within your lane.
-6. Measure on the production build with `iphone`: the time until the objective is on the screen, first visit and with the service worker, and the size of the JavaScript before the map. Record them. They have no limit yet.
+5. (Part B) Go through the states of the mockups that belong to Phase 1: every screen in `docs/design/screens/build.mjs` except `voice-overlay`. Take one screenshot of the app for each, at 390 px, and put it next to the mockup in `docs/evidence/phase-1/states/index.html`, with one line that names the difference. Pictures are JPEG, 390 px wide, under 60 KB each. The script that takes them stays in `frontend/scripts/states.mjs`, so it can run again. A state that the app cannot reach is named with the reason.
+6. (Part B) Measure on the production build with `iphone`: the time until the objective is on the screen, first visit and with the service worker, and the size of the JavaScript before the map. Record them. They have no limit yet.
 
 ## Acceptance
 - [ ] `day.spec.ts` passes on all three projects, `offline.spec.ts` on two
@@ -58,4 +61,4 @@ Every Phase 1 row of "Game feel" and "AI first" in `BUILD.md`. This packet is wh
 A new feature, a new text, deploying, the real AI provider (1R), changes to a contract.
 
 ## Evidence
-`docs/evidence/phase-1/1i.md`
+`docs/evidence/phase-1/1i.md` for part A, `docs/evidence/phase-1/1i-states.md` for part B
