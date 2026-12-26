@@ -418,3 +418,36 @@ Running 1 test using 1 worker
   1 passed (10.9s)
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1r -->
+### `make check # after merging 1r`
+
+Exit code **0**, 2026-12-26 17:16, on `67c63eb`.
+
+```text
+check-repo: 776 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 18.409s
+OK
+  83 passed (44.7s)
+All checks passed in 47.3s
+  1 passed (10.9s)
+[...]
+
+FAIL command/new-stamps run 1: commands [], wanted ['create_mission']
+
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        880          10   0.00000
+
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
+
+OK
+```
+<!-- end -->
