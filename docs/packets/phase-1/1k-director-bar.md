@@ -58,7 +58,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
    - Above the bar, a row with class `tries`: the answers while there is a question (`role="group"`, `director:answers`), or, while the field has the focus and is empty, up to 3 suggestions (`director:suggestions`): `try_now`, `try_add`, and `try_week` when there is a `roster` mission, with its title. A tap on a suggestion fills the field and does not send it.
    - `barTextAtom` fills the field, gives it the focus, and is set back to null.
    - The bar stands on the on-screen keyboard: `bottom` includes `var(--keyboard)`.
-   - Hidden while `pickingAtom` is true or a sheet covers it on a phone (`mapInsetsAtom.bottom` over 0).
+   - Hidden while `pickingAtom` is true, or on a phone while a sheet or a card takes its place (`mapInsetsAtom.bottom` over 0).
 5. AI off (`aiOnAtom` false, or `ai/status/` says `off` or `limit_reached`): the field and the mic are disabled, no `ai/` route is called, and above the bar one line says `director:off_by_you`, `director:off` or `director:limit`, with a link to `/missions/new` (`director:add_by_form`). Offline is the same with `hud:offline`.
 
 ## Acceptance
