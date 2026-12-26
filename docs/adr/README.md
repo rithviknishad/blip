@@ -30,3 +30,4 @@ One file per decision, using the template in `BUILD.md`. "Accepted" here means t
 | [0024](0024-anyone-can-run-it.md) | Docker Compose first, one front door, tied to no server | Accepted |
 | [0025](0025-world-map-areas.md) | The whole world at low zoom, and areas that unlock | Accepted |
 | [0026](0026-quiet-interface.md) | A quiet interface over a loud map | Accepted |
+| [0027](0027-agents-over-mcp.md) | Agents talk to Blip over MCP, with keys of their own | Accepted |

@@ -3,9 +3,11 @@
  * frontend's own schemas, so a request that the real API would refuse fails
  * here too. Seeded from docs/contracts/sample-world.json.
  */
+import type { AreaRead } from "@/types/area/area";
 import type { EventRead, EventSource, EventVerb } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
+import type { TokenRead } from "@/types/token/token";
 import type { UserRead } from "@/types/user/user";
 import sampleWorld from "@contracts/sample-world.json";
 
@@ -30,6 +32,8 @@ export interface MockState {
   places: PlaceRead[];
   missions: MissionRead[];
   events: StoredEvent[];
+  areas: AreaRead[];
+  tokens: TokenRead[];
 }
 
 export interface CommandInfo {
@@ -68,6 +72,21 @@ export function seed(): MockState {
         }) as MissionRead,
     ),
     events: [],
+    // The sample world is unlocked, and nothing else.
+    areas: [
+      {
+        id: "40000000-0000-4000-8000-000000000001",
+        cell: "10/728/483",
+        name: "Harbour city",
+        state: "ready",
+        error: null,
+        bytes: 14_680_064,
+        file: "areas/10-728-483-20261224.pmtiles",
+        is_home: true,
+        ...stamps,
+      },
+    ],
+    tokens: [],
   });
 }
 

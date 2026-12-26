@@ -5,6 +5,7 @@
  *     const places = useQuery(queries.places());
  */
 import aiApi from "@/types/ai/aiApi";
+import areaApi from "@/types/area/areaApi";
 import eventApi from "@/types/event/eventApi";
 import missionApi from "@/types/mission/missionApi";
 import placeApi from "@/types/place/placeApi";
@@ -41,6 +42,13 @@ export const queries = {
     queryOptions({
       queryKey: ["me"],
       queryFn: query(userApi.me),
+      meta: persist,
+    }),
+  /** The unlocked areas, and those on their way. */
+  areas: () =>
+    queryOptions({
+      queryKey: ["areas"],
+      queryFn: query.all(areaApi.list),
       meta: persist,
     }),
   aiStatus: () =>

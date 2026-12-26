@@ -22,6 +22,8 @@ export const EVENT_SOURCES = [
   "suggestion",
   "map",
   "gps",
+  /** An agent over MCP, with a key of its own. */
+  "agent",
 ] as const;
 export type EventSource = (typeof EVENT_SOURCES)[number];
 

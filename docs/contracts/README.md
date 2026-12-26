@@ -29,9 +29,9 @@ These files are frozen after Phase 0. Backend, frontend and the AI adapters are 
 { "errors": [{ "type": "validation_error", "msg": "One plain sentence.", "loc": ["window_end"] }] }
 ```
 
-`loc` is present only for field errors. Types: `validation_error`, `object_not_found`, `permission_denied`, `not_authenticated`, `cycle`, `already_undone`, `spending_limit`, `provider_unavailable`, `rate_limited`, `not_implemented`, `server_error`.
+`loc` is present only for field errors. Types: `validation_error`, `object_not_found`, `permission_denied`, `not_authenticated`, `cycle`, `already_undone`, `area_limit`, `spending_limit`, `provider_unavailable`, `rate_limited`, `not_implemented`, `server_error`.
 
-`cycle` and `already_undone` are 409. `rate_limited` and `spending_limit` are 429. `provider_unavailable` is 503, `not_implemented` is 501, `server_error` is 500. A wrong method or content type is a `validation_error` with 405 or 415.
+`cycle`, `already_undone` and `area_limit` are 409. `rate_limited` and `spending_limit` are 429. `provider_unavailable` is 503, `not_implemented` is 501, `server_error` is 500. A wrong method or content type is a `validation_error` with 405 or 415.
 
 ## Command headers
 
@@ -41,7 +41,7 @@ Every request that changes a place or a mission sends these. The server writes o
 |---|---|
 | `Blip-Command-Id` | UUID, required. Sending it again returns the first response and changes nothing |
 | `Blip-Batch-Id` | UUID, optional. Groups the commands from one sentence so one Undo reverts all |
-| `Blip-Source` | `form`, `text`, `voice`, `suggestion`, `map` or `gps`. Default `form` |
+| `Blip-Source` | `form`, `text`, `voice`, `suggestion`, `map`, `gps` or `agent` (over MCP). Default `form` |
 | `Blip-Occurred-At` | Instant, optional. When it happened on the device. Default now |
 
 ## Resources
@@ -76,6 +76,22 @@ Every request that changes a place or a mission sends these. The server writes o
 **Auth** `auth/login/` takes `{username, password}` and returns `{access, refresh}`. `auth/token/refresh/` takes `{refresh}` and returns a new pair. `auth/logout/` ends every session. Access lasts 15 minutes, refresh 90 days and is renewed at each use.
 
 **Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press. `near` is the centre of the map, rounded to one decimal (about 10 km). It is never the user's position.
+
+**Area** `{id, cell, name, state, error, bytes, file, is_home, created_date, modified_date}` (ADR 0025)
+
+- `cell` is a tile of the zoom 10 grid as `10/x/y`, with x and y from 0 to 1023. It is all that the phone ever says about where it looks. No log holds a cell.
+- `POST area/` takes `{cell, name}`. `name` is optional, at most 120 characters. A cell that is there already is returned as it is. A `failed` one goes back to `waiting`.
+- `state` is `waiting`, `cutting`, `ready` or `failed`. `error` is `source_unavailable`, `too_big` or `no_space`, and null otherwise.
+- `file` is the path below `/tiles/`, such as `areas/10-518-352-20261224.pmtiles`. It holds zoom 6 to 15. A newer cut has another name, so a file never changes.
+- `PATCH area/{id}/` takes `name` and `is_home`. `DELETE` removes the file too, and answers 400 for a home area.
+- 409 `area_limit` when there are too many areas, or no space is left for one more.
+- The world, zoom 0 to 5, is `/tiles/world.pmtiles`. It is always there after the first start.
+- Areas are not places or missions: they need no command headers, write no event, and cannot be undone.
+
+**Access token** `{id, name, prefix, read_only, last_used_at, created_date}` (ADR 0027)
+
+- For agents. `POST user/token/` takes `{name, read_only}` and answers with the same fields and `token`, once. Only its SHA-256 is stored. `DELETE user/token/{id}/` ends it at once.
+- It is sent as `Authorization: Bearer blip_...`, like a login. It opens every route except `auth/` and `user/token/`. With `read_only`, any method but GET answers 403.
 
 **AI**
 

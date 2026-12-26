@@ -109,6 +109,25 @@ export const bodies = {
   }),
   undo: z.strictObject({ scope: z.enum(["event", "batch"]).default("event") }),
   userUpdate: z.strictObject({ timezone: z.string().min(1) }).partial(),
+  area: z.strictObject({
+    cell: z
+      .string()
+      .regex(/^10\/\d{1,4}\/\d{1,4}$/)
+      .refine((cell) =>
+        cell
+          .split("/")
+          .slice(1)
+          .every((n) => Number(n) < 1024),
+      ),
+    name: z.string().max(120).default(""),
+  }),
+  areaUpdate: z
+    .strictObject({ name: z.string().max(120), is_home: z.boolean() })
+    .partial(),
+  token: z.strictObject({
+    name: z.string().min(1).max(60),
+    read_only: z.boolean().default(false),
+  }),
   login: z.strictObject({ username: z.string(), password: z.string() }),
   refresh: z.strictObject({ refresh: z.string() }),
   aiCommand: z.strictObject({

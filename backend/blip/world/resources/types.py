@@ -74,3 +74,4 @@ class CommandSource(StrEnum):
     suggestion = "suggestion"
     map = "map"
     gps = "gps"
+    agent = "agent"  # over MCP, with a key of its own

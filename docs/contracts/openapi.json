@@ -464,6 +464,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -637,6 +638,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -794,6 +796,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -902,6 +905,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -997,6 +1001,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -1109,6 +1114,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -1283,6 +1289,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -1440,6 +1447,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -1548,6 +1556,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "agent",
                 "form",
                 "gps",
                 "map",
@@ -2070,7 +2079,8 @@
           "voice",
           "suggestion",
           "map",
-          "gps"
+          "gps",
+          "agent"
         ],
         "type": "string"
       },

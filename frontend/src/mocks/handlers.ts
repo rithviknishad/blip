@@ -1,9 +1,11 @@
 import type { Brief, DirectorReply } from "@/ai/types";
 import type { CommandInfo, MockDb } from "@/mocks/db";
 import { bodies } from "@/mocks/schemas";
+import type { AreaRead, Cell } from "@/types/area/area";
 import type { EventRead, EventSource } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
+import type { TokenRead } from "@/types/token/token";
 import type { ApiErrorItem } from "@/Utils/request/types";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import type { z } from "zod";
@@ -36,7 +38,7 @@ const newTokens = () => ({
 });
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const SOURCES = ["form", "text", "voice", "suggestion", "map", "gps"];
+const SOURCES = ["form", "text", "voice", "suggestion", "map", "gps", "agent"];
 
 /** Half a second of silence, as a WAV file. */
 function silence() {
@@ -282,6 +284,77 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     route("patch", "user/me/", async ({ request }) => {
       Object.assign(db.state.user, await read(request, bodies.userUpdate));
       return { body: db.state.user };
+    }),
+
+    /* Areas. Each look at the list takes one that is on its way a step further. */
+    route("get", "area/", (call) => {
+      const answer = list(call, structuredClone(db.state.areas));
+      for (const area of db.state.areas) {
+        if (area.state === "waiting") area.state = "cutting";
+        else if (area.state === "cutting") {
+          const file = `areas/${area.cell.replaceAll("/", "-")}-20261224.pmtiles`;
+          Object.assign(area, { state: "ready", bytes: 6_075_293, file });
+        }
+      }
+      return answer;
+    }),
+    route("post", "area/", async ({ request }) => {
+      const { cell, name } = await read(request, bodies.area);
+      const old = db.state.areas.find((area) => area.cell === cell);
+      if (old) {
+        if (old.state === "failed")
+          Object.assign(old, { state: "waiting", error: null });
+        return { body: old };
+      }
+      const now = new Date().toISOString();
+      const area: AreaRead = {
+        id: crypto.randomUUID(),
+        cell: cell as Cell,
+        name,
+        state: "waiting",
+        error: null,
+        bytes: 0,
+        file: null,
+        is_home: false,
+        created_date: now,
+        modified_date: now,
+      };
+      db.state.areas.push(area);
+      return { body: area };
+    }),
+    route("patch", "area/:id/", async ({ request, id }) => {
+      const area = db.state.areas.find((item) => item.id === id);
+      if (!area) throw notFound();
+      Object.assign(area, await read(request, bodies.areaUpdate));
+      return { body: area };
+    }),
+    route("delete", "area/:id/", ({ id }) => {
+      const area = db.state.areas.find((item) => item.id === id);
+      if (!area) throw notFound();
+      if (area.is_home) throw invalid("Choose another home area first.");
+      db.state.areas = db.state.areas.filter((item) => item !== area);
+      return { status: 204, body: null };
+    }),
+
+    /* Keys for agents */
+    route("get", "user/token/", (call) => list(call, db.state.tokens)),
+    route("post", "user/token/", async ({ request }) => {
+      const { name, read_only } = await read(request, bodies.token);
+      const token: TokenRead = {
+        id: crypto.randomUUID(),
+        name,
+        prefix: "blip_mock1234",
+        read_only,
+        last_used_at: null,
+        created_date: new Date().toISOString(),
+      };
+      db.state.tokens.push(token);
+      return { body: { ...token, token: `${token.prefix}_only-shown-once` } };
+    }),
+    route("delete", "user/token/:id/", ({ id }) => {
+      if (!db.state.tokens.some((token) => token.id === id)) throw notFound();
+      db.state.tokens = db.state.tokens.filter((token) => token.id !== id);
+      return { status: 204, body: null };
     }),
 
     /* Places */

@@ -27,7 +27,7 @@ Goal: talking to the game looks and feels like part of the map, in every state, 
    - Words: `aria-live="off"` while listening, and `polite` for a line of Blip.
    - `offline`, `error` and `silent` always offer `type_instead`. `permission_denied` shows `voice:mic_denied`.
    - `speaking`: a tap anywhere on the panel interrupts.
-   - Buttons are 64 px high: this is used on the move.
+   - The two main buttons are 56 px high: this is used on the move. Everything else follows ADR 0026: one quiet panel, no gradient but the wave, sentence case.
 4. `FakeVoice.tsx`, used by tests only: plays a list of events with times against the overlay.
 
 ## Acceptance
