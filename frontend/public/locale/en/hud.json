@@ -18,5 +18,6 @@
   "server_unreachable": "Can't reach Blip. Check that your private network is on.",
   "empty_title": "A fresh map",
   "empty_body": "Tell me one thing you need to do, and where.",
-  "empty_example": "Post the parcel tomorrow after four"
+  "empty_example": "Post the parcel tomorrow after four",
+  "today": "Today"
 }

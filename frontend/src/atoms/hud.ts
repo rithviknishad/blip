@@ -14,6 +14,9 @@ export const completedTitleAtom = atom<string | null>(null);
 /** Mission IDs that the map should fly to. `MissionMarkers` clears it. */
 export const showOnMapAtom = atom<readonly string[] | null>(null);
 
+/** The mission that Blip's brief chose, once it has passed every check. */
+export const briefNextAtom = atom<string | null>(null);
+
 /** Text to put into the command bar, such as an example. The bar clears it. */
 export const barTextAtom = atom<string | null>(null);
 

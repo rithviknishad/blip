@@ -45,6 +45,16 @@ export function dayText(local: LocalDateTime, now: LocalDateTime) {
   ).format(utc(local));
 }
 
+/**
+ * The end of something. Midnight belongs to the day before, so "2026-12-29T00:00"
+ * is "Monday" and not "Tuesday, 12:00 AM".
+ */
+export function endText(local: LocalDateTime, now: LocalDateTime) {
+  if (!local.endsWith("T00:00")) return whenText(local, now);
+  const dayBefore = new Date(utc(local).getTime() - 86_400_000);
+  return dayText(dayBefore.toISOString().slice(0, 16), now);
+}
+
 /** "6:40 AM" today, or else "tomorrow, 10:00 AM". */
 export function whenText(local: LocalDateTime, now: LocalDateTime) {
   const time = timeText(local.slice(11), "en");

@@ -14,7 +14,7 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 - [x] All 23 ADRs are Accepted, or marked "Proposed, unverified" with the reason
 - [x] The user approved the prototype, the AI's role, the mockups and the decisions on 2026-12-26
 - [x] The Place slice works end to end, with its Playwright run saved
-- [ ] Every Phase 1 and 2 packet passes the checklist in BUILD.md section 9
+- [x] Every Phase 1 and 2 packet passes the checklist in BUILD.md section 9 (`scripts/check_packets.py`, 24 packets). Phases 3 and 4 are outlines
 - [ ] Both trial packets passed without help
 
 ## Frozen file changes
@@ -23,6 +23,7 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 
 | Date | Files | Change | Why |
 |---|---|---|---|
+| 2026-12-26 | `frontend/src/atoms/`, `routes/`, `lib/`, `world/types.ts`, `AppLayout.tsx`, `MissionIcon.tsx`, locale files | Ground for Phase 1: routes, places on the screen, shared state, formats, texts, and a stub for each packet | Packets of one wave could not be built apart without it |
 | 2026-12-26 | `docs/contracts/`, `backend/blip/ai/spec.py`, `frontend/src/ai/types.ts`, provider base classes, settings, `backend/pyproject.toml` | AI requests take `earlier`; answers gain `options` and `mission_id`; the checks on AI answers are written down; prompts and a copy of the command schema live in `backend/blip/ai/`; new settings; `anthropic`, `jsonschema` and `requests` added | S5, and gaps found while writing packets |
 | 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json` | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only | The user asked. ADR 0018 |
 

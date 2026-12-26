@@ -3,6 +3,7 @@ What every AI provider shares. A vendor may be named only inside a `providers/` 
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -18,6 +19,7 @@ class Usage:
     input_units: int = 0
     output_units: int = 0
     seconds: float = 0
+    cost: Decimal = Decimal(0)  # US dollars, worked out by the adapter
 
 
 class ProviderRegistry:

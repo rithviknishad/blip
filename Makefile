@@ -16,6 +16,7 @@ check: setup
 
 check-repo:
 	python3 -I scripts/check_repo.py
+	python3 -I scripts/check_packets.py
 
 check-backend:
 	$(MAKE) -C backend check

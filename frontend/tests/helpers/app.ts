@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
+import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
+
 /** The mock server takes any name and password. */
 export function credentials({ project }: TestInfo) {
   if (project.name !== "real") return { username: "player", password: "mock" };
@@ -24,6 +26,21 @@ export async function signIn(page: Page, info: TestInfo) {
 /** From the map to the place book, the way a user goes. */
 export async function openPlaces(page: Page) {
   await page.getByRole("link", { name: "Places" }).click();
+}
+
+/**
+ * Stops the clock at a local time of the sample world. At 6:20 on Monday the
+ * ferry leaves in 20 minutes. Call it before the first `goto`.
+ */
+export async function setSampleTime(page: Page, local = "2026-12-28T06:20") {
+  await page.clock.setFixedTime(new Date(`${local}:00+05:30`));
+}
+
+/** Puts the device where the sample world's user stands, with permission. */
+export async function standInSampleWorld(page: Page) {
+  const { latitude, longitude } = sampleWorld.position;
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude, longitude, accuracy: 12 });
 }
 
 /** Acts as if the private network is off. Only for the mock server. */

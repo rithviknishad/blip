@@ -44,9 +44,11 @@ Only an orchestrator may change these, in a commit of its own, with a note in `d
 - Models, migrations and `backend/config/api_router.py`
 - `docs/contracts/` and `docs/design/`
 - `frontend/src/commands/`, except `outbox/`, and `frontend/src/components/ui/`
+- What the parts of the app share: `frontend/src/atoms/`, `frontend/src/lib/`, `frontend/src/routes/`, `frontend/public/locale/`, `frontend/src/components/Hud/AppLayout.tsx`, and the types in `frontend/src/world/types.ts`, `frontend/src/ai/types.ts` and `frontend/src/engine/types.ts`
+- `backend/blip/ai/prompts/` and `backend/config/settings/`
 - Dependency files, lockfiles and `.github/`
 
-If your packet cannot be done without changing one, that is a blocker (rule 8).
+A packet may name one of these under "You own". Then that part is yours. Otherwise, if your packet cannot be done without changing one, that is a blocker (rule 8). A text that is missing is a blocker too: do not write it into the code.
 
 ## Checks
 

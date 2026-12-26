@@ -79,5 +79,35 @@
     "days_once": "Only a repeating mission can have different times by date.",
     "after_many": "A mission can wait for at most 10 others.",
     "estimate": "Use 1 to 1440 minutes."
-  }
+  },
+  "list_failed": "Your missions didn't load.",
+  "missing": {
+    "title": "This mission is gone",
+    "text": "It was deleted, or the link is wrong.",
+    "action": "All missions"
+  },
+  "every_daily": "Every {{count}} days",
+  "every_daily_one": "Every day",
+  "every_weekly": "Every {{count}} weeks",
+  "every_weekly_one": "Every week",
+  "every_monthly": "Every {{count}} months",
+  "every_monthly_one": "Every month",
+  "field_every": "How often",
+  "field_weekdays": "On",
+  "field_day_of_month": "Day of the month",
+  "field_ends": "Last day",
+  "none": "None",
+  "clear": "Clear {{field}}",
+  "roster_earlier": "Earlier week",
+  "roster_later": "Later week",
+  "roster_from": "{{day}}, from",
+  "roster_to": "{{day}}, to",
+  "roster_on": "{{day}}, on",
+  "discard_yes": "Discard",
+  "discard_no": "Keep editing",
+  "saved": "{{title}} saved",
+  "deleted": "{{title}} deleted",
+  "started_notice": "{{title}} started",
+  "completed_notice": "{{title}} done",
+  "skipped_notice": "{{title}} skipped"
 }

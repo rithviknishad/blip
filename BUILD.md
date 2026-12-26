@@ -382,19 +382,25 @@ Packets in the same wave can run in parallel. A wave starts only when the previo
 
 | Packet | Wave | Owns | Delivers |
 |---|---|---|---|
-| 1A Engine | 1 | `frontend/src/engine/` | `deriveStatus` passing every case in `engine-cases.json` |
-| 1B Map | 1 | `frontend/src/map/` | Tilted 3D map with a 2D switch, the three themes, my position, markers for each kind and state, the legend filter, the waypoint line and the edge arrow, driven by fixture data |
-| 1C Mission API | 1 | backend `mission` and `event` specs, viewsets, authorization and tests | Mission routes, `record`, `set_days`, and undo of mission changes: add `restore_mission` to `backend/blip/world/undo.py`. Phase 0 already built the event list, undo of places and batches, and repeat-safe commands |
-| 1D Place search | 1 | backend `place_search` module and tests | `search_external` behind an interface, cached, following the usage policy |
-| 1J AI core | 1 | `frontend/src/ai/`, backend `ai` module and tests | Snapshot builder, tool declarations made from the command schemas, dispatcher, yes/no policy, `ai/command/` and `ai/brief/` with real and fake providers, spending limit, plain fallback |
-| 1E Place book | 2 | `frontend/src/components/Place/` | List, edit, drop a pin, "I'm here", search |
-| 1F Mission form | 2 | `frontend/src/components/MissionForm/` | Create and edit, with time, repeat and "after" |
-| 1G Mission card | 2 | `frontend/src/components/MissionCard/`, `MissionList/`, `Hud/` | Card, list, objective line, mission-complete banner, Start, Done, Skip, Undo, Google Maps link |
-| 1K Director bar | 2 | `frontend/src/components/Director/` | The brief on the HUD and the "Tell me what to do" bar, with draft, confirm, error and AI-off states |
-| 1M Settings | 2 | `frontend/src/components/Settings/` | Map look, 2D start, timezone, AI status and spending, sign out |
-| 1L Desktop HUD | 2 | `frontend/src/components/Desktop/` | Docked mission board, day timeline and keyboard shortcuts for wide screens |
+| 1A Engine and world | 1 | `frontend/src/engine/`, `frontend/src/world/` | `deriveStatus` passing every case in `engine-cases.json`, and one hook that joins missions, places, events, the clock and the position |
+| 1B Markers | 1 | `frontend/src/map/markers/` | Markers for each kind and state, which land, unlock and can be tapped |
+| 1C Mission API | 1 | backend `mission` viewset, authorization, undo and tests | Mission routes, `record`, `set_days`, and undo of mission changes. Phase 0 already built the event list, undo of places and batches, and repeat-safe commands |
+| 1D Place search API | 1 | backend `place_search` module and tests | `search_external` behind an interface, cached, following the usage policy |
+| 1J AI routes | 1 | backend `ai` module and tests | `ai/command/`, `ai/brief/` and `ai/status/` with real and fake providers, every check on an answer, and the spending limit |
+| 1N Navigation | 1 | `frontend/src/map/nav/` | My position, the 2D switch, the waypoint line and the edge arrow |
+| 1Q Director core | 1 | `frontend/src/ai/` | Snapshot builder, checks, running what the AI proposes, and the plain fallback |
+| 1E Place search | 2 | `frontend/src/components/Place/PlaceSearch.tsx` | Search in the place book. Phase 0 already built the list, edit, drop a pin and "I'm here" |
+| 1F Mission form | 2 | `frontend/src/components/MissionForm/` | Create and edit, with time, repeat, a time for each day, and "after" |
+| 1G Mission card | 2 | `frontend/src/components/MissionCard/`, `MissionList/` | Card and list, with Start, Done, Skip, Undo and the Google Maps link |
 | 1H Hosting | 2 | `deploy/` | Images, k3s manifests, HTTPS, nightly database backup with a tested restore |
-| 1I Join up | 3 | `frontend/src/pages/Map/`, a command that loads the sample world into a test account, `tests/journeys/`, `evals/director/` | The full app with the sample world, readable offline. At least 30 typed requests and 20 snapshots with a runner |
+| 1K Director bar | 2 | `frontend/src/components/Director/` | The brief on the HUD and the "Tell me what to do" bar, with question, confirm, error and AI-off states |
+| 1L Desktop | 2 | `frontend/src/components/Desktop/` | Docked mission board, day timeline and keyboard shortcuts for wide screens |
+| 1M Settings | 2 | `frontend/src/components/Settings/` | Map look, 2D start, timezone, AI status and spending, sign out |
+| 1P HUD | 2 | `frontend/src/components/Hud/` | Objective line, legend filter, mission-complete banner, fading, and the markers on the live map |
+| 1I Join up | 3 | `AppLayout.tsx`, `tests/journeys/`, a command that loads the sample world into a test account | The full app with the sample world, readable offline |
+| 1R Evaluation | 3 | `evals/director/` | At least 30 typed requests and 20 snapshots with a runner |
+
+The packets are in `docs/packets/`. Writing them split four of the original ones, which were too big for one worker: 1B into 1B and 1N, 1G into 1G and 1P, 1J into 1J and 1Q, 1I into 1I and 1R.
 
 **Exit test on my phone. HUMAN.** Install it. Add my own missions by typing. See a brief that names the right next one. Type a sentence with two tasks and see both markers land. Type a week of different times and see each day set. Complete a mission, see the banner and watch the next one unlock. Press Start and get directions. Turn on flight mode and still see the map, the missions and a plain next step. The evaluation gets at least 90% of requests right, and no brief ever names a locked mission.
 
@@ -402,7 +408,7 @@ Packets in the same wave can run in parallel. A wave starts only when the previo
 
 | Packet | Wave | Owns | Delivers |
 |---|---|---|---|
-| 2A Session API | 1 | backend `voice` module and tests | Short-lived speech-to-text token, spoken replies, 3-minute session cap, monthly spending limit, usage record |
+| 2A Voice routes | 1 | backend `voice` module and tests | Short-lived speech-to-text token, spoken replies, 3-minute session cap, monthly spending limit, usage record |
 | 2B Audio | 1 | `frontend/src/voice/audio/` | Mic capture, playback, and stopping playback when I interrupt |
 | 2C Replan | 1 | `frontend/src/ai/replan/` | "I'm running late" becomes one set of changes I accept or refuse, with one Undo |
 | 2D Overlay | 1 | `frontend/src/components/Voice/` | Listening, thinking, draft, confirm, error and offline states, driven by a fake provider |

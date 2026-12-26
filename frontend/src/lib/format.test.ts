@@ -1,4 +1,10 @@
-import { dayText, distanceText, roughDistance, whenText } from "@/lib/format";
+import {
+  dayText,
+  distanceText,
+  endText,
+  roughDistance,
+  whenText,
+} from "@/lib/format";
 import { bearingBetween, metresBetween } from "@/lib/geo";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +39,15 @@ describe("moments", () => {
     ["2026-12-27T19:00", "yesterday, 7:00 PM"],
   ])("%s is %s", (local, text) => {
     expect(whenText(local, NOW)).toBe(text);
+  });
+
+  it.each([
+    ["2026-12-28T13:00", "1:00 PM"],
+    ["2026-12-29T00:00", "today"],
+    ["2026-12-31T00:00", "Wednesday"],
+    ["2027-01-01T00:15", "Friday, 12:15 AM"],
+  ])("something that ends at %s ends %s", (local, text) => {
+    expect(endText(local, NOW)).toBe(text);
   });
 
   it("names a day alone", () => {

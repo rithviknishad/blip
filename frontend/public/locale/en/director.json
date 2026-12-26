@@ -20,5 +20,11 @@
   "add_by_form": "Add by form",
   "limit": "This month's AI budget is used up. It resets on {{date}}.",
   "brief_loading": "Reading your day",
-  "brief_none": "Nothing left today. The map is yours."
+  "brief_none": "Nothing left today. The map is yours.",
+  "answers": "Answers",
+  "suggestions": "Try saying",
+  "try_now": "I have an hour free. What now?",
+  "try_add": "Pick up a parcel tomorrow after four",
+  "try_week": "{{title}} this week: Tuesday 7:15, Wednesday off",
+  "off_by_you": "Blip's AI is off. Turn it on in settings, or add missions by form."
 }
