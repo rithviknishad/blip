@@ -116,14 +116,19 @@ export async function expectAccessible(page: Page) {
 }
 
 /**
- * Notes what the page logs as an error or a warning. Call the returned check at
- * the end of a journey: it fails on anything that was logged.
+ * Notes what the page logs as an error or a warning, except what `allowed`
+ * names. Call the returned check at the end of a journey: it fails on anything
+ * that was logged.
  */
-export function quietConsole(page: Page) {
+export function quietConsole(page: Page, allowed: RegExp[] = []) {
   const logged: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning")
-      logged.push(`${message.type()}: ${message.text()}`);
+    const text = `${message.type()}: ${message.text()}`;
+    if (
+      (message.type() === "error" || message.type() === "warning") &&
+      !allowed.some((pattern) => pattern.test(text))
+    )
+      logged.push(text);
   });
   page.on("pageerror", (error) => logged.push(`uncaught: ${error.message}`));
   return () => expect(logged, "console output").toEqual([]);
