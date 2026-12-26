@@ -9,6 +9,7 @@ import anthropic
 from django.conf import settings
 
 from blip.ai.providers.base import TextProvider, TextResult
+from blip.ai.providers.errors import UnusableAnswerError
 from blip.utils.exceptions import ProviderUnavailableError
 from blip.utils.providers import Usage
 
@@ -75,16 +76,11 @@ class ClaudeTextProvider(TextProvider):
         except anthropic.APIError:
             raise ProviderUnavailableError from None
         seconds = time.monotonic() - started
-        block = next(
-            (b for b in response.content if b.type == "tool_use"),
-            None,
-        )
+        usage = self._usage(model, response.usage, seconds)
+        block = next((b for b in response.content if b.type == "tool_use"), None)
         if response.stop_reason != "tool_use" or block is None:
-            raise ProviderUnavailableError
-        return TextResult(
-            data=block.input,
-            usage=self._usage(model, response.usage, seconds),
-        )
+            raise UnusableAnswerError(usage)
+        return TextResult(data=block.input, usage=usage)
 
     def _usage(self, model, usage, seconds):
         input_tokens = usage.input_tokens or 0

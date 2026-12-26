@@ -48,8 +48,14 @@ HOURS, MINUTES, TWELVE = 24, 60, 12
 PUNCTUATION = (
     string.punctuation + "\u201c\u201d\u2018\u2019\u00ab\u00bb\u2014\u2013\u2026"
 )
-TWELVE_HOUR = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s?(AM|PM)\b")
-TWENTY_FOUR_HOUR = re.compile(r"\b(\d{1,2}):(\d{2})\b(?!\s?(?:AM|PM)\b)")
+# 12-hour: "6:40 pm", "9 pm", "9PM", "9 p.m.". A letter after "am" or "pm" is a word, not a time.
+TWELVE_HOUR = re.compile(
+    r"\b(\d{1,2})(?::(\d{2}))?\s?([ap])\.?m\.?(?![a-z])", re.IGNORECASE
+)
+# 24-hour, unless a 12-hour marker follows.
+TWENTY_FOUR_HOUR = re.compile(
+    r"\b(\d{1,2}):(\d{2})\b(?!\s?[ap]\.?m(?![a-z]))", re.IGNORECASE
+)
 CLOCK_IN_TEXT = re.compile(r"(\d{1,2}):(\d{2})")
 DAY_WORD = re.compile(r"\b(" + "|".join(WEEKDAYS) + r"|tomorrow)\b", re.IGNORECASE)
 
@@ -65,6 +71,7 @@ NEXT_NOT_OPEN = "The next mission must be one of the open ones."
 HEADLINE_LONG = "The headline is over 90 characters."
 REASON_LONG = "The reason is over 140 characters."
 CLOCK = "A clock time is not in the snapshot."
+UNDO_EVENT = "Undo without an event ID: leave it out, and undo the last change."
 DAY = "A day is named that is not the day the next mission starts or ends."
 
 
@@ -80,6 +87,7 @@ def check_command(data, snapshot: SnapshotSpec, text: str) -> AICommandReadSpec:
     answer = _shape(data, COMMAND_SCHEMA, AICommandReadSpec)
     _check_command_ids(data, snapshot)
     _check_not_finished(data["commands"], snapshot)
+    _check_undo(data["commands"])
     _check_question(data)
     _check_script(_strings(data), snapshot)
     return answer
@@ -145,6 +153,13 @@ def _check_command_ids(data, snapshot):
         raise Refused(UNKNOWN_ID)
 
 
+def _check_undo(commands):
+    """The snapshot holds no events, so an event ID from the AI is invented."""
+    for command in commands:
+        if command["name"] == "undo" and "event_id" in command["args"]:
+            raise Refused(UNDO_EVENT)
+
+
 def _check_not_finished(commands, snapshot):
     status = {str(m.id): m.status for m in snapshot.missions}
     for command in commands:
@@ -174,7 +189,8 @@ def _check_clock(texts, snapshot):
     }
     for text in texts:
         for hour, minute, meridiem in TWELVE_HOUR.findall(text):
-            if not _clock_in(int(hour), int(minute or 0), known, meridiem):
+            marker = "PM" if meridiem.lower() == "p" else "AM"
+            if not _clock_in(int(hour), int(minute or 0), known, marker):
                 raise Refused(CLOCK)
         for hour, minute in TWENTY_FOUR_HOUR.findall(text):
             if not _clock_in(int(hour), int(minute), known, ""):

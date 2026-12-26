@@ -29,4 +29,7 @@ class ScriptedTextProvider(TextProvider):
             output_units=5,
             cost=self.cost,
         )
-        return TextResult(data=self.answers.pop(0), usage=usage)
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return TextResult(data=answer, usage=usage)

@@ -11,6 +11,7 @@ from django.utils import timezone
 from blip.ai.checks import Refused
 from blip.ai.providers import get_text_provider
 from blip.ai.providers.base import Message
+from blip.ai.providers.errors import UnusableAnswerError
 from blip.ai.usage import check_limit, record_usage
 from blip.utils.exceptions import ProviderUnavailableError
 
@@ -29,7 +30,12 @@ def ask(user, kind, system, message, schema, check, think):
     for attempt in range(1, TRIES + 1):
         started_at = timezone.now()
         started = monotonic()
-        result = provider.complete(system, messages, schema, think=think)
+        try:
+            result = provider.complete(system, messages, schema, think=think)
+        except UnusableAnswerError as error:
+            # Billed, so it is counted, and the error goes on to the caller.
+            record_usage(user, kind, error.usage, started_at)
+            raise
         record_usage(user, kind, result.usage, started_at)
         try:
             checked = check(result.data)

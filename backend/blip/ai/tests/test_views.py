@@ -57,6 +57,17 @@ class AIRoutesTest(BlipAPITestBase):
             loc=["snapshot", "missions", 0, "latitude"],
         )
 
+    def test_a_date_that_does_not_exist_is_a_400_on_both_routes(self):
+        bad = snapshot(now="2026-02-30T06:20")
+        provider = ScriptedTextProvider([])
+        response = self.post(
+            reverse("ai-command"), provider, self.command_body(snapshot=bad)
+        )
+        self.assert_error(response, 400, "validation_error", loc=["snapshot", "now"])
+        response = self.post(reverse("ai-brief"), provider, {"snapshot": bad})
+        self.assert_error(response, 400, "validation_error", loc=["snapshot", "now"])
+        self.assertEqual(provider.calls, [])
+
     def test_a_command_gives_503_after_two_refusals(self):
         bad = answer(
             [command("complete", mission_id="20000000-0000-4000-8000-0000000000ff")]
@@ -74,7 +85,7 @@ class AIRoutesTest(BlipAPITestBase):
         self.assert_error(response, 503, "provider_unavailable")
         self.assertEqual(provider.calls, [])
 
-    def test_the_limit_gives_429_and_the_provider_is_not_called(self):
+    def spend_the_limit(self):
         AIUsage.objects.create(
             owner=self.user,
             kind="brief",
@@ -82,9 +93,17 @@ class AIRoutesTest(BlipAPITestBase):
             model="fake",
             estimated_cost=Decimal(10),
         )
+
+    def test_the_limit_gives_429_on_the_command_route(self):
+        self.spend_the_limit()
         provider = ScriptedTextProvider([])
         response = self.post(reverse("ai-command"), provider, self.command_body())
         self.assert_error(response, 429, "spending_limit")
+        self.assertEqual(provider.calls, [])
+
+    def test_the_limit_gives_429_on_the_brief_route(self):
+        self.spend_the_limit()
+        provider = ScriptedTextProvider([])
         response = self.post(reverse("ai-brief"), provider, {"snapshot": snapshot()})
         self.assert_error(response, 429, "spending_limit")
         self.assertEqual(provider.calls, [])

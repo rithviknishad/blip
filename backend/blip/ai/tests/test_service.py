@@ -7,13 +7,15 @@ from zoneinfo import ZoneInfo
 
 from blip.ai.checks import check_command
 from blip.ai.models import AIUsage
+from blip.ai.providers.errors import UnusableAnswerError
 from blip.ai.providers.scripted import ScriptedTextProvider
 from blip.ai.schemas import COMMAND_SCHEMA
 from blip.ai.service import ask
 from blip.ai.spec import SnapshotSpec
-from blip.ai.tests.fixtures import FERRY, answer, command, snapshot
+from blip.ai.tests.fixtures import FERRY, PLACE, answer, command, mission, snapshot
 from blip.ai.usage import spent_this_month
 from blip.utils.exceptions import ProviderUnavailableError, SpendingLimitError
+from blip.utils.providers import Usage
 from blip.utils.tests.base import BlipAPITestBase
 
 SECRET_TITLE = "Secret harbour errand"
@@ -109,9 +111,76 @@ class ServiceTest(BlipAPITestBase):
             self.user.timezone = "UTC"
             self.assertEqual(spent_this_month(self.user), Decimal(8))
 
-    def test_logs_hold_no_title_or_text(self):
-        provider = ScriptedTextProvider([self.bad(), self.good()])
-        with self.assertLogs("blip.ai.service", level="INFO") as logs:
+    def test_a_billed_unusable_answer_is_recorded_and_the_error_goes_on(self):
+        usage = Usage(
+            provider="other",
+            model="m",
+            input_units=7,
+            output_units=2,
+            cost=Decimal("0.02"),
+        )
+        provider = ScriptedTextProvider([UnusableAnswerError(usage)])
+        with self.assertRaises(ProviderUnavailableError):
             self.ask(provider)
-        self.assertNotIn(SECRET_TITLE, "\n".join(logs.output))
+        row = AIUsage.objects.get(owner=self.user)
+        self.assertEqual((row.input_units, row.estimated_cost), (7, Decimal("0.02")))
+
+    def test_an_error_without_a_response_records_nothing(self):
+        provider = ScriptedTextProvider([ProviderUnavailableError()])
+        with self.assertRaises(ProviderUnavailableError):
+            self.ask(provider)
+        self.assertFalse(AIUsage.objects.filter(owner=self.user).exists())
+
+    def test_logs_hold_no_title_text_place_alias_or_answer(self):
+        """Each private word is in a place where it could be logged. None may appear."""
+        private = ["Zorbelle", "Quillon", "Vesperlane", "Marmalade", "Thistledown"]
+        mission_snapshot = snapshot(
+            missions=[
+                mission(
+                    FERRY,
+                    f"Collect {private[0]}",
+                    "upcoming",
+                    "2026-12-28T06:40",
+                    "2026-12-28T07:10",
+                )
+            ],
+            places=[
+                {
+                    "id": PLACE,
+                    "name": f"{private[1]} Pier",
+                    "aliases": [private[2]],
+                    "category": "transport",
+                    "distance": "about 2 km",
+                }
+            ],
+        )
+        spec = SnapshotSpec.model_validate(mission_snapshot)
+        refused = answer(
+            [command("complete", mission_id="20000000-0000-4000-8000-0000000000ff")],
+            reply=f"Done {private[3]}",
+        )
+        good = answer(
+            [command("complete", mission_id=FERRY)], reply=f"Done {private[4]}"
+        )
+        provider = ScriptedTextProvider([refused, good])
+
+        def check(data):
+            return check_command(data, spec, private[0])
+
+        with (
+            patch("blip.ai.service.get_text_provider", return_value=provider),
+            self.assertLogs(level="DEBUG") as logs,
+        ):
+            ask(
+                self.user,
+                "command",
+                "Be brief.",
+                f"<request>\n{' '.join(private)}\n</request>",
+                COMMAND_SCHEMA,
+                check,
+                think=True,
+            )
+        text = "\n".join(logs.output)
+        for word in private:
+            self.assertNotIn(word, text)
         self.assertTrue(any("refused" in line for line in logs.output))

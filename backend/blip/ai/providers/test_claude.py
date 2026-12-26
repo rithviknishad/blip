@@ -12,6 +12,7 @@ from django.test import SimpleTestCase, override_settings
 from blip.ai.providers import claude
 from blip.ai.providers.base import Message
 from blip.ai.providers.claude import ClaudeTextProvider
+from blip.ai.providers.errors import UnusableAnswerError
 from blip.utils.exceptions import ProviderUnavailableError
 
 SCHEMA = {"type": "object", "properties": {"reply": {"type": "string"}}}
@@ -96,19 +97,23 @@ class ClaudeTextProviderTest(SimpleTestCase):
         self.assertEqual((first.cost, second.cost), (Decimal(0), Decimal(0)))
         self.assertEqual(len(logs.records), 1)
 
-    def test_an_api_error_gives_provider_unavailable(self):
+    def test_an_api_error_gives_provider_unavailable_without_usage(self):
         self.create.side_effect = anthropic.APIConnectionError(request=Mock())
-        with self.assertRaises(ProviderUnavailableError):
+        with self.assertRaises(ProviderUnavailableError) as raised:
             self.complete(think=True)
+        self.assertNotIsInstance(raised.exception, UnusableAnswerError)
 
-    def test_a_stop_other_than_tool_use_gives_provider_unavailable(self):
+    def test_a_stop_other_than_tool_use_is_billed_and_unusable(self):
         self.create.return_value = response(stop_reason="max_tokens")
-        with self.assertRaises(ProviderUnavailableError):
+        with self.assertRaises(UnusableAnswerError) as raised:
             self.complete(think=True)
+        self.assertEqual(raised.exception.usage.cost, Decimal("0.00064"))
+        self.assertEqual(raised.exception.usage.input_units, 7000)
 
-    def test_no_tool_block_gives_provider_unavailable(self):
+    def test_no_tool_block_is_billed_and_unusable(self):
         self.create.return_value = response(
             blocks=[SimpleNamespace(type="text", text="hi")]
         )
-        with self.assertRaises(ProviderUnavailableError):
+        with self.assertRaises(UnusableAnswerError) as raised:
             self.complete(think=True)
+        self.assertEqual(raised.exception.usage.output_units, 500)
