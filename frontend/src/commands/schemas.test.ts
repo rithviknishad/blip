@@ -127,6 +127,12 @@ describe("the schemas for the AI", () => {
     expect(hidden).toEqual(["save_place.position"]);
   });
 
+  it("leave out the command that only the position may send", () => {
+    expect(Object.keys(commandSchemas)).toContain("arrive");
+    expect(Object.keys(aiCommandSchemas)).not.toContain("arrive");
+    expect(COMMAND_NAMES).not.toContain("arrive");
+  });
+
   it("keep the checks and the description", () => {
     const save = aiCommandSchemas.save_place;
     expect(save.description).toBe(commandSchemas.save_place.description);
