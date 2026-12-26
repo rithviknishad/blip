@@ -1,6 +1,6 @@
 # Status
 
-Current phase and wave: **Phase 1 is built. It waits for the user: the exit test on their own phone, after their engineer has installed it.** Everything is on `main`. Phase 2 has not started.
+Current phase and wave: **Phases 2 to 4 are being built, first wave.** The user asked for everything that is open on 2026-12-26, and dropped the tests on a real iPhone. No phase waits for one any more. They stay named as not run.
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
@@ -30,17 +30,17 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 
 | What BUILD.md asks for                                               | Rehearsed here                                                     | On the user's phone |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------- |
-| Add missions by typing, a sentence with two tasks, both markers land | `make check-live`, with the real AI                                | Open                |
-| A brief that names the right next one                                | `make check-live`; 95% of the briefs right in `make eval-director` | Open                |
-| A week of different times                                            | `make check-live`, `day.spec.ts`                                   | Open                |
-| Complete a mission, the banner, the next one unlocks                 | `day.spec.ts` on three projects                                    | Open                |
-| Start and get directions                                             | `day.spec.ts` checks the address                                   | Open                |
-| Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Open                |
+| Add missions by typing, a sentence with two tasks, both markers land | `make check-live`, with the real AI                                | Dropped             |
+| A brief that names the right next one                                | `make check-live`; 95% of the briefs right in `make eval-director` | Dropped             |
+| A week of different times                                            | `make check-live`, `day.spec.ts`                                   | Dropped             |
+| Complete a mission, the banner, the next one unlocks                 | `day.spec.ts` on three projects                                    | Dropped             |
+| Start and get directions                                             | `day.spec.ts` checks the address                                   | Dropped             |
+| Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Dropped             |
 | At least 90% of the requests right, no brief to a locked mission     | 93.2%, none (`docs/evidence/phase-1/1r.md`)                        | -                   |
 
 The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public, and version 0.1.0 has published images for amd64 and arm64. The user's own engineer installs it.
 
-What only the user can do: have it installed, install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
+The tests on the user's phone, S3 of Phase 0 among them, were dropped by the user on 2026-12-26. They are not run, and nothing waits for them. Safari's engine is tested on a computer, in every journey.
 
 ## Phase 0 checklist
 
@@ -72,7 +72,6 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | What                                               | Blocks                                                                  | Needs                                                                |
 | -------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Voice takes about 4 s to answer, ADR 12 asks for 2 | The exit test of Phase 2                                                | An idea in `docs/evidence/phase-0/S2.md` tried before Phase 2 starts |
-| S3 phone not run                                   | Nothing yet. ADRs 0003, 0009, 0011 and 0016 have parts that wait for it | The user's iPhone, after the first deployment                        |
 
 ## Unverified ADRs
 
