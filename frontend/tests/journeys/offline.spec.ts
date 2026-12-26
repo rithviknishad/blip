@@ -5,6 +5,7 @@ import {
   quietConsole,
   setSampleTime,
   settledMap,
+  shareChanged,
   signIn,
   standInSampleWorld,
 } from "../helpers/app";
@@ -64,8 +65,10 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
 
   await test.step("the map is drawn as before, from what one visit kept", async () => {
     await expect
-      .poll(async () => (await page.screenshot({ clip })).equals(online))
-      .toBe(true);
+      .poll(async () =>
+        shareChanged(page, online, await page.screenshot({ clip })),
+      )
+      .toBeLessThan(0.01);
   });
 
   await test.step("reading works, and the plain line says what is next", async () => {

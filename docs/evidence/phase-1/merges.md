@@ -550,3 +550,35 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1ia -->
+### `make check # after merging 1ia`
+
+Exit code **2**, 2026-12-26 18:29, on `d183798`.
+
+```text
+check-repo: 945 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 261 tests in 18.029s
+OK
+FAIL e2e 54.3s
+  ✘   84 [desktop] › tests/journeys/offline.spec.ts:15:1 › offline: the map, the missions and the plain line stay, and writes wait (7.9s)
+[...]
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/offline-offline-the-map-th-96b94-n-line-stay-and-writes-wait-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/offline-offline-the-map-th-96b94-n-line-stay-and-writes-wait-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests/journeys/offline.spec.ts:15:1 › offline: the map, the missions and the plain line stay, and writes wait
+  99 passed (53.3s)
+
+Checks failed in 56.3s
+make[1]: *** [check-frontend] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->

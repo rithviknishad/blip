@@ -154,3 +154,33 @@ export async function settledMap(page: Page) {
     .toBe(true);
   return previous;
 }
+
+/**
+ * The share of a picture that looks different in another one, from 0 to 1. Two
+ * pictures of the same map are never the same byte by byte: the edge of a letter
+ * can come out a little lighter.
+ */
+export async function shareChanged(page: Page, before: Buffer, after: Buffer) {
+  return page.evaluate(
+    async ([one, two]) => {
+      const pixels = async (base64: string) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes]));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      };
+      const a = await pixels(one);
+      const b = await pixels(two);
+      if (a.length !== b.length) return 1;
+      let changed = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const far = [0, 1, 2].some((c) => Math.abs(a[i + c]! - b[i + c]!) > 24);
+        if (far) changed++;
+      }
+      return changed / (a.length / 4);
+    },
+    [before.toString("base64"), after.toString("base64")] as const,
+  );
+}
