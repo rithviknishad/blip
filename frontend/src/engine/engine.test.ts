@@ -118,8 +118,11 @@ const keyOf = new Map(rawMissions.map((m) => [m.id, m.key]));
 const allCases = cases.cases as unknown as Case[];
 
 describe("engine cases", () => {
-  it("has the 74 cases of the contract", () => {
-    expect(allCases).toHaveLength(74);
+  it("has every case of the contract, with none left out", () => {
+    expect(allCases.length).toBeGreaterThanOrEqual(76);
+    expect(allCases.map(({ id }) => id)).toEqual(
+      allCases.map((_case, index) => index + 1),
+    );
   });
 
   it.each(allCases)("$rule: $title", (c) => {
