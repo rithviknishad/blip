@@ -586,16 +586,16 @@ make: *** [check] Error 2
 <!-- run: make check # the end of Phase 1 -->
 ### `make check # the end of Phase 1`
 
-Exit code **0**, 2026-12-26 18:36, on `7841f2d`.
+Exit code **0**, 2026-12-26 18:41, on `f538ddf`.
 
 ```text
-check-repo: 945 files, no problems
+check-repo: 946 files, no problems
 check-packets: 24 packets, no problems
 All checks passed!
-Ran 261 tests in 22.045s
+Ran 261 tests in 23.882s
 OK
-  102 passed (1.0m)
-All checks passed in 62.8s
+  102 passed (1.1m)
+All checks passed in 70.5s
   2 passed (20.4s)
 [...]
 director eval: provider fake, 1 requests and briefs, 6 at a time, 0.1 s
