@@ -68,6 +68,7 @@ function CardShell({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("common");
   const docked = useIsDocked();
   const setInsets = useSetAtom(mapInsetsAtom);
   const ref = useRef<HTMLElement>(null);
@@ -105,7 +106,13 @@ function CardShell({
       {children}
     </section>
   );
-  return <main className={docked ? undefined : "bottom"}>{card}</main>;
+  return (
+    <main className={docked ? undefined : "bottom"}>
+      {/* The map is still the page: the card's title comes below its name. */}
+      <h1 className="sr">{t("app_name")}</h1>
+      {card}
+    </main>
+  );
 }
 
 /** Everything the card shows about one mission that the world has. */
