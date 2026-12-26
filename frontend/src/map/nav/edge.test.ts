@@ -143,4 +143,24 @@ describe("edgeArrow", () => {
   it("a target out of the map's bounds gets an arrow in its direction", () => {
     expect(edgeArrow({ point: null, area, angle: 200 })).not.toBeNull();
   });
+
+  it("uses the middle of the two when a panel leaves no room below", () => {
+    expect(
+      freeArea({
+        size: { width: 667, height: 375 },
+        insets: { left: 0, bottom: 232 },
+        docked: false,
+      }),
+    ).toEqual({ left: 68, top: 134.5, right: 543, bottom: 134.5 });
+  });
+
+  it("uses the middle of the two when a panel leaves no room across", () => {
+    expect(
+      freeArea({
+        size: { width: 100, height: 844 },
+        insets: { left: 0, bottom: 0 },
+        docked: false,
+      }),
+    ).toEqual({ left: 22, top: 170, right: 22, bottom: 674 });
+  });
 });

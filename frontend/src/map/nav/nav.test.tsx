@@ -3,20 +3,22 @@ import { mapAtom } from "@/map/mapAtom";
 import { NavLayer } from "@/map/nav/NavLayer";
 import { startWatching, stopWatching } from "@/map/nav/watchPosition";
 import type { WorldMission } from "@/world/types";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The fake marker records what the component asked for. Real markers need a
 // real map canvas, which jsdom does not have.
-vi.mock("maplibre-gl", () => ({
-  Marker: class {
+const { FakeMarker, markers } = vi.hoisted(() => {
+  const markers: FakeMarker[] = [];
+  class FakeMarker {
     element: HTMLElement;
     lngLat: [number, number] | null = null;
     map: unknown = null;
     constructor({ element }: { element?: HTMLElement }) {
       this.element = element ?? document.createElement("div");
+      markers.push(this);
     }
     setLngLat(lngLat: [number, number]) {
       this.lngLat = lngLat;
@@ -33,8 +35,11 @@ vi.mock("maplibre-gl", () => ({
     getElement() {
       return this.element;
     }
-  },
-}));
+  }
+  return { FakeMarker, markers };
+});
+
+vi.mock("maplibre-gl", () => ({ Marker: FakeMarker }));
 
 const store = getDefaultStore();
 
@@ -47,7 +52,7 @@ function fakeMap() {
   const sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>();
   const layers = new Map<string, unknown>();
   const onceHandlers: Array<() => void> = [];
-  const map = {
+  return {
     getContainer: () => container,
     getStyle: () => (styleReady ? {} : undefined),
     once: (_event: string, handler: () => void) => onceHandlers.push(handler),
@@ -55,7 +60,9 @@ function fakeMap() {
     off: vi.fn(),
     getSource: (id: string) => sources.get(id),
     addSource: vi.fn((id: string) => sources.set(id, { setData: vi.fn() })),
+    removeSource: vi.fn((id: string) => sources.delete(id)),
     addLayer: vi.fn((spec: { id: string }) => layers.set(spec.id, spec)),
+    removeLayer: vi.fn((id: string) => layers.delete(id)),
     getLayer: (id: string) => layers.get(id),
     getCenter: () => ({ lat: 12.97, lng: 77.59 }),
     getBearing: () => 0,
@@ -72,7 +79,6 @@ function fakeMap() {
     sources,
     layers,
   };
-  return map;
 }
 
 type FakeMap = ReturnType<typeof fakeMap>;
@@ -118,10 +124,21 @@ const mission = (
 let map: FakeMap;
 
 beforeEach(() => {
+  // The phone layout: jsdom's own window is wide enough to dock the panels.
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
   map = fakeMap();
   store.set(mapAtom, map as unknown as MapLibreMap);
   store.set(positionAtom, null);
   store.set(positionStateAtom, "idle");
+  markers.length = 0;
   geolocation.watchPosition.mockClear();
   geolocation.clearWatch.mockClear();
   Object.defineProperty(navigator, "geolocation", {
@@ -134,8 +151,16 @@ afterEach(() => {
   stopWatching();
   store.set(mapAtom, null);
   Reflect.deleteProperty(navigator, "permissions");
+  setHidden(false);
   vi.restoreAllMocks();
 });
+
+function setHidden(hidden: boolean) {
+  Object.defineProperty(document, "hidden", {
+    value: hidden,
+    configurable: true,
+  });
+}
 
 function givePermissions(state: "granted" | "prompt") {
   Object.defineProperty(navigator, "permissions", {
@@ -165,6 +190,18 @@ describe("watching the position", () => {
       { enableHighAccuracy: true, maximumAge: 5000 },
     );
     expect(store.get(positionStateAtom)).toBe("waiting");
+  });
+
+  it("starts a granted watch only once the page is shown", async () => {
+    givePermissions("granted");
+    setHidden(true);
+    render(<NavLayer target={null} />);
+    await act(async () => {});
+    expect(geolocation.watchPosition).not.toHaveBeenCalled();
+
+    setHidden(false);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
   });
 
   it("goes through waiting, found, denied and unavailable", () => {
@@ -197,24 +234,28 @@ describe("watching the position", () => {
 
   it("pauses while hidden and starts again when shown", () => {
     startWatching();
-    Object.defineProperty(document, "hidden", {
-      value: true,
-      configurable: true,
-    });
+    setHidden(true);
     render(<NavLayer target={null} />);
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(geolocation.clearWatch).toHaveBeenCalledWith(7);
 
-    Object.defineProperty(document, "hidden", {
-      value: false,
-      configurable: true,
-    });
+    setHidden(false);
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(geolocation.watchPosition).toHaveBeenCalledTimes(2);
   });
+
+  it("forgets the wish to watch after a refusal", () => {
+    startWatching();
+    watchCallbacks().failure(denied);
+    setHidden(true);
+    render(<NavLayer target={null} />);
+    setHidden(false);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
+  });
 });
 
-describe("the waypoint and the position dot", () => {
+describe("the waypoint, the position dot and the distance", () => {
   it("adds both layers once the style is there, and not before", () => {
     startWatching();
     watchCallbacks().success(12.97, 77.59);
@@ -274,5 +315,84 @@ describe("the waypoint and the position dot", () => {
       type: "geojson",
       data: { type: "FeatureCollection", features: [] },
     });
+  });
+
+  it("removes both layers and the source when it unmounts", () => {
+    startWatching();
+    watchCallbacks().success(12.97, 77.59);
+    const { unmount } = render(<NavLayer target={mission(700)} />);
+    act(() => map.loadStyle());
+
+    unmount();
+    expect(map.removeLayer).toHaveBeenCalledWith("blip-waypoint-edge");
+    expect(map.removeLayer).toHaveBeenCalledWith("blip-waypoint-line");
+    expect(map.removeSource).toHaveBeenCalledWith("blip-waypoint");
+  });
+
+  it("puts the dot and the distance above the haze, at the right spots", () => {
+    startWatching();
+    watchCallbacks().success(12.97, 77.59);
+    render(<NavLayer target={mission(700)} />);
+
+    const dot = markers.find(({ element }) => element.classList.contains("me"));
+    expect(dot?.element.classList.contains("z-2")).toBe(true);
+    expect(dot?.map).toBe(map);
+    expect(dot?.lngLat).toEqual([77.59, 12.97]);
+
+    const label = markers.find(({ element }) =>
+      element.classList.contains("wp"),
+    );
+    expect(label?.element.classList.contains("z-2")).toBe(true);
+    expect(label?.element.textContent).toBe("700 m");
+    expect(label?.map).toBe(map);
+    const [lng, lat] = label?.lngLat ?? [0, 0];
+    expect(lng).toBeCloseTo((77.59 + 77.6) / 2);
+    expect(lat).toBeCloseTo((12.97 + 12.98) / 2);
+  });
+});
+
+describe("the edge arrow", () => {
+  beforeEach(() => {
+    startWatching();
+    watchCallbacks().success(12.97, 77.59);
+  });
+
+  it("points at a target out of the bounds, and a tap frames it", () => {
+    map.getBounds = () => ({ contains: () => false });
+    render(<NavLayer target={mission(700)} />);
+
+    const arrow = map.getContainer().querySelector<HTMLButtonElement>(".edge");
+    expect(arrow).not.toBeNull();
+    expect(arrow?.getAttribute("aria-label")).toBe("Ferry, 700 m");
+    expect(arrow?.querySelector("span")?.textContent).toBe("700 m");
+
+    // The target lies to the north east, so the arrow is on the right edge,
+    // a little above the middle, and the icon turns about 44 degrees.
+    const [, x, y] =
+      arrow?.style.transform.match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/) ??
+      [];
+    expect(Number(x)).toBeCloseTo(266, 0);
+    expect(Number(y)).toBeGreaterThan(300);
+    expect(Number(y)).toBeLessThan(340);
+    const turn = arrow?.querySelector("svg")?.style.transform ?? "";
+    const degrees = Number(turn.match(/rotate\((-?[\d.]+)deg\)/)?.[1]);
+    expect(degrees).toBeGreaterThan(40);
+    expect(degrees).toBeLessThan(48);
+
+    fireEvent.click(arrow as HTMLButtonElement);
+    expect(map.easeTo).toHaveBeenCalledWith(
+      expect.objectContaining({ center: [77.6, 12.98] }),
+    );
+  });
+
+  it("is not drawn while the target is on the map", () => {
+    render(<NavLayer target={mission(700)} />);
+    expect(map.getContainer().querySelector(".edge")).toBeNull();
+  });
+
+  it("is not drawn without a distance", () => {
+    map.getBounds = () => ({ contains: () => false });
+    render(<NavLayer target={mission(null)} />);
+    expect(map.getContainer().querySelector(".edge")).toBeNull();
   });
 });

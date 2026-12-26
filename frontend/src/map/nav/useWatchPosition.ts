@@ -1,4 +1,5 @@
 import {
+  markWanted,
   pauseWatching,
   resumeWatching,
   startWatching,
@@ -18,8 +19,10 @@ export function useWatchPosition() {
         const status = await navigator.permissions?.query({
           name: "geolocation",
         });
-        if (status?.state === "granted" && !cancelled && !document.hidden)
-          startWatching();
+        if (status?.state !== "granted" || cancelled) return;
+        // Hidden, the watch is only wanted: it starts when the page is shown.
+        if (document.hidden) markWanted();
+        else startWatching();
       } catch {
         // Some browsers do not know this permission. Then nothing starts.
       }

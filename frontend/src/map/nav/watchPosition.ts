@@ -34,6 +34,7 @@ function begin() {
       // A refusal ends the watch. Any other failure keeps the last position.
       if (error.code === error.PERMISSION_DENIED) {
         watchId = null;
+        wanted = false;
         store.set(positionStateAtom, "denied");
         return;
       }
@@ -47,6 +48,11 @@ function begin() {
 export function startWatching() {
   wanted = true;
   begin();
+}
+
+/** Remembers that the watch is wanted, without starting it yet. */
+export function markWanted() {
+  wanted = true;
 }
 
 /** Stops the browser's watch but remembers that it was wanted. */

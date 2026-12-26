@@ -9,7 +9,7 @@ export function Me({ position }: { position: DevicePosition | null }) {
   const map = useAtomValue(mapAtom);
   const [marker] = useState(() => {
     const element = document.createElement("div");
-    element.className = "me";
+    element.className = "me z-2"; // above the haze
     element.setAttribute("aria-hidden", "true");
     element.append(document.createElement("i"));
     return new Marker({ element });

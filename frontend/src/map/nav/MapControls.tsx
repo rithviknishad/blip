@@ -5,14 +5,17 @@ import { startFlatAtom } from "@/atoms/settings";
 import type { DevicePosition } from "@/lib/geolocation";
 import { MAP_PITCH, frameMap, mapAtom } from "@/map/mapAtom";
 import { startWatching } from "@/map/nav/watchPosition";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useStore } from "jotai";
 import { LocateFixedIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 /** Above this many metres, the position is too rough to fly to quietly. */
 const WEAK_ACCURACY = 100;
+
+/** The setting is read once for the whole life of the page, not per mount. */
+let settingTaken = false;
 
 const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,6 +26,7 @@ const prefersStill = () =>
  */
 export function MapControls() {
   const { t } = useTranslation(["map", "place"]);
+  const store = useStore();
   const map = useAtomValue(mapAtom);
   const picking = useAtomValue(pickingAtom);
   const insets = useAtomValue(mapInsetsAtom);
@@ -30,19 +34,19 @@ export function MapControls() {
   const positionState = useAtomValue(positionStateAtom);
   const [flat, setFlat] = useAtom(flatMapAtom);
   const startFlat = useAtomValue(startFlatAtom);
-  // Read once, on mount, so a later change in settings does not move the map.
-  const [openFlat] = useState(startFlat);
   /** A tap on "Go to me" that has not found a position yet. */
   const waiting = useRef(false);
 
   useEffect(() => {
-    setFlat(openFlat);
-  }, [openFlat, setFlat]);
+    if (settingTaken) return;
+    settingTaken = true;
+    setFlat(startFlat);
+  }, [startFlat, setFlat]);
 
-  // A flat start has no flight: the map is set flat as soon as it exists.
+  // Flat when the map arrives, with no flight, if the map is flat now.
   useEffect(() => {
-    if (map && openFlat) map.setPitch(0);
-  }, [map, openFlat]);
+    if (map && store.get(flatMapAtom)) map.setPitch(0);
+  }, [map, store]);
 
   const fly = useCallback(
     (found: DevicePosition) => {
@@ -54,11 +58,12 @@ export function MapControls() {
     [map, insets, t],
   );
 
-  // The first position after a tap, once the map is there to fly.
+  // The first fix after a tap, once there is a map to fly on. A notice comes
+  // only when the state turns into a refusal during that tap.
   useEffect(() => {
     if (!waiting.current) return;
-    if (position) {
-      if (!map) return;
+    if (positionState === "found") {
+      if (!position || !map) return;
       waiting.current = false;
       fly(position);
     } else if (positionState === "denied") {
@@ -81,13 +86,24 @@ export function MapControls() {
     });
   };
 
-  // A tap before the map is on screen waits for it, like one that waits for
-  // a position.
   const goToMe = () => {
+    // A refusal is said at once, and the watch is asked again. A position from
+    // before a refusal is not flown to.
+    if (positionState === "denied") {
+      toast(t("map:gps_denied"));
+      startWatching();
+      return;
+    }
+    if (positionState === "unavailable" && !position) {
+      toast(t("place:gps_unavailable"));
+      startWatching();
+      return;
+    }
     if (position && map) {
       fly(position);
       return;
     }
+    // Without a map yet, the tap waits for it, as it waits for a position.
     waiting.current = true;
     startWatching();
   };

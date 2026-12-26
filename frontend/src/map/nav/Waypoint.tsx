@@ -58,6 +58,13 @@ export function ensureWaypoint(map: MapLibreMap, line: [Lng, Lng] | null) {
     });
 }
 
+/** Takes the line and its source off the map, if the style is there. */
+export function removeWaypoint(map: MapLibreMap) {
+  if (!map.getStyle()) return;
+  for (const id of [LINE, EDGE]) if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getSource(SOURCE)) map.removeSource(SOURCE);
+}
+
 /**
  * The waypoint line from the user to the place of the active mission, with
  * the distance on it. Nothing is drawn without a position and a place.
@@ -74,7 +81,7 @@ export function Waypoint({
   const map = useAtomValue(mapAtom);
   const [marker] = useState(() => {
     const element = document.createElement("div");
-    element.className = "wp";
+    element.className = "wp z-2"; // above the haze
     element.setAttribute("aria-hidden", "true");
     return new Marker({ element });
   });
@@ -83,6 +90,12 @@ export function Waypoint({
   const fromLng = from?.longitude;
   const toLat = to?.latitude;
   const toLng = to?.longitude;
+
+  // Only when the map changes or the component goes, not on every move.
+  useEffect(() => {
+    if (!map) return;
+    return () => removeWaypoint(map);
+  }, [map]);
 
   useEffect(() => {
     if (!map) return;

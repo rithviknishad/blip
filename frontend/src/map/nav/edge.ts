@@ -45,12 +45,16 @@ export function freeArea({
   docked: boolean;
 }): Area {
   const base = docked ? DOCKED : PHONE;
-  return {
-    left: Math.max(base.left, insets.left + PANEL_LEFT),
-    top: base.top,
-    right: size.width - base.right,
-    bottom: size.height - Math.max(base.bottom, insets.bottom + PANEL_BOTTOM),
-  };
+  let left = Math.max(base.left, insets.left + PANEL_LEFT);
+  let right = size.width - base.right;
+  let top = base.top;
+  let bottom =
+    size.height - Math.max(base.bottom, insets.bottom + PANEL_BOTTOM);
+  // With no room left, both edges sit in the middle, so the arrow never
+  // points away from the target.
+  if (right < left) left = right = (left + right) / 2;
+  if (bottom < top) top = bottom = (top + bottom) / 2;
+  return { left, top, right, bottom };
 }
 
 /**
