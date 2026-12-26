@@ -1,0 +1,100 @@
+/**
+ * A hand-made World for the tests in this folder. Nothing here is a real place
+ * or routine: it is the sample world, invented for the tests.
+ */
+import type { DerivedStatus, MissionStatus } from "@/engine/types";
+import type {
+  MissionKind,
+  MissionRead,
+  Recurrence,
+} from "@/types/mission/mission";
+import type { PlaceRead } from "@/types/place/place";
+import type { World, WorldMission } from "@/world/types";
+
+export const idOf = (n: number, group = 2) =>
+  `${String(group)}0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export function place(patch: Partial<PlaceRead> = {}): PlaceRead {
+  return {
+    id: idOf(1, 1),
+    name: "Harbour ferry jetty",
+    aliases: ["jetty"],
+    latitude: 9.98388,
+    longitude: 76.27284,
+    arrival_radius_m: 100,
+    category: "transport",
+    opening_rules: [],
+    source: "osm",
+    notes: "",
+    created_date: "2026-12-25T04:30:00Z",
+    modified_date: "2026-12-25T04:30:00Z",
+    ...patch,
+  };
+}
+
+export function derived(
+  status: MissionStatus,
+  patch: Partial<DerivedStatus> = {},
+): DerivedStatus {
+  return {
+    status,
+    reason: null,
+    occurrence_date: null,
+    starts_at: null,
+    ends_at: null,
+    unlocks_at: null,
+    waiting_for: [],
+    ...patch,
+  };
+}
+
+export function mission(
+  n: number,
+  patch: Partial<Omit<WorldMission, "derived">> & {
+    title?: string;
+    kind?: MissionKind;
+    recurrence?: Recurrence;
+    derived?: Partial<DerivedStatus> & { status?: MissionStatus };
+  } = {},
+): WorldMission {
+  const { derived: d, ...rest } = patch;
+  const base: MissionRead = {
+    id: idOf(n),
+    title: `Mission ${n}`,
+    kind: "chore",
+    place: null,
+    starts_on: "2026-12-26",
+    ends_on: null,
+    due_on: null,
+    window_start: null,
+    window_end: null,
+    recurrence: { type: "once" },
+    overrides: [],
+    after: [],
+    estimate_minutes: null,
+    notes: "",
+    created_date: "2026-12-25T04:30:00Z",
+    modified_date: "2026-12-25T04:30:00Z",
+  };
+  return {
+    ...base,
+    ...rest,
+    derived: derived(d?.status ?? "upcoming", d),
+    place_read: rest.place_read ?? null,
+    distance_m: rest.distance_m ?? null,
+  };
+}
+
+export function world(patch: Partial<World> = {}): World {
+  return {
+    ready: true,
+    failed: false,
+    now: "2026-12-28T00:50:00.000Z",
+    local_now: "2026-12-28T06:20",
+    timezone: "Asia/Kolkata",
+    missions: [],
+    places: [],
+    position: null,
+    ...patch,
+  };
+}
