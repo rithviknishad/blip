@@ -1,0 +1,116 @@
+# Contracts
+
+These files are frozen after Phase 0. Backend, frontend and the AI adapters are built against them, not against each other.
+
+| File | What it fixes |
+|---|---|
+| `README.md` | Resource shapes, headers, errors, commands |
+| `openapi.json` | Generated from the backend. `make contracts` refreshes it, CI fails if it is stale |
+| `commands.schema.json` | JSON Schema of every command. Generated from `frontend/src/commands/schemas.ts` |
+| `examples/*.json` | One example response per route. The mock server serves these |
+| `sample-world.json` | The invented world used by all tests |
+| `engine-cases.json` | What `deriveStatus` must return |
+
+## Conventions
+
+- Base path `/api/v1/`, trailing slashes, JSON, `snake_case`.
+- `id` is always the `external_id` UUID. Links are sent and returned as UUIDs, never nested objects.
+- Times of day are `HH:MM`, local to `user.timezone`. Dates are `YYYY-MM-DD`. Instants are ISO 8601 with an offset.
+- Days are ISO numbers: 1 is Monday, 7 is Sunday.
+- Lists return `{"count": n, "results": [...]}` with `limit` (default 100, max 500) and `offset`.
+- Create returns 200 with the full object. Update returns 200 with the full object. Delete returns 204.
+- PATCH changes only the fields that were sent. Sending `null` clears a nullable field. PUT is not offered.
+- Unknown fields are rejected with 400, so a wrong field name from an AI never passes silently.
+- An expired or missing token returns 401.
+
+**Errors** always look like this, with status 400, 401, 403, 404, 409, 429, 501 or 503:
+
+```json
+{ "errors": [{ "type": "validation_error", "msg": "One plain sentence.", "loc": ["window_end"] }] }
+```
+
+`loc` is present only for field errors. Types: `validation_error`, `object_not_found`, `permission_denied`, `not_authenticated`, `cycle`, `already_undone`, `spending_limit`, `provider_unavailable`, `rate_limited`, `not_implemented`.
+
+## Command headers
+
+Every request that changes a place or a mission sends these. The server writes one Event in the same transaction as the change.
+
+| Header | Value |
+|---|---|
+| `Blip-Command-Id` | UUID, required. Sending it again returns the first response and changes nothing |
+| `Blip-Batch-Id` | UUID, optional. Groups the commands from one sentence so one Undo reverts all |
+| `Blip-Source` | `form`, `text`, `voice`, `suggestion`, `map` or `gps`. Default `form` |
+| `Blip-Occurred-At` | Instant, optional. When it happened on the device. Default now |
+
+## Resources
+
+**Place** `{id, name, aliases[], latitude, longitude, arrival_radius_m, category, opening_rules[{days[], open, close}], source, notes, created_date, modified_date}`
+
+- `name` 1 to 120 characters. `aliases` at most 10. `latitude` and `longitude` are numbers with up to 6 decimals.
+- `arrival_radius_m` 20 to 1000, default 100. `category` is one of `home`, `work`, `food`, `shop`, `service`, `transport`, `outdoors`, `culture`, `health`, `other` (default).
+- `source` is `pin`, `current_location` or `osm`. Create needs `name`, `latitude`, `longitude`, `source`.
+- Deleting a place that missions use sets their `place` to null in the same event.
+
+**Mission** `{id, title, kind, place, starts_on, ends_on, due_on, window_start, window_end, recurrence, overrides[], after[], estimate_minutes, notes, created_date, modified_date}`
+
+- `kind`: `main`, `chore`, `exploration`. Create needs `title`, `kind`, `starts_on`.
+- `recurrence` is one of `{type: "once"}` (default), `{type: "daily", every}`, `{type: "weekly", every, days[]}`, `{type: "monthly", every, day_of_month}`, `{type: "roster"}`. `every` is 1 to 52, default 1.
+- `overrides[]` is `{date, window_start, window_end, cancelled}`, one per date, sorted. Read only here: change it with `set_days`.
+- `due_on` only with `once`, and not before `starts_on`. `ends_on` only without `once`.
+- `after` is at most 10 mission IDs, same owner, no cycles (409 `cycle`).
+- `estimate_minutes` 1 to 1440 or null.
+
+`POST mission/{id}/set_days/` takes `{"days": [{date, window_start, window_end, cancelled}]}`, 1 to 62 days. It merges by date and returns the mission. A `once` mission returns 400.
+
+`POST mission/{id}/record/` takes `{"verb": "started" | "arrived" | "completed" | "skipped", "occurrence_date": "YYYY-MM-DD"}` and returns the Event.
+
+**Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (occurred_at) and `verb`, newest first.
+
+`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [the undone events]}`. A batch is undone newest first, all or nothing. Undoing an `undone` event or one already undone returns 409 `already_undone`.
+
+**User** `GET` and `PATCH user/me/`: `{id, username, timezone}`. Only `timezone` can change.
+
+**Auth** `auth/login/` takes `{username, password}` and returns `{access, refresh}`. `auth/token/refresh/` takes `{refresh}` and returns a new pair. `auth/logout/` ends every session. Access lasts 15 minutes, refresh 90 days and is renewed at each use.
+
+**Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press.
+
+**AI**
+
+- `POST ai/command/` takes `{text, snapshot, source}` and returns `{commands: [{name, args}], reply, question}`. `question` is set, and `commands` is empty, when it needs one more fact.
+- `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`.
+- `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
+- `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.
+- `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. No vendor names.
+
+**Snapshot**, built only by `frontend/src/ai/snapshot.ts`:
+
+```json
+{
+  "now": "2026-12-28T06:20", "weekday": "Monday", "timezone": "Asia/Kolkata",
+  "missions": [{ "id": "uuid", "title": "", "kind": "main", "status": "upcoming", "reason": null, "waiting_for": [], "starts_at": "2026-12-28T06:40", "ends_at": "2026-12-28T07:10", "unlocks_at": null, "repeats": "roster", "next_days": [{ "date": "2026-12-28", "start": "06:40", "end": "07:10" }], "place": "Harbour ferry jetty", "distance": "about 2 km", "estimate_minutes": 30 }],
+  "places": [{ "id": "uuid", "name": "", "aliases": [], "category": "transport", "distance": "about 2 km" }]
+}
+```
+
+It never holds coordinates, notes, addresses or anything about past movement. The server rejects a snapshot with an unknown key.
+
+## Commands
+
+`{name, args}`. The dispatcher in `frontend/src/commands/` checks `args`, asks for a yes where needed, adds the headers and calls the route.
+
+| Name | Args | Yes needed when the AI calls it | Route |
+|---|---|---|---|
+| `create_mission` | `title, kind`, optional `place_id, starts_on, ends_on, due_on, window_start, window_end, recurrence, days, after, estimate_minutes, notes` | No | POST `mission/`, then `set_days/` if `days` is given |
+| `update_mission` | `mission_id` and any of the fields above except `days` | If the batch updates more than one mission | PATCH `mission/{id}/` |
+| `set_days` | `mission_id, days[]` | No | POST `mission/{id}/set_days/` |
+| `delete_mission` | `mission_id` | Always | DELETE `mission/{id}/` |
+| `save_place` | `name`, and one of `use_current_location: true`, `search_result_id` or `place_id` (to edit), optional `aliases, category, opening_rules, arrival_radius_m, notes` | No | POST or PATCH `place/` |
+| `delete_place` | `place_id` | Always | DELETE `place/{id}/` |
+| `start_navigation` | `mission_id` | No | POST `record/` `started`, then opens directions |
+| `complete` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
+| `skip` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
+| `undo` | optional `event_id`. Default is the last batch | No | POST `event/{id}/undo/` |
+| `find_place` | `query` | Read only | GET `place/search_external/` |
+| `list_missions` | optional `kind, status` | Read only | none, answered from the engine |
+
+If `occurrence_date` is left out, the dispatcher fills it from the engine. Coordinates are never an argument: the form and the pin drop call `save_place` with a `position` that is marked as not allowed for AI, and it is left out of `commands.schema.json`.

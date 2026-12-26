@@ -5,3 +5,14 @@
 *.local.json
 
 .DS_Store
+node_modules/
+spikes/**/*.log
+spikes/**/*.pid
+spikes/**/shots/
+__pycache__/
+.venv/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.pmtiles

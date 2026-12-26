@@ -1,0 +1,32 @@
+{
+  "note": "Invented data at public landmarks. Used by tests, mockups, the prototype and evaluations. Never loaded into a real account.",
+  "timezone": "Asia/Kolkata",
+  "position": { "latitude": 9.9712, "longitude": 76.2628 },
+  "places": [
+    { "key": "jetty", "id": "10000000-0000-4000-8000-000000000001", "name": "Harbour ferry jetty", "aliases": ["jetty", "ferry", "boat"], "latitude": 9.98388, "longitude": 76.27284, "arrival_radius_m": 100, "category": "transport", "opening_rules": [], "source": "osm", "notes": "" },
+    { "key": "market", "id": "10000000-0000-4000-8000-000000000002", "name": "Spice market", "aliases": ["market", "stall"], "latitude": 9.95835, "longitude": 76.25918, "arrival_radius_m": 120, "category": "work", "opening_rules": [{ "days": [1, 2, 3, 4, 5, 6], "open": "08:00", "close": "18:00" }], "source": "osm", "notes": "" },
+    { "key": "promenade", "id": "10000000-0000-4000-8000-000000000003", "name": "Promenade night market", "aliases": ["night market"], "latitude": 9.97848, "longitude": 76.27577, "arrival_radius_m": 150, "category": "shop", "opening_rules": [{ "days": [5, 6], "open": "18:00", "close": "02:00" }], "source": "osm", "notes": "" },
+    { "key": "post", "id": "10000000-0000-4000-8000-000000000004", "name": "Old town post office", "aliases": ["post office"], "latitude": 9.96564, "longitude": 76.24145, "arrival_radius_m": 80, "category": "service", "opening_rules": [{ "days": [1, 2, 3, 4, 5, 6], "open": "10:00", "close": "17:00" }], "source": "osm", "notes": "" },
+    { "key": "garden", "id": "10000000-0000-4000-8000-000000000005", "name": "Community garden", "aliases": ["garden"], "latitude": 9.9707, "longitude": 76.27969, "arrival_radius_m": 100, "category": "outdoors", "opening_rules": [], "source": "pin", "notes": "" },
+    { "key": "gallery", "id": "10000000-0000-4000-8000-000000000006", "name": "Harbour gallery", "aliases": ["gallery"], "latitude": 9.96664, "longitude": 76.24303, "arrival_radius_m": 80, "category": "culture", "opening_rules": [{ "days": [2, 3, 4, 5, 6, 7], "open": "10:00", "close": "18:00" }], "source": "osm", "notes": "" },
+    { "key": "nets", "id": "10000000-0000-4000-8000-000000000007", "name": "Fishing nets viewpoint", "aliases": ["viewpoint", "nets"], "latitude": 9.96819, "longitude": 76.24217, "arrival_radius_m": 120, "category": "outdoors", "opening_rules": [], "source": "osm", "notes": "" }
+  ],
+  "missions": [
+    { "key": "ferry", "id": "20000000-0000-4000-8000-000000000001", "title": "Catch the ferry", "kind": "main", "place": "jetty", "starts_on": "2026-12-26", "ends_on": null, "due_on": null, "window_start": null, "window_end": null, "recurrence": { "type": "roster" },
+      "overrides": [
+        { "date": "2026-12-26", "window_start": "06:40", "window_end": "07:10", "cancelled": false },
+        { "date": "2026-12-28", "window_start": "06:40", "window_end": "07:10", "cancelled": false },
+        { "date": "2026-12-29", "window_start": null, "window_end": null, "cancelled": true },
+        { "date": "2026-12-30", "window_start": "14:00", "window_end": "14:30", "cancelled": false },
+        { "date": "2026-12-31", "window_start": "08:15", "window_end": null, "cancelled": false },
+        { "date": "2027-01-01", "window_start": "21:30", "window_end": "00:15", "cancelled": false }
+      ], "after": [], "estimate_minutes": 30, "notes": "" },
+    { "key": "stall", "id": "20000000-0000-4000-8000-000000000002", "title": "Open the market stall", "kind": "main", "place": "market", "starts_on": "2026-12-21", "ends_on": null, "due_on": null, "window_start": "09:00", "window_end": "13:00", "recurrence": { "type": "weekly", "every": 1, "days": [1, 2, 3, 4, 5, 6] }, "overrides": [], "after": ["ferry"], "estimate_minutes": 45, "notes": "" },
+    { "key": "night-run", "id": "20000000-0000-4000-8000-000000000003", "title": "Night market run", "kind": "main", "place": "promenade", "starts_on": "2026-12-25", "ends_on": null, "due_on": null, "window_start": "22:00", "window_end": "01:00", "recurrence": { "type": "weekly", "every": 1, "days": [5, 6] }, "overrides": [], "after": [], "estimate_minutes": 60, "notes": "" },
+    { "key": "parcel", "id": "20000000-0000-4000-8000-000000000004", "title": "Post the parcel", "kind": "chore", "place": "post", "starts_on": "2026-12-26", "ends_on": null, "due_on": "2026-12-28", "window_start": null, "window_end": null, "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 15, "notes": "" },
+    { "key": "filter", "id": "20000000-0000-4000-8000-000000000005", "title": "Change the water filter", "kind": "chore", "place": null, "starts_on": "2026-08-31", "ends_on": null, "due_on": null, "window_start": null, "window_end": null, "recurrence": { "type": "monthly", "every": 1, "day_of_month": 31 }, "overrides": [], "after": [], "estimate_minutes": 20, "notes": "" },
+    { "key": "plants", "id": "20000000-0000-4000-8000-000000000006", "title": "Water the garden plot", "kind": "chore", "place": "garden", "starts_on": "2026-12-23", "ends_on": null, "due_on": null, "window_start": null, "window_end": "19:00", "recurrence": { "type": "daily", "every": 3 }, "overrides": [], "after": [], "estimate_minutes": 20, "notes": "" },
+    { "key": "gallery", "id": "20000000-0000-4000-8000-000000000007", "title": "See the new gallery", "kind": "exploration", "place": "gallery", "starts_on": "2026-12-26", "ends_on": null, "due_on": null, "window_start": null, "window_end": null, "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 60, "notes": "" },
+    { "key": "viewpoint", "id": "20000000-0000-4000-8000-000000000008", "title": "Find the harbour viewpoint", "kind": "exploration", "place": "nets", "starts_on": "2026-12-26", "ends_on": null, "due_on": null, "window_start": null, "window_end": null, "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 30, "notes": "" }
+  ]
+}

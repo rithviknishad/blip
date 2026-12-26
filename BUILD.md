@@ -48,7 +48,7 @@ If your tool has no subagents, run the packets one at a time in wave order. Noth
 | `night-run` | Night market run | main | A window that crosses midnight |
 | `parcel` | Post the parcel | chore | Once, with a due date, at a place with opening hours |
 | `filter` | Change the water filter | chore | Monthly, with no place |
-| `plants` | Water the roof plants | chore | Every third day |
+| `plants` | Water the garden plot | chore | Every third day, to be done by evening |
 | `gallery` | See the new gallery | exploration | A place that is closed on Mondays |
 | `viewpoint` | Find the harbour viewpoint | exploration | Any time, no deadline |
 
@@ -232,7 +232,7 @@ The first matching rule wins:
 10. A `once` mission is past its deadline: `overdue`
 11. Otherwise: `available`
 
-A predecessor blocks while it is `upcoming`, `available`, `active`, `locked` or `overdue`. A `once` predecessor also blocks while it is `dormant`, because its turn has not come yet. A repeating one that is `dormant` does not, because it has nothing to do today.
+A predecessor blocks while it is `upcoming`, `available`, `active`, `locked` or `overdue`. A `once` predecessor also blocks while it is `dormant`, because its turn has not come yet. A repeating one that is `dormant` does not, because it has nothing to do today. A repeating one also stops blocking when its own start is not before this mission's `window_end`: if the ferry is at 14:00 today, it cannot be a reason to keep a stall locked that closes at 13:00.
 
 The deadline of a `once` mission exists only if `due_on` or `window_end` is set. It is `due_on` (or `starts_on` if empty) at `window_end` (or the end of that day if empty), one day later if the window crosses midnight.
 

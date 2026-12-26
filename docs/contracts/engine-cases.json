@@ -1,0 +1,1897 @@
+{
+ "note": "Each case applies mission_patches and place_patches to sample-world.json, keyed by `key`, then derives the status of `mission`. Mission and event IDs in a case are sample-world keys. Times in `expect` are local wall-clock.",
+ "world": "sample-world.json",
+ "cases": [
+  {
+   "id": 1,
+   "rule": "roster",
+   "title": "One minute before today's rostered time",
+   "mission": "ferry",
+   "now": "2026-12-28T06:39:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": "2026-12-28T06:40",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 2,
+   "rule": "window-start",
+   "title": "The start minute is inside the window",
+   "mission": "ferry",
+   "now": "2026-12-28T06:40:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 3,
+   "rule": "window-end",
+   "title": "The end minute is outside the window",
+   "mission": "ferry",
+   "now": "2026-12-28T07:10:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "missed",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 4,
+   "rule": "roster",
+   "title": "A cancelled day is a day off, and the next turn is known",
+   "mission": "ferry",
+   "now": "2026-12-29T06:45:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-30T14:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 5,
+   "rule": "roster",
+   "title": "A day missing from the roster is also a day off",
+   "mission": "ferry",
+   "now": "2026-12-27T06:45:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-28T06:40",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 6,
+   "rule": "roster",
+   "title": "The same mission has a different time on another day",
+   "mission": "ferry",
+   "now": "2026-12-30T13:59:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-30",
+    "starts_at": "2026-12-30T14:00",
+    "ends_at": "2026-12-30T14:30",
+    "unlocks_at": "2026-12-30T14:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 7,
+   "rule": "roster",
+   "title": "An override without an end is never missed that day",
+   "mission": "ferry",
+   "now": "2026-12-31T23:50:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-31",
+    "starts_at": "2026-12-31T08:15",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 8,
+   "rule": "roster",
+   "title": "The roster has run out",
+   "mission": "ferry",
+   "now": "2027-01-05T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 9,
+   "rule": "roster",
+   "title": "A late rostered turn crosses midnight for one night only",
+   "mission": "ferry",
+   "now": "2027-01-02T00:10:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2027-01-01",
+    "starts_at": "2027-01-01T21:30",
+    "ends_at": "2027-01-02T00:15",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 10,
+   "rule": "waiting-for",
+   "title": "Locked while the ferry is still open to do",
+   "mission": "stall",
+   "now": "2026-12-26T07:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T09:00",
+    "ends_at": "2026-12-26T13:00",
+    "unlocks_at": null,
+    "waiting_for": [
+     "ferry"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "rule": "waiting-for",
+   "title": "Finishing the ferry unlocks the stall",
+   "mission": "stall",
+   "now": "2026-12-28T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T07:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T09:00",
+    "ends_at": "2026-12-28T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 12,
+   "rule": "waiting-for",
+   "title": "Skipping the ferry also unlocks it",
+   "mission": "stall",
+   "now": "2026-12-28T09:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T06:30:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T09:00",
+    "ends_at": "2026-12-28T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 13,
+   "rule": "waiting-for",
+   "title": "A missed ferry stops blocking",
+   "mission": "stall",
+   "now": "2026-12-28T09:05:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T09:00",
+    "ends_at": "2026-12-28T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 14,
+   "rule": "waiting-for",
+   "title": "On the ferry's day off the stall opens normally",
+   "mission": "stall",
+   "now": "2026-12-29T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-29",
+    "starts_at": "2026-12-29T09:00",
+    "ends_at": "2026-12-29T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 15,
+   "rule": "waiting-for",
+   "title": "A ferry at 14:00 cannot block a stall that closes at 13:00",
+   "mission": "stall",
+   "now": "2026-12-30T10:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-30",
+    "starts_at": "2026-12-30T09:00",
+    "ends_at": "2026-12-30T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 16,
+   "rule": "waiting-for",
+   "title": "Unlocked but not yet time",
+   "mission": "stall",
+   "now": "2026-12-28T07:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T07:05:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T09:00",
+    "ends_at": "2026-12-28T13:00",
+    "unlocks_at": "2026-12-28T09:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 17,
+   "rule": "missed",
+   "title": "Missed wins over a predecessor that is still open",
+   "mission": "stall",
+   "now": "2026-12-31T13:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "missed",
+    "reason": null,
+    "occurrence_date": "2026-12-31",
+    "starts_at": "2026-12-31T09:00",
+    "ends_at": "2026-12-31T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 18,
+   "rule": "waiting-for",
+   "title": "Chain of three: the last names only its direct blocker",
+   "mission": "gallery",
+   "now": "2026-12-28T06:45:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "gallery": {
+     "after": [
+      "stall"
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": [
+     "stall"
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "rule": "waiting-for",
+   "title": "Two predecessors, one settled: still locked by the other",
+   "mission": "viewpoint",
+   "now": "2026-12-28T10:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "gallery",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T11:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {
+    "viewpoint": {
+     "after": [
+      "gallery",
+      "parcel"
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": [
+     "parcel"
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "rule": "waiting-for",
+   "title": "Two predecessors, both settled",
+   "mission": "viewpoint",
+   "now": "2026-12-28T10:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "gallery",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T11:00:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "parcel",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {
+    "viewpoint": {
+     "after": [
+      "gallery",
+      "parcel"
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 21,
+   "rule": "waiting-for",
+   "title": "A once predecessor that starts tomorrow blocks today",
+   "mission": "viewpoint",
+   "now": "2026-12-26T15:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "after": [
+      "parcel"
+     ]
+    },
+    "parcel": {
+     "starts_on": "2026-12-27"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": [
+     "parcel"
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "rule": "waiting-for",
+   "title": "An overdue predecessor still blocks",
+   "mission": "viewpoint",
+   "now": "2026-12-29T10:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "after": [
+      "parcel"
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": [
+     "parcel"
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "rule": "active",
+   "title": "Started and still going after the window ends",
+   "mission": "stall",
+   "now": "2026-12-28T13:05:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T07:00:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "stall",
+     "verb": "started",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T12:40:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "active",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T09:00",
+    "ends_at": "2026-12-28T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 24,
+   "rule": "done",
+   "title": "Finished before its window opened",
+   "mission": "ferry",
+   "now": "2026-12-28T06:39:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "ferry",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T06:30:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 25,
+   "rule": "done",
+   "title": "A once mission finished before its start date is done, not dormant",
+   "mission": "parcel",
+   "now": "2026-12-26T12:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "parcel",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-26T11:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {
+    "parcel": {
+     "starts_on": "2026-12-28"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 26,
+   "rule": "done",
+   "title": "Yesterday's completion does not count today",
+   "mission": "stall",
+   "now": "2026-12-29T09:15:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "stall",
+     "verb": "completed",
+     "occurrence_date": "2026-12-28",
+     "occurred_at": "2026-12-28T10:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-29",
+    "starts_at": "2026-12-29T09:00",
+    "ends_at": "2026-12-29T13:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 27,
+   "rule": "done",
+   "title": "A once mission stays done on later days",
+   "mission": "parcel",
+   "now": "2026-12-30T11:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "parcel",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-26T12:00:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 28,
+   "rule": "undo",
+   "title": "Completed, then undone",
+   "mission": "parcel",
+   "now": "2026-12-28T11:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "parcel",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:30:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "parcel",
+     "verb": "undone",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:31:00+05:30",
+     "reverts": "e1"
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 29,
+   "rule": "undo",
+   "title": "Undoing the completion returns to started",
+   "mission": "parcel",
+   "now": "2026-12-28T11:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "parcel",
+     "verb": "started",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:10:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "parcel",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:30:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e3",
+     "mission": "parcel",
+     "verb": "undone",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-28T10:31:00+05:30",
+     "reverts": "e2"
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "active",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 30,
+   "rule": "latest-event",
+   "title": "A late GPS arrival does not reopen a finished mission",
+   "mission": "viewpoint",
+   "now": "2026-12-27T17:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "viewpoint",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:30:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "viewpoint",
+     "verb": "arrived",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:31:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 31,
+   "rule": "latest-event",
+   "title": "Arriving without starting changes nothing",
+   "mission": "viewpoint",
+   "now": "2026-12-27T17:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "viewpoint",
+     "verb": "arrived",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:31:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 32,
+   "rule": "latest-event",
+   "title": "Skipped, then started after all",
+   "mission": "viewpoint",
+   "now": "2026-12-27T17:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "viewpoint",
+     "verb": "skipped",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T10:00:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e2",
+     "mission": "viewpoint",
+     "verb": "started",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:45:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "active",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 33,
+   "rule": "latest-event",
+   "title": "Events that synced out of order are read by when they happened",
+   "mission": "viewpoint",
+   "now": "2026-12-27T17:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e9",
+     "mission": "viewpoint",
+     "verb": "completed",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:50:00+05:30",
+     "reverts": null
+    },
+    {
+     "id": "e10",
+     "mission": "viewpoint",
+     "verb": "started",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-27T16:20:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 34,
+   "rule": "midnight",
+   "title": "Before midnight, inside the window",
+   "mission": "night-run",
+   "now": "2026-12-26T23:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T22:00",
+    "ends_at": "2026-12-27T01:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 35,
+   "rule": "midnight",
+   "title": "After midnight it is still last night's mission",
+   "mission": "night-run",
+   "now": "2026-12-27T00:59:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T22:00",
+    "ends_at": "2026-12-27T01:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 36,
+   "rule": "midnight",
+   "title": "At the end it is over, and Sunday has no turn",
+   "mission": "night-run",
+   "now": "2026-12-27T01:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2027-01-01T22:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 37,
+   "rule": "midnight",
+   "title": "On Saturday at 01:00 Friday's turn ends and tonight's is next",
+   "mission": "night-run",
+   "now": "2026-12-26T01:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T22:00",
+    "ends_at": "2026-12-27T01:00",
+    "unlocks_at": "2026-12-26T22:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 38,
+   "rule": "midnight",
+   "title": "Done after midnight stays done until the window ends",
+   "mission": "night-run",
+   "now": "2026-12-26T00:40:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "night-run",
+     "verb": "completed",
+     "occurrence_date": "2026-12-25",
+     "occurred_at": "2026-12-26T00:20:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "done",
+    "reason": null,
+    "occurrence_date": "2026-12-25",
+    "starts_at": "2026-12-25T22:00",
+    "ends_at": "2026-12-26T01:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 39,
+   "rule": "six-hours",
+   "title": "Started just before midnight stays active the next day",
+   "mission": "plants",
+   "now": "2026-12-27T00:20:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "plants",
+     "verb": "started",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-26T23:50:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {
+    "plants": {
+     "window_end": null,
+     "recurrence": {
+      "type": "daily",
+      "every": 1
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "active",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 40,
+   "rule": "six-hours",
+   "title": "A start forgotten since yesterday morning does not hide today",
+   "mission": "plants",
+   "now": "2026-12-27T07:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [
+    {
+     "id": "e1",
+     "mission": "plants",
+     "verb": "started",
+     "occurrence_date": "2026-12-26",
+     "occurred_at": "2026-12-26T07:05:00+05:30",
+     "reverts": null
+    }
+   ],
+   "mission_patches": {
+    "plants": {
+     "window_end": null,
+     "recurrence": {
+      "type": "daily",
+      "every": 1
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-27",
+    "starts_at": "2026-12-27T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 41,
+   "rule": "place-closed",
+   "title": "Closed on Mondays, with the next opening",
+   "mission": "gallery",
+   "now": "2026-12-28T11:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "place_closed",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": "2026-12-29T10:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 42,
+   "rule": "place-closed",
+   "title": "Opens on the minute",
+   "mission": "gallery",
+   "now": "2026-12-29T10:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 43,
+   "rule": "place-closed",
+   "title": "Closes on the minute",
+   "mission": "gallery",
+   "now": "2026-12-27T18:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "place_closed",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": "2026-12-29T10:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 44,
+   "rule": "place-closed",
+   "title": "A place open past midnight on its last night",
+   "mission": "viewpoint",
+   "now": "2026-12-27T01:59:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "place": "promenade"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 45,
+   "rule": "place-closed",
+   "title": "The same place a minute later",
+   "mission": "viewpoint",
+   "now": "2026-12-27T02:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "place": "promenade"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "place_closed",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": "2027-01-01T18:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 46,
+   "rule": "place-closed",
+   "title": "00:00 to 00:00 means open all day",
+   "mission": "gallery",
+   "now": "2026-12-28T23:59:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {
+    "gallery": {
+     "opening_rules": [
+      {
+       "days": [
+        1
+       ],
+       "open": "00:00",
+       "close": "00:00"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 47,
+   "rule": "order",
+   "title": "Before its start a mission is upcoming, even if the place is closed",
+   "mission": "stall",
+   "now": "2026-12-29T06:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-29",
+    "starts_at": "2026-12-29T09:00",
+    "ends_at": "2026-12-29T13:00",
+    "unlocks_at": "2026-12-29T09:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 48,
+   "rule": "order",
+   "title": "Waiting is reported before a closed place",
+   "mission": "gallery",
+   "now": "2026-12-28T11:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "gallery": {
+     "after": [
+      "parcel"
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "waiting_for",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": [
+     "parcel"
+    ]
+   }
+  },
+  {
+   "id": 49,
+   "rule": "overdue",
+   "title": "Due today is not overdue",
+   "mission": "parcel",
+   "now": "2026-12-28T16:59:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 50,
+   "rule": "overdue",
+   "title": "Overdue the next day, once the post office is open",
+   "mission": "parcel",
+   "now": "2026-12-29T10:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "overdue",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 51,
+   "rule": "overdue",
+   "title": "Overdue but closed reads as locked",
+   "mission": "parcel",
+   "now": "2026-12-29T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "place_closed",
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-29T00:00",
+    "unlocks_at": "2026-12-29T10:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 52,
+   "rule": "overdue",
+   "title": "No due date and no window end: never overdue",
+   "mission": "viewpoint",
+   "now": "2027-06-01T12:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 53,
+   "rule": "overdue",
+   "title": "A once window that crosses midnight is due the next day",
+   "mission": "viewpoint",
+   "now": "2026-12-27T00:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "window_start": "23:00",
+     "window_end": "01:00"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T23:00",
+    "ends_at": "2026-12-27T01:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 54,
+   "rule": "overdue",
+   "title": "And overdue when it ends",
+   "mission": "viewpoint",
+   "now": "2026-12-27T01:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "window_start": "23:00",
+     "window_end": "01:00"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "overdue",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T23:00",
+    "ends_at": "2026-12-27T01:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 55,
+   "rule": "dormant",
+   "title": "A once mission that starts tomorrow",
+   "mission": "viewpoint",
+   "now": "2026-12-26T15:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "starts_on": "2026-12-27",
+     "window_start": "13:00"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": "2026-12-27",
+    "starts_at": "2026-12-27T13:00",
+    "ends_at": null,
+    "unlocks_at": "2026-12-27T13:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 56,
+   "rule": "window-start",
+   "title": "The window start applies only on the first day",
+   "mission": "viewpoint",
+   "now": "2026-12-28T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "viewpoint": {
+     "starts_on": "2026-12-27",
+     "window_start": "13:00"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-27",
+    "starts_at": "2026-12-27T13:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 57,
+   "rule": "pattern",
+   "title": "Every third day: on",
+   "mission": "plants",
+   "now": "2026-12-26T12:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-26",
+    "starts_at": "2026-12-26T00:00",
+    "ends_at": "2026-12-26T19:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 58,
+   "rule": "pattern",
+   "title": "Every third day: off",
+   "mission": "plants",
+   "now": "2026-12-27T12:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-29T00:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 59,
+   "rule": "pattern",
+   "title": "The 31st moves to the last day of a short month",
+   "mission": "filter",
+   "now": "2027-02-28T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2027-02-28",
+    "starts_at": "2027-02-28T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 60,
+   "rule": "pattern",
+   "title": "The 30th of a long month is not the 31st",
+   "mission": "filter",
+   "now": "2026-12-30T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-31T00:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 61,
+   "rule": "pattern",
+   "title": "Every second week: the off week",
+   "mission": "plants",
+   "now": "2026-12-28T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "plants": {
+     "after": [],
+     "place": null,
+     "overrides": [],
+     "window_start": null,
+     "window_end": null,
+     "due_on": null,
+     "ends_on": null,
+     "starts_on": "2026-12-23",
+     "recurrence": {
+      "type": "weekly",
+      "every": 2,
+      "days": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2027-01-04T00:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 62,
+   "rule": "pattern",
+   "title": "Every second week: Monday of the on week",
+   "mission": "plants",
+   "now": "2027-01-04T09:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "plants": {
+     "after": [],
+     "place": null,
+     "overrides": [],
+     "window_start": null,
+     "window_end": null,
+     "due_on": null,
+     "ends_on": null,
+     "starts_on": "2026-12-23",
+     "recurrence": {
+      "type": "weekly",
+      "every": 2,
+      "days": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2027-01-04",
+    "starts_at": "2027-01-04T00:00",
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 63,
+   "rule": "pattern",
+   "title": "A pattern stops after ends_on",
+   "mission": "stall",
+   "now": "2026-12-29T10:00:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "stall": {
+     "ends_on": "2026-12-28"
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 64,
+   "rule": "override",
+   "title": "An override adds a day the pattern does not have",
+   "mission": "stall",
+   "now": "2026-12-27T15:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "stall": {
+     "overrides": [
+      {
+       "date": "2026-12-27",
+       "window_start": "15:00",
+       "window_end": "17:00",
+       "cancelled": false
+      }
+     ],
+     "place": null
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2026-12-27",
+    "starts_at": "2026-12-27T15:00",
+    "ends_at": "2026-12-27T17:00",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 65,
+   "rule": "override",
+   "title": "An added day does not open a place that is closed that day",
+   "mission": "stall",
+   "now": "2026-12-27T15:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "stall": {
+     "overrides": [
+      {
+       "date": "2026-12-27",
+       "window_start": "15:00",
+       "window_end": "17:00",
+       "cancelled": false
+      }
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "locked",
+    "reason": "place_closed",
+    "occurrence_date": "2026-12-27",
+    "starts_at": "2026-12-27T15:00",
+    "ends_at": "2026-12-27T17:00",
+    "unlocks_at": "2026-12-28T08:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 66,
+   "rule": "override",
+   "title": "An override replaces both times",
+   "mission": "stall",
+   "now": "2026-12-29T09:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "stall": {
+     "overrides": [
+      {
+       "date": "2026-12-29",
+       "window_start": "10:15",
+       "window_end": null,
+       "cancelled": false
+      }
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-29",
+    "starts_at": "2026-12-29T10:15",
+    "ends_at": null,
+    "unlocks_at": "2026-12-29T10:15",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 67,
+   "rule": "override",
+   "title": "An override cancels a pattern day",
+   "mission": "stall",
+   "now": "2026-12-29T09:30:00+05:30",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {
+    "stall": {
+     "overrides": [
+      {
+       "date": "2026-12-29",
+       "window_start": null,
+       "window_end": null,
+       "cancelled": true
+      }
+     ]
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-30T09:00",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 68,
+   "rule": "timezone",
+   "title": "The date comes from the user's timezone, not UTC",
+   "mission": "ferry",
+   "now": "2026-12-27T20:00:00Z",
+   "timezone": "Asia/Kolkata",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "upcoming",
+    "reason": null,
+    "occurrence_date": "2026-12-28",
+    "starts_at": "2026-12-28T06:40",
+    "ends_at": "2026-12-28T07:10",
+    "unlocks_at": "2026-12-28T06:40",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 69,
+   "rule": "timezone",
+   "title": "The same instant is still Sunday in New York",
+   "mission": "ferry",
+   "now": "2026-12-27T20:00:00Z",
+   "timezone": "America/New_York",
+   "events": [],
+   "mission_patches": {},
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2026-12-28T06:40",
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 70,
+   "rule": "timezone",
+   "title": "Clocks jump forward: 01:15Z reads 02:15 in London, still open",
+   "mission": "night-run",
+   "now": "2027-03-28T01:15:00Z",
+   "timezone": "Europe/London",
+   "events": [],
+   "mission_patches": {
+    "night-run": {
+     "after": [],
+     "place": null,
+     "overrides": [],
+     "window_start": "22:00",
+     "window_end": "02:30",
+     "due_on": null,
+     "ends_on": null,
+     "starts_on": "2027-03-01",
+     "recurrence": {
+      "type": "weekly",
+      "every": 1,
+      "days": [
+       6
+      ]
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "available",
+    "reason": null,
+    "occurrence_date": "2027-03-27",
+    "starts_at": "2027-03-27T22:00",
+    "ends_at": "2027-03-28T02:30",
+    "unlocks_at": null,
+    "waiting_for": []
+   }
+  },
+  {
+   "id": 71,
+   "rule": "timezone",
+   "title": "Clocks jump forward: 01:30Z reads 02:30, over",
+   "mission": "night-run",
+   "now": "2027-03-28T01:30:00Z",
+   "timezone": "Europe/London",
+   "events": [],
+   "mission_patches": {
+    "night-run": {
+     "after": [],
+     "place": null,
+     "overrides": [],
+     "window_start": "22:00",
+     "window_end": "02:30",
+     "due_on": null,
+     "ends_on": null,
+     "starts_on": "2027-03-01",
+     "recurrence": {
+      "type": "weekly",
+      "every": 1,
+      "days": [
+       6
+      ]
+     }
+    }
+   },
+   "place_patches": {},
+   "expect": {
+    "status": "dormant",
+    "reason": null,
+    "occurrence_date": null,
+    "starts_at": null,
+    "ends_at": null,
+    "unlocks_at": "2027-04-03T22:00",
+    "waiting_for": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>S1 map</title>
+<link rel="stylesheet" href="/node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+@font-face{font-family:"Figtree Medium";src:url(/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2);font-weight:300 900}
+@font-face{font-family:"Barlow Condensed SemiBold";src:url(/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2)}
+html,body,#map{margin:0;height:100%}
+</style><div id="map"></div>
+<script src="/node_modules/pmtiles/dist/pmtiles.js"></script>
+<script type="module">
+import * as ml from "/node_modules/maplibre-gl/dist/maplibre-gl.mjs";
+const q=new URLSearchParams(location.search), n=(k,d)=>Number(q.get(k)??d);
+await Promise.all([document.fonts.load('16px "Figtree Medium"'),document.fonts.load('16px "Barlow Condensed SemiBold"')]);
+const proto=new pmtiles.Protocol(); ml.addProtocol("pmtiles",proto.tile);
+const style=await (await fetch(`/design/map-${q.get("theme")??"night"}.json`)).json();
+style.sources.base.url=`pmtiles://${location.origin}/tiles/city.pmtiles`;
+if(q.get("ml")==="1") for(const l of style.layers) if(l.layout?.["text-field"]) l.layout["text-field"]=["coalesce",["get","name:ml"],["get","name2"],["get","name"]];
+const errors=[]; window.__errors=errors;
+const map=new ml.Map({container:"map",style,center:[n("lng",76.2435),n("lat",9.9672)],zoom:n("z",15.6),pitch:n("p",60),bearing:n("b",-28),maxPitch:80,attributionControl:{compact:true},canvasContextAttributes:{antialias:true}});
+map.on("error",e=>errors.push(String(e.error?.message??e)));
+window.__map=map; map.once("idle",()=>{window.__idle=true});
+window.__pan=async(ms=4000)=>{const t=[];let last=performance.now(),run=true;const f=()=>{const x=performance.now();t.push(x-last);last=x;if(run)requestAnimationFrame(f)};requestAnimationFrame(f);
+ const s=performance.now();while(performance.now()-s<ms){map.panBy([260,-120],{duration:450});await new Promise(r=>setTimeout(r,460));map.panBy([-260,120],{duration:450});await new Promise(r=>setTimeout(r,460));}run=false;t.sort((a,b)=>a-b);return{frames:t.length,median:t[t.length>>1],p95:t[Math.floor(t.length*.95)],max:t.at(-1)}};
+</script>
