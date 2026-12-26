@@ -107,8 +107,9 @@ leaks=$(compose exec -T api sh -c 'ls -d /app/.env /app/docs 2>/dev/null; find /
 leaks+=$(compose exec -T web find /usr/share/nginx/html /etc/nginx -name '.env*' -o -name tests -o -name docs -o -name '*.pmtiles' -o -name config.json || true)
 [ -z "$leaks" ] && pass "no image holds a .env, a test folder, docs/, a map or settings" || fail "an image holds: $leaks"
 
-# The same page without BLIP_WEB_URL and BLIP_API_URL, for the way with one address.
-compose run -d --no-deps --name "blip-$run-one" -e BLIP_WEB_URL= -e BLIP_API_URL= \
+# The same page without BLIP_WEB_URL and BLIP_API_URL, for the way with one address. Also
+# without a map that was cut by hand, as a new installation is.
+compose run -d --no-deps --name "blip-$run-one" -e BLIP_WEB_URL= -e BLIP_API_URL= -e BLIP_MAP_FILE= \
   -p "127.0.0.1:${one##*:}:8080" web >/dev/null 2>&1
 answers 30 "$one/health/" || die "the page with one address does not answer"
 
