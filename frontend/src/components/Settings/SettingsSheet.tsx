@@ -24,7 +24,7 @@ import { callApi } from "@/Utils/request/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -33,8 +33,10 @@ const money = new Intl.NumberFormat("en", {
   currency: "USD",
 });
 
-/** A row of the sheet: the name on the left, the control on the right. */
-const rowClass = "flex min-h-(--tap) items-center justify-between gap-4";
+/** One row of the sheet: a line above it, and its controls on one line. */
+const block = "grid gap-2 border-t border-hud-line py-3";
+const inline = "flex min-h-(--tap) items-center justify-between gap-4";
+const name = "font-semibold";
 
 /** Every zone of the platform. The user's own is added when it is missing. */
 function zonesWith(saved: string): string[] {
@@ -50,24 +52,30 @@ export function SettingsSheet() {
   const online = useOnline();
   const ids = { look: useId(), timezone: useId(), ai: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Set when the user signs out, so an answer still on its way changes nothing.
+  const left = useRef(false);
 
   const [look, setLook] = useAtom(mapThemeSettingAtom);
   const [startFlat, setStartFlat] = useAtom(startFlatAtom);
   const [aiOn, setAiOn] = useAtom(aiOnAtom);
 
   const { data: me } = useQuery(queries.me());
+  // With AI off the app asks nothing of the AI, so no status request either.
   // Read each time the sheet opens, not from the 15 s cache.
   const aiStatus = useQuery({
     ...queries.aiStatus(),
+    enabled: aiOn,
     refetchOnMount: "always",
   });
   const status = aiStatus.isError ? undefined : aiStatus.data;
 
-  const zones = useMemo(() => zonesWith(me?.timezone ?? ""), [me?.timezone]);
+  const zones = useMemo(() => (me ? zonesWith(me.timezone) : []), [me]);
 
   const close = () => void navigate({ to: "/" });
 
   const leave = async () => {
+    left.current = true;
     await signOut();
     await navigate({ to: "/login", replace: true });
   };
@@ -79,138 +87,172 @@ export function SettingsSheet() {
       queryClient.setQueryData<UserRead>(meKey, (old) =>
         old ? { ...old, timezone: value } : old,
       );
+    setSaving(true);
     setTimezone(timezone);
     try {
       const saved = await callApi(userApi.updateMe, { body: { timezone } });
-      queryClient.setQueryData<UserRead>(meKey, saved);
+      if (!left.current) queryClient.setQueryData<UserRead>(meKey, saved);
     } catch {
+      if (left.current) return;
       if (previous) setTimezone(previous.timezone);
       toast.error(t("common:errors.server"));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const aiWord = (): string => {
+  const aiLine = (): string | null => {
     if (!aiOn) return t("ai_off");
-    if (status?.text === "limit_reached") return t("ai_limit");
-    if (status?.text === "ready") return t("ai_ready");
-    return t("ai_off");
+    if (!online || !status) return null;
+    const word =
+      status.text === "limit_reached"
+        ? t("ai_limit")
+        : status.text === "ready"
+          ? t("ai_ready")
+          : t("ai_off");
+    const spend = t("ai_spend", {
+      spent: money.format(status.spent_this_month),
+      limit: money.format(status.monthly_limit),
+    });
+    return `${word}, ${spend}`;
   };
+  const line = aiLine();
 
   return (
-    <HudSheet label={t("title")} tall onClose={close}>
-      <SheetHeader title={t("title")} />
-      <SheetBody>
-        <ConnectionNote />
+    <main>
+      <HudSheet label={t("title")} tall onClose={close}>
+        <SheetHeader title={t("title")} />
+        <SheetBody>
+          <ConnectionNote />
 
-        <div className="grid gap-5 pt-1.5">
-          <section aria-labelledby={ids.look} className="grid gap-2">
-            <p id={ids.look} className="text-sm text-ink-soft">
-              {t("look")}
+          <div className="grid pt-1.5">
+            <section data-row aria-labelledby={ids.look} className={block}>
+              <p id={ids.look} className={name}>
+                {t("look")}
+              </p>
+              <Segments
+                aria-labelledby={ids.look}
+                value={look}
+                onValueChange={(value: MapTheme | "auto") => setLook(value)}
+                options={[
+                  { value: "auto", label: t("look_auto") },
+                  { value: "day", label: t("look_day") },
+                  { value: "sunset", label: t("look_sunset") },
+                  { value: "night", label: t("look_night") },
+                ]}
+              />
+            </section>
+
+            <div data-row className={block}>
+              <div className={inline}>
+                <span className={name}>{t("start_flat")}</span>
+                <Switch
+                  aria-label={t("start_flat")}
+                  checked={startFlat}
+                  onCheckedChange={setStartFlat}
+                />
+              </div>
+            </div>
+
+            <section data-row aria-labelledby={ids.ai} className={block}>
+              <div className={inline}>
+                <span className="grid min-w-0 gap-0.5">
+                  <span id={ids.ai} className={name}>
+                    {t("ai")}
+                  </span>
+                  {line && (
+                    <span className="text-sm text-ink-soft">{line}</span>
+                  )}
+                </span>
+                <Switch
+                  aria-label={t("ai_on")}
+                  checked={aiOn}
+                  onCheckedChange={setAiOn}
+                />
+              </div>
+              <p className="text-sm text-ink-soft">{t("privacy")}</p>
+            </section>
+
+            <div data-row className={block}>
+              <fieldset
+                disabled={!online || !me || saving}
+                className="group m-0 grid min-w-0 gap-2 border-0 p-0"
+              >
+                <p id={ids.timezone} className={name}>
+                  {t("timezone")}
+                </p>
+                <Select
+                  aria-labelledby={ids.timezone}
+                  className="group-disabled:opacity-50"
+                  value={me?.timezone ?? null}
+                  onValueChange={(timezone) => void saveTimezone(timezone)}
+                  options={zones.map((zone) => ({
+                    value: zone,
+                    label: zone.replaceAll("_", " "),
+                  }))}
+                />
+              </fieldset>
+            </div>
+
+            <div data-row className={block}>
+              <Link
+                to="/places"
+                className={cn(inline, "rounded-md focus-ring")}
+              >
+                <span className={name}>{t("places")}</span>
+              </Link>
+            </div>
+
+            <div data-row className={block}>
+              <button
+                type="button"
+                disabled={!online}
+                onClick={() => setAskSignOut(true)}
+                className={cn(
+                  inline,
+                  "w-full rounded-md text-left focus-ring disabled:opacity-50",
+                )}
+              >
+                <span className="grid min-w-0 gap-0.5">
+                  <span className={cn(name, "text-danger")}>
+                    {t("sign_out")}
+                  </span>
+                  <span className="text-sm text-ink-soft">
+                    {t("sign_out_all")}
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            <p className="pt-2 text-center text-xs text-ink-soft">
+              {t("version", {
+                version: import.meta.env.VITE_VERSION ?? "dev",
+              })}
             </p>
-            <Segments
-              aria-labelledby={ids.look}
-              value={look}
-              onValueChange={(value: MapTheme | "auto") => setLook(value)}
-              options={[
-                { value: "auto", label: t("look_auto") },
-                { value: "day", label: t("look_day") },
-                { value: "sunset", label: t("look_sunset") },
-                { value: "night", label: t("look_night") },
-              ]}
-            />
-          </section>
-
-          <div className={rowClass}>
-            <span>{t("start_flat")}</span>
-            <Switch
-              aria-label={t("start_flat")}
-              checked={startFlat}
-              onCheckedChange={setStartFlat}
-            />
           </div>
 
-          <section aria-labelledby={ids.ai} className="grid gap-2">
-            <div className={rowClass}>
-              <span className="grid min-w-0 gap-0.5">
-                <span id={ids.ai}>{t("ai")}</span>
-                {online && status && (
-                  <span className="text-sm text-ink-soft">
-                    {`${aiWord()}, ${t("ai_spend", {
-                      spent: money.format(status.spent_this_month),
-                      limit: money.format(status.monthly_limit),
-                    })}`}
-                  </span>
-                )}
-              </span>
-              <Switch
-                aria-label={t("ai_on")}
-                checked={aiOn}
-                onCheckedChange={setAiOn}
-              />
-            </div>
-            <p className="text-sm text-ink-soft">{t("privacy")}</p>
-          </section>
-
-          <fieldset
-            disabled={!online}
-            className="group m-0 grid min-w-0 gap-2 border-0 p-0"
-          >
-            <p id={ids.timezone} className="text-sm text-ink-soft">
-              {t("timezone")}
-            </p>
-            <Select
-              aria-labelledby={ids.timezone}
-              className="group-disabled:opacity-50"
-              value={me?.timezone ?? null}
-              onValueChange={(timezone) => void saveTimezone(timezone)}
-              options={zones.map((zone) => ({
-                value: zone,
-                label: zone.replaceAll("_", " "),
-              }))}
-            />
-          </fieldset>
-
-          <Link to="/places" className={cn(rowClass, "rounded-md focus-ring")}>
-            <span>{t("places")}</span>
-          </Link>
-
-          <button
-            type="button"
-            disabled={!online}
-            onClick={() => setAskSignOut(true)}
-            className={cn(
-              rowClass,
-              "w-full rounded-md text-left focus-ring disabled:opacity-50",
-            )}
-          >
-            <span className="grid min-w-0 gap-0.5">
-              <span className="text-danger">{t("sign_out")}</span>
-              <span className="text-sm text-ink-soft">{t("sign_out_all")}</span>
-            </span>
-          </button>
-
-          <p className="text-center text-xs text-ink-soft">
-            {t("version", {
-              version: import.meta.env.VITE_VERSION ?? "dev",
-            })}
-          </p>
-        </div>
-
-        <AlertDialog open={askSignOut} onOpenChange={setAskSignOut}>
-          <AlertDialogContent>
-            <AlertDialogTitle>{t("sign_out")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("sign_out_all")}</AlertDialogDescription>
-            <AlertDialogFooter>
-              <Button variant="danger" onClick={() => void leave()}>
-                {t("sign_out")}
-              </Button>
-              <AlertDialogCancel>
-                {t("common:actions.cancel")}
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </SheetBody>
-    </HudSheet>
+          <AlertDialog open={askSignOut} onOpenChange={setAskSignOut}>
+            <AlertDialogContent>
+              <AlertDialogTitle>{t("sign_out")}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("sign_out_all")}
+              </AlertDialogDescription>
+              <AlertDialogFooter>
+                <Button
+                  variant="danger"
+                  disabled={!online}
+                  onClick={() => void leave()}
+                >
+                  {t("sign_out")}
+                </Button>
+                <AlertDialogCancel>
+                  {t("common:actions.cancel")}
+                </AlertDialogCancel>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </SheetBody>
+      </HudSheet>
+    </main>
   );
 }

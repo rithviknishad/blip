@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, signIn } from "../helpers/app";
+import { expectAccessible, setSampleTime, signIn } from "../helpers/app";
 
 test("the look, the AI and signing out", async ({ page }, info) => {
   const sheet = page.getByRole("region", { name: "Settings" });
+  const map = page.getByRole("region", { name: "Map", exact: true });
   const theme = () => page.locator("html").getAttribute("data-theme");
 
+  // Noon on Monday in the sample world: the map is in its day look.
+  await setSampleTime(page, "2026-12-28T12:00");
   await signIn(page, info);
 
   await test.step("open the sheet over the map", async () => {
@@ -13,18 +16,15 @@ test("the look, the AI and signing out", async ({ page }, info) => {
     await expect(
       sheet.getByRole("heading", { name: "Settings", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Map", exact: true }),
-    ).toBeVisible();
+    await expect(map).toBeVisible();
+    await expect.poll(theme).toBe("day");
     await expectAccessible(page);
   });
 
   await test.step("every row is at least 48 px high", async () => {
-    for (const row of [
-      page.getByRole("link", { name: "Places" }),
-      page.getByRole("button", { name: /^Sign out/ }),
-      page.getByRole("radio", { name: "Night" }),
-    ]) {
+    const rows = page.locator("[data-row]");
+    await expect(rows).toHaveCount(6);
+    for (const row of await rows.all()) {
       const box = await row.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
     }
@@ -35,31 +35,26 @@ test("the look, the AI and signing out", async ({ page }, info) => {
     await expect.poll(theme).toBe("night");
     await page.reload();
     await expect(sheet).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Map", exact: true }),
-    ).toBeVisible();
+    await expect(map).toBeVisible();
     await expect(page.getByRole("radio", { name: "Night" })).toBeChecked();
     await expect.poll(theme).toBe("night");
     await page.getByRole("radio", { name: "Follow the time" }).click();
+    await expect.poll(theme).toBe("day");
   });
 
-  await test.step("AI off says so, and stays off after a reload", async () => {
+  await test.step("AI off says only Off, and stays off after a reload", async () => {
     const ai = page.getByRole("switch", { name: "Use AI" });
     await expect(ai).toBeChecked();
     await expect(page.getByText(/^Ready, /)).toBeVisible();
     await ai.click();
-    await expect(page.getByText(/^Off, /)).toBeVisible();
+    await expect(page.getByText("Off", { exact: true })).toBeVisible();
     await page.reload();
     await expect(sheet).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Map", exact: true }),
-    ).toBeVisible();
+    await expect(map).toBeVisible();
     await expect(
       page.getByRole("switch", { name: "Use AI" }),
     ).not.toBeChecked();
-    await expect(page.getByText(/^Off, /)).toBeVisible();
-    // Axe must not read the page while the map is still being drawn.
-    await expect(page.locator("#map canvas")).toBeAttached();
+    await expect(page.getByText("Off", { exact: true })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("switch", { name: "Use AI" }).click();
     await expect(page.getByText(/^Ready, /)).toBeVisible();
