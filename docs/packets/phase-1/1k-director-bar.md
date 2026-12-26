@@ -51,7 +51,7 @@ Goal: the largest control on the map takes a sentence, does what it says, and Bl
    4. `plainLine(world)`. It shows at once and the brief replaces it. There is no loading text when there is a plain line
    5. `director:brief_loading` while the world is not ready
 
-   `aria-live="polite"`. At most 4 lines, then it scrolls. Not shown while there are no missions: 1P shows the empty state.
+   `aria-live="polite"`. At most 6 lines, then it scrolls (4 at first, which cut real answers). Not shown while there are no missions: 1P shows the empty state.
 4. `CommandBar.tsx`: a `form` with class `bar`. `AppLayout` places it, and the brief, and lifts both over the on-screen keyboard: no `top`, `bottom` or `--keyboard` here.
    - `label` with class `say glass` (and `has` with text), an `input` with `aria-label` and placeholder `director:bar_label`, `enterKeyHint="send"`, `maxLength` 2000, `autoComplete="off"`, `data-key="/"`, and a submit button with class `send` and the name `director:send`.
    - The mic: class `mic`, name `voice:talk`. In Phase 1 a tap focuses the field, which opens the keyboard with its own dictation.

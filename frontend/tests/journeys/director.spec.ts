@@ -89,7 +89,12 @@ test("a question, a tap on an answer, then the mission", async ({
   await expectAccessible(page);
 
   await answers.getByRole("button", { name: "Harbour gallery" }).click();
-  await expect(bar(page)).toBeFocused();
+  // On a phone the field would open the keyboard, over the map.
+  await expect(
+    info.project.name === "iphone"
+      ? page.getByRole("button", { name: "Talk to Blip" })
+      : bar(page),
+  ).toBeFocused();
   await expect(page.getByText("On the map.", { exact: true })).toBeVisible();
 });
 
@@ -232,7 +237,7 @@ test("the bar and the mic are the largest controls, at least 64 px high", async 
   }
 });
 
-test("a long reply is four lines high and scrolls, and a change with no reply says what it did", async ({
+test("a long reply is six lines high and scrolls, and a change with no reply says what it did", async ({
   page,
 }, info) => {
   await signIn(page, info);
@@ -265,9 +270,9 @@ test("a long reply is four lines high and scrolls, and a change with no reply sa
       scroll: el.scrollHeight,
     };
   });
-  // Four lines of text, the padding included, and the rest scrolls.
+  // Six lines of text, the padding included, and the rest scrolls.
   expect(
-    Math.abs(shape.height - (4 * shape.line + shape.padding)),
+    Math.abs(shape.height - (6 * shape.line + shape.padding)),
   ).toBeLessThanOrEqual(2);
   expect(shape.scroll).toBeGreaterThan(shape.client);
 
