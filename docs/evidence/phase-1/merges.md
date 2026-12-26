@@ -290,3 +290,36 @@ Running 1 test using 1 worker
   1 passed (11.6s)
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1e -->
+### `make check # after merging 1e`
+
+Exit code **2**, 2026-12-26 16:53, on `a5a4efa`.
+
+```text
+check-repo: 737 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 21.981s
+OK
+FAIL e2e 48.7s
+  ✘  32 [iphone] › tests/journeys/states.spec.ts:42:1 › saved places open while the server is out of reach (3.9s)
+    Error: expect(locator).toBeVisible() failed
+[...]
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/states-saved-places-open-while-the-server-is-out-of-reach-iphone/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/states-saved-places-open-while-the-server-is-out-of-reach-iphone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [iphone] › tests/journeys/states.spec.ts:42:1 › saved places open while the server is out of reach
+  74 passed (47.9s)
+
+Checks failed in 51.0s
+make[1]: *** [check-frontend] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->
