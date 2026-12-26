@@ -21,7 +21,7 @@ Writing the cases changed four rules in the plan: windows and opening hours may 
 
 ## Evidence
 
-74 cases, worked out by hand and checked against a separate Python version in `spikes/engine/`: 0 disagreements. A JavaScript version in the prototype also gives 74 of 74.
+76 cases, worked out by hand and checked against a separate Python version in `spikes/engine/`: 0 disagreements. The finished engine agrees with that version on 4,000 random worlds too. It found one mistake, in the Python version: an end at midnight without a start. A JavaScript version in the prototype also gives 74 of 74.
 
 ## Consequences
 

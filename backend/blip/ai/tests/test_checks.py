@@ -1,0 +1,246 @@
+"""One test for each row of the contract's table, each with a neighbour that passes."""
+
+from django.test import SimpleTestCase
+
+from blip.ai.checks import Refused, check_brief, check_command
+from blip.ai.spec import SnapshotSpec
+from blip.ai.tests.fixtures import (
+    DONE,
+    FERRY,
+    GALLERY,
+    MARKET,
+    PLACE,
+    SKIPPED,
+    answer,
+    brief,
+    command,
+    snapshot,
+)
+
+
+class CommandChecksTest(SimpleTestCase):
+    def check(self, data, snap=None):
+        spec = SnapshotSpec.model_validate(snap or snapshot())
+        return check_command(data, spec, "request")
+
+    def test_shape_is_checked_and_a_good_one_passes(self):
+        bad = answer()
+        del bad["reply"]
+        with self.assertRaises(Refused):
+            self.check(bad)
+        self.assertEqual(self.check(answer()).reply, "Done.")
+
+    def test_an_unknown_mission_id_is_refused(self):
+        bad = answer(
+            [command("complete", mission_id="20000000-0000-4000-8000-0000000000ff")]
+        )
+        with self.assertRaises(Refused):
+            self.check(bad)
+        self.assertEqual(
+            len(self.check(answer([command("complete", mission_id=FERRY)])).commands), 1
+        )
+
+    def test_a_ref_counts_only_after_it_is_made(self):
+        made_first = answer(
+            [
+                command("create_mission", title="Post", kind="chore", ref="new-1"),
+                command(
+                    "create_mission", title="See", kind="exploration", after=["new-1"]
+                ),
+            ]
+        )
+        self.assertEqual(len(self.check(made_first).commands), 2)
+        used_first = answer(
+            [
+                command(
+                    "create_mission", title="See", kind="exploration", after=["new-1"]
+                ),
+                command("create_mission", title="Post", kind="chore", ref="new-1"),
+            ]
+        )
+        with self.assertRaises(Refused):
+            self.check(used_first)
+
+    def test_a_place_id_must_be_a_place(self):
+        with self.assertRaises(Refused):
+            self.check(answer([command("save_place", name="X", place_id=FERRY)]))
+        self.check(answer([command("save_place", name="X", place_id=PLACE)]))
+
+    def test_non_latin_letters_are_refused_unless_the_word_is_in_the_snapshot(self):
+        with self.assertRaises(Refused):
+            self.check(
+                answer([command("create_mission", title="ചന്തയിൽ പോകണം", kind="chore")])
+            )
+        self.check(answer([command("save_place", name="ചന്ത", place_id=MARKET)]))
+        self.check(answer(reply="Café, Ferry 6:40 AM"))
+
+    def test_a_finished_mission_can_only_be_undone(self):
+        with self.assertRaises(Refused):
+            self.check(answer([command("complete", mission_id=DONE)]))
+        with self.assertRaises(Refused):
+            self.check(answer([command("skip", mission_id=SKIPPED)]))
+        self.check(
+            answer(
+                [
+                    command(
+                        "undo",
+                    )
+                ]
+            )
+        )
+
+    def test_a_question_comes_alone_or_with_one_place_search(self):
+        question = {"question": "Where is the jetty?", "reply": "", "options": []}
+        with self.assertRaises(Refused):
+            self.check(
+                answer(
+                    [command("create_mission", title="Post", kind="chore")],
+                    **question,
+                )
+            )
+        self.check(answer([command("find_place", query="jetty")], **question))
+
+    def test_undo_takes_no_event_id_from_the_ai(self):
+        with self.assertRaises(Refused):
+            self.check(
+                answer(
+                    [command("undo", event_id="20000000-0000-4000-8000-0000000000aa")]
+                )
+            )
+        self.check(answer([command("undo")]))
+
+    def test_an_answer_with_nothing_in_it_is_refused(self):
+        with self.assertRaises(Refused):
+            self.check(answer(reply=""))
+        self.check(answer(reply="Nothing to change."))
+
+    def test_the_mission_the_reply_is_about_must_be_in_the_snapshot(self):
+        with self.assertRaises(Refused):
+            self.check(
+                answer(reply="Ok.", mission_id="20000000-0000-4000-8000-0000000000ff")
+            )
+        self.check(answer(reply="Ok.", mission_id=GALLERY))
+
+
+class BriefChecksTest(SimpleTestCase):
+    def check(self, data, snap=None):
+        spec = SnapshotSpec.model_validate(snap or snapshot())
+        return check_brief(data, spec)
+
+    def test_a_brief_without_a_reason_is_refused(self):
+        bad = brief()
+        del bad["reason"]
+        with self.assertRaises(Refused):
+            self.check(bad)
+
+    def test_a_complete_brief_passes_the_shape_check(self):
+        self.assertEqual(str(self.check(brief()).next_mission_id), FERRY)
+
+    def test_the_next_mission_must_be_open(self):
+        with self.assertRaises(Refused):
+            self.check(brief(next_mission_id=DONE))
+        with self.assertRaises(Refused):
+            self.check(brief(next_mission_id=None))
+        self.check(brief(next_mission_id=GALLERY))
+
+    def test_the_headline_is_at_most_90_characters(self):
+        with self.assertRaises(Refused):
+            self.check(brief(headline="x" * 91))
+        self.check(brief(headline="x" * 90))
+
+    def test_the_reason_is_at_most_140_characters(self):
+        with self.assertRaises(Refused):
+            self.check(brief(reason="x" * 141))
+        self.check(brief(reason="x" * 140))
+
+    def test_a_clock_time_must_be_in_the_snapshot(self):
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry at 9:00 PM."))
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry at 18:40."))
+        self.check(brief(headline="Ferry at 6:40 AM."))
+        self.check(brief(headline="Ferry at 06:40."))
+
+    def test_twelve_hour_forms_in_any_case_and_spacing_are_checked(self):
+        for text in ("6:40 pm", "6:40PM", "6:40 p.m.", "6:40 Pm"):
+            with self.subTest(text), self.assertRaises(Refused):
+                self.check(brief(headline=f"Ferry at {text}."))
+        for text in ("6:40 am", "6:40AM", "6:40 a.m."):
+            with self.subTest(text):
+                self.check(brief(headline=f"Ferry at {text}."))
+
+    def test_a_12_hour_time_must_be_in_the_snapshot(self):
+        for text in ("9 pm", "9PM", "9 p.m."):
+            with self.subTest(text), self.assertRaises(Refused):
+                self.check(brief(headline=f"Ferry at {text}."))
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry at 6 am."))
+        self.check(brief(headline="Ferry at 7:10 am."))
+
+    def test_a_word_that_starts_like_a_time_is_not_one(self):
+        self.check(brief(headline="Ferry at 6 amazing pace."))
+
+    def test_a_clock_time_with_meridiem_is_not_read_as_24_hours(self):
+        self.check(brief(headline="Ferry at 6:40 AM."))
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry at 6:40 PM."))
+
+    def test_the_next_mission_must_be_in_the_snapshot(self):
+        with self.assertRaises(Refused):
+            self.check(brief(next_mission_id="20000000-0000-4000-8000-0000000000ff"))
+        self.assertEqual(str(self.check(brief()).next_mission_id), FERRY)
+
+    def test_a_day_must_be_the_day_of_the_next_mission(self):
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry on Friday at 6:40 AM."))
+        self.check(brief(headline="Ferry on Monday at 6:40 AM."))
+
+    def test_tomorrow_is_allowed_only_when_the_mission_is_tomorrow(self):
+        with self.assertRaises(Refused):
+            self.check(brief(headline="Ferry tomorrow at 6:40 AM."))
+        tomorrow = snapshot(
+            missions=[
+                {
+                    **snapshot()["missions"][0],
+                    "starts_at": "2026-12-29T06:40",
+                    "ends_at": "2026-12-29T07:10",
+                }
+            ]
+        )
+        self.check(brief(headline="Ferry tomorrow at 6:40 AM."), tomorrow)
+
+    def test_the_brief_is_in_latin_letters(self):
+        with self.assertRaises(Refused):
+            self.check(brief(headline="ഫെറി"))
+
+    def test_a_name_from_the_snapshot_may_stay_in_its_script(self):
+        self.check(brief(headline="Ferry to ചന്ത at 6:40 AM."))
+
+    def test_order_is_repaired_not_refused(self):
+        result = self.check(
+            brief(
+                order=[DONE, GALLERY, GALLERY, "20000000-0000-4000-8000-0000000000ff"]
+            )
+        )
+        self.assertEqual([str(i) for i in result.order], [FERRY, GALLERY])
+
+    def test_the_next_mission_moves_to_the_front(self):
+        result = self.check(brief(order=[GALLERY, FERRY]))
+        self.assertEqual([str(i) for i in result.order], [FERRY, GALLERY])
+
+
+class SharedChecksTest(SimpleTestCase):
+    """The rows that both kinds share, checked for each."""
+
+    def test_shape_for_both(self):
+        for check, data in (
+            (check_command, {"commands": []}),
+            (check_brief, {"headline": "x"}),
+        ):
+            with self.subTest(check.__name__):
+                spec = SnapshotSpec.model_validate(snapshot())
+                with self.assertRaises(Refused):
+                    if check is check_brief:
+                        check(data, spec)
+                    else:
+                        check(data, spec, "request")

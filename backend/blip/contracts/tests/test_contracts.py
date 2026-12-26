@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 from django.conf import settings
 from django.core.management import CommandError, call_command
+from django.db import transaction
 from django.test import SimpleTestCase, override_settings
 from django.urls import resolve
 
@@ -77,8 +78,13 @@ class ExportTest(SimpleTestCase):
 
 class RoutesTest(BlipAPITestBase):
     def send(self, item):
+        """
+        An error marks the transaction it happens in to be rolled back. Each request gets
+        its own, as in production, so the mark does not land on the test's.
+        """
         url = item["path"].replace("{id}", ID)
-        return self.command(item["method"].lower(), url, {})
+        with transaction.atomic():
+            return self.command(item["method"].lower(), url, {})
 
     def test_a_route_says_that_it_is_not_built_only_while_it_is_a_stub(self):
         for item in read("examples/index.json"):
