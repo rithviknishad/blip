@@ -517,3 +517,36 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check # after merging fx -->
+### `make check # after merging fx`
+
+Exit code **0**, 2026-12-26 17:46, on `dfb9cb7`.
+
+```text
+check-repo: 787 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 9.490s
+OK
+  90 passed (55.9s)
+All checks passed in 60.2s
+  1 passed (29.8s)
+[...]
+director eval: provider fake, 1 requests and briefs, 6 at a time, 0.1 s
+
+
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        950          10   0.00000
+
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
+
+OK
+```
+<!-- end -->
