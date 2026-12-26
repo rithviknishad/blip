@@ -1,11 +1,13 @@
 import type { Command, CommandInput } from "@/commands";
 import { commandSchemas } from "@/commands/schemas";
+import type { CommandError } from "@/commands/types";
 import {
   MISSION_KINDS,
   type MissionDay,
   type MissionRead,
 } from "@/types/mission/mission";
 import type { IsoWeekday } from "@/types/place/place";
+import { HTTPError } from "@/Utils/request/types";
 import { z } from "zod";
 
 export const REPEATS = [
@@ -158,8 +160,8 @@ function changedDays(
   values: MissionFormValues,
   mission?: MissionRead,
 ): MissionDay[] {
-  // A one-time mission has no times for single dates.
-  if (values.repeat === "once") return [];
+  // Dates are only sent for a roster, and only the ones the roster shows.
+  if (values.repeat !== "roster") return [];
   return Object.entries(values.days)
     .flatMap(([date, now]) => {
       const was = dayBefore(mission, date);
@@ -291,4 +293,93 @@ export function missionCommands(
   if (days.length > 0)
     commands.push({ name: "set_days", args: { mission_id: mission.id, days } });
   return commands;
+}
+
+/** Days the form has touched that now equal what the mission has. */
+function settledDays(values: MissionFormValues, mission?: MissionRead) {
+  return Object.fromEntries(
+    Object.entries(values.days).filter(([date, row]) => {
+      const was = dayBefore(mission, date);
+      return !(
+        row.on === was.on &&
+        (!row.on ||
+          (row.window_start === was.window_start &&
+            row.window_end === was.window_end))
+      );
+    }),
+  );
+}
+
+/**
+ * Whether the user has changed anything, by values rather than by touches.
+ * Against the mission the form opened with, a saved one counts what would be
+ * sent. A new one counts values that differ from the start.
+ */
+export function formChanged(
+  values: MissionFormValues,
+  initial: MissionFormValues,
+  opened?: MissionRead,
+): boolean {
+  if (opened) return missionCommands(values, opened).length > 0;
+  const withDays = (value: MissionFormValues) => ({
+    ...value,
+    days: settledDays(value),
+  });
+  return !same(withDays(values), withDays(initial));
+}
+
+/**
+ * When the form may leave without asking. Used for the in-app blocker and for
+ * the browser's own reload prompt, so both ask under the same rule.
+ */
+export function mustAskBeforeLeaving({
+  changed,
+  saved,
+}: {
+  changed: boolean;
+  saved: boolean;
+}) {
+  return changed && !saved;
+}
+
+/** What a failed save says, per field, with messages translated like `FormMessage`. */
+export function failuresOf(
+  error: CommandError,
+  chosen: { id: string; title: string }[],
+  translate: (key: string, options?: Record<string, string>) => string,
+): { field: keyof MissionFormValues | "root"; message: string }[] {
+  const cycle =
+    error.cause instanceof HTTPError &&
+    error.cause.errors.some(({ type }) => type === "cycle");
+  if (cycle) {
+    const [only] = chosen.length === 1 ? chosen : [];
+    return [
+      {
+        field: "after",
+        message: only
+          ? translate("mission:error_cycle", { title: only.title })
+          : (error.detail ?? translate("mission:error_save")),
+      },
+    ];
+  }
+  if (error.fields.length === 0)
+    return [
+      {
+        field: "root",
+        message: error.detail ?? translate("mission:error_save"),
+      },
+    ];
+  return error.fields.map(({ path, message }) => ({
+    field: fieldFor(path.split(".")),
+    message: translate(message),
+  }));
+}
+
+/** A batch that failed after some of it was written: take the writes back first. */
+export async function undoThenShow(
+  undo: (() => Promise<unknown>) | null,
+  show: () => void,
+) {
+  if (undo) await undo();
+  show();
 }

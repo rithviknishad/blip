@@ -4,9 +4,9 @@ import {
   type DayValue,
   type MissionFormValues,
 } from "@/components/MissionForm/missionFormSchema";
+import { OptionalInput } from "@/components/MissionForm/OptionalInput";
 import { weekdayName } from "@/components/Place/hours";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { MissionRead } from "@/types/mission/mission";
 import { useState } from "react";
@@ -74,14 +74,54 @@ export function RosterEditor({
         const date = addDays(monday, index);
         const row = edited[date] ?? dayBefore(mission, date);
         const day = weekdayName(isoWeekday(date), i18n.language, SHORT);
+        const label = t("roster_on", { day });
         return (
           <div
             key={date}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-md border border-hud-line p-3"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-hud-line p-3"
           >
-            <p className="text-sm font-semibold">{`${day} ${dayText(date)}`}</p>
+            <div className="min-w-16">
+              <p className="text-sm font-semibold">{day}</p>
+              <p className="text-sm text-ink-soft">{dayText(date)}</p>
+            </div>
+            {row.on ? (
+              <div className="grid min-w-0 basis-full grid-cols-2 gap-2 min-[360px]:flex-1 min-[360px]:basis-auto">
+                <OptionalInput
+                  type="time"
+                  optional
+                  label={t("roster_from", { day })}
+                  aria-label={t("roster_from", { day })}
+                  value={row.window_start}
+                  onValueChange={(window_start) =>
+                    setDay(date, { ...row, window_start })
+                  }
+                />
+                <OptionalInput
+                  type="time"
+                  optional
+                  label={t("roster_to", { day })}
+                  aria-label={t("roster_to", { day })}
+                  value={row.window_end}
+                  onValueChange={(window_end) =>
+                    setDay(date, { ...row, window_end })
+                  }
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-label={`${day}, ${t("roster_day_off")}`}
+                className="min-h-11 basis-full rounded-md border-[1.5px] border-dashed border-hud-line text-sm font-semibold text-ink-soft focus-ring min-[360px]:flex-1 min-[360px]:basis-auto"
+                onClick={() =>
+                  setDay(date, { on: true, window_start: "", window_end: "" })
+                }
+              >
+                {t("roster_day_off")}
+              </button>
+            )}
             <Switch
-              aria-label={t("roster_on", { day })}
+              className="ml-auto"
+              aria-label={label}
               checked={row.on}
               onCheckedChange={(on) =>
                 setDay(
@@ -92,28 +132,6 @@ export function RosterEditor({
                 )
               }
             />
-            <div className="col-span-2 grid grid-cols-2 gap-2">
-              <Input
-                type="time"
-                aria-label={t("roster_from", { day })}
-                className="appearance-none"
-                disabled={!row.on}
-                value={row.window_start}
-                onChange={(event) =>
-                  setDay(date, { ...row, window_start: event.target.value })
-                }
-              />
-              <Input
-                type="time"
-                aria-label={t("roster_to", { day })}
-                className="appearance-none"
-                disabled={!row.on}
-                value={row.window_end}
-                onChange={(event) =>
-                  setDay(date, { ...row, window_end: event.target.value })
-                }
-              />
-            </div>
           </div>
         );
       })}

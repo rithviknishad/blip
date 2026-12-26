@@ -6,6 +6,7 @@ import { expectAccessible, setSampleTime, signIn } from "../helpers/app";
 const field = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true });
 
+/** Opens a new mission by its address. */
 async function openNewMission(page: Page) {
   await page.goto("/missions/new");
   await expect(field(page, "What")).toBeVisible();
@@ -36,6 +37,9 @@ test("a mission from its first save to a roster edit", async ({
     await page.getByRole("button", { name: "Save mission" }).click();
 
     await expect(page.getByText("Buy the stamps saved")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "New mission" }),
+    ).toBeHidden();
     await expect(page).toHaveURL(/\/missions\/[0-9a-f-]{36}$/);
     oneTimeUrl = new URL(page.url()).pathname;
   });
@@ -53,10 +57,18 @@ test("a mission from its first save to a roster edit", async ({
     await expect(
       page.getByRole("switch", { name: "Wed, on" }),
     ).not.toBeChecked();
+    await expect(field(page, "When")).toBeHidden();
+    await page.getByRole("switch", { name: "Wed, on" }).click();
+    await expect(field(page, "Wed, from")).toBeVisible();
+    await page.getByRole("switch", { name: "Wed, on" }).click();
+    await expect(page.getByRole("button", { name: "Wed, Off" })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Save mission" }).click();
 
     await expect(page.getByText("Walk the dog saved")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "New mission" }),
+    ).toBeHidden();
     await expect(page).toHaveURL(/\/missions\/[0-9a-f-]{36}$/);
     rosterUrl = new URL(page.url()).pathname;
   });
@@ -91,6 +103,9 @@ test("a mission from its first save to a roster edit", async ({
       .getByRole("button", { name: "Discard" })
       .click();
     await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("region", { name: "New mission" }),
+    ).toBeHidden();
   });
 
   await test.step("edit one roster day", async () => {
@@ -100,6 +115,9 @@ test("a mission from its first save to a roster edit", async ({
     await expectAccessible(page);
     await page.getByRole("button", { name: "Save mission" }).click();
     await expect(page.getByText("Walk the dog saved")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Edit mission" }),
+    ).toBeHidden();
 
     await page.goto(`${rosterUrl}/edit`);
     await expect(page.getByRole("switch", { name: "Mon, on" })).toBeChecked();
@@ -119,16 +137,11 @@ test("a mission from its first save to a roster edit", async ({
   });
 });
 
-test("the smallest phone shows every field", async ({ page }, info) => {
-  await setSampleTime(page);
-  await page.setViewportSize({ width: 320, height: 640 });
-  await signIn(page, info);
-  await openNewMission(page);
-  await expectAccessible(page);
-
-  // Every control is at least 44 px high, and every input has text of 16 px or more.
-  const small = await page.evaluate(() =>
-    [
+/** Every control is 44 px high, every input's text is 16 px, and the sheet fits. */
+async function expectFitsSmallPhone(page: Page) {
+  const small = await page.evaluate(() => {
+    const form = document.querySelector("form")?.parentElement ?? null;
+    const offenders = [
       ...document.querySelectorAll(
         "input, textarea, select, button, [role=radio], [role=switch], [role=combobox]",
       ),
@@ -141,7 +154,48 @@ test("the smallest phone shows every field", async ({ page }, info) => {
         field:
           el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement,
       }))
-      .filter(({ height, text, field }) => height < 44 || (field && text < 16)),
-  );
-  expect(small).toEqual([]);
+      .filter(({ height, text, field }) => height < 44 || (field && text < 16));
+    return {
+      offenders,
+      bodyOverflow: form ? form.scrollWidth - form.clientWidth : 0,
+    };
+  });
+  expect(small.offenders).toEqual([]);
+  expect(small.bodyOverflow).toBeLessThanOrEqual(0);
+}
+
+test("the smallest phone fits every repeat", async ({ page }, info) => {
+  await setSampleTime(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signIn(page, info);
+  await openNewMission(page);
+  await expectAccessible(page);
+
+  await test.step("once", async () => {
+    await page.getByRole("radio", { name: "Once" }).click();
+    await expectFitsSmallPhone(page);
+  });
+
+  await test.step("daily", async () => {
+    await page.getByRole("radio", { name: "Daily" }).click();
+    await expectFitsSmallPhone(page);
+  });
+
+  await test.step("weekly, with its day chips", async () => {
+    await page.getByRole("radio", { name: "Weekly" }).click();
+    await page.getByRole("button", { name: "Monday" }).click();
+    await expectFitsSmallPhone(page);
+  });
+
+  await test.step("monthly", async () => {
+    await page.getByRole("radio", { name: "Monthly" }).click();
+    await expectFitsSmallPhone(page);
+  });
+
+  await test.step("a roster, with a row for each day", async () => {
+    await page.getByRole("radio", { name: "Different every day" }).click();
+    await page.getByRole("switch", { name: "Mon, on" }).click();
+    await expectFitsSmallPhone(page);
+    await expectAccessible(page);
+  });
 });

@@ -1,13 +1,16 @@
-import { dispatchBatch } from "@/commands";
+import { dispatchBatch, type CommandError } from "@/commands";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { AfterField } from "@/components/MissionForm/AfterField";
 import {
-  fieldFor,
+  failuresOf,
+  formChanged,
   missionCommands,
   missionFormSchema,
   missionFormValues,
+  mustAskBeforeLeaving,
   REPEATS,
+  undoThenShow,
   type MissionFormValues,
 } from "@/components/MissionForm/missionFormSchema";
 import { RepeatFields } from "@/components/MissionForm/RepeatFields";
@@ -38,13 +41,12 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { MISSION_KINDS, type MissionRead } from "@/types/mission/mission";
 import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
-import { HTTPError } from "@/Utils/request/types";
 import { useWorld } from "@/world/useWorld";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useId, useState } from "react";
-import { useForm, useWatch, type FieldPath } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 const KIND_WORDS = {
@@ -52,9 +54,6 @@ const KIND_WORDS = {
   chore: "chores",
   exploration: "explore",
 } as const;
-
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The form for a new mission, or for a saved one. It saves with commands only.
@@ -79,7 +78,10 @@ export function MissionForm({
   const today = dateInTimezone(new Date(world.now), world.timezone);
   const { data: missions = [] } = useQuery(queries.missions());
   const { data: places = [] } = useQuery(queries.places());
-  const [initial] = useState(() => missionFormValues(mission, today));
+  // The mission as it was when the form opened. A change made elsewhere since
+  // then is not sent back, and everything is compared with this.
+  const [opened] = useState(mission);
+  const [initial] = useState(() => missionFormValues(opened, today));
   const form = useForm<MissionFormValues>({
     resolver: zodResolver(missionFormSchema),
     defaultValues: initial,
@@ -87,14 +89,14 @@ export function MissionForm({
   const { isSubmitting, errors } = form.formState;
   const values = useWatch({ control: form.control }) as MissionFormValues;
 
-  // Saved: only what would be sent counts. New: anything different from the start.
-  const dirty = mission
-    ? missionCommands(values, mission).length > 0
-    : !same(values, initial);
+  const changed = formChanged(values, initial, opened);
   // Set once saved, so the form may leave without asking.
   const [savedId, setSavedId] = useState<string | null>(null);
+  const mustAsk = () =>
+    mustAskBeforeLeaving({ changed, saved: savedId !== null });
   const blocker = useBlocker({
-    shouldBlockFn: () => dirty && savedId === null,
+    shouldBlockFn: mustAsk,
+    enableBeforeUnload: mustAsk,
     withResolver: true,
   });
   const leaveAfterSave = useEffectEvent(onSaved);
@@ -102,50 +104,29 @@ export function MissionForm({
     if (savedId !== null) leaveAfterSave(savedId);
   }, [savedId]);
 
-  /** Puts a failure from the server under its field, or above the button. */
-  function showFailure(
-    error: {
-      detail?: string;
-      fields: readonly { path: string; message: string }[];
-      cause?: unknown;
-    },
-    chosen: string[],
-  ) {
-    const cycle =
-      error.cause instanceof HTTPError &&
-      error.cause.errors.some(({ type }) => type === "cycle");
-    if (cycle) {
-      const only =
-        chosen.length === 1
-          ? missions.find(({ id }) => id === chosen[0])
-          : undefined;
-      form.setError("after", {
-        message: only
-          ? t("error_cycle", { title: only.title })
-          : (error.detail ?? t("error_save")),
-      });
-      return;
+  const translate = (key: string, options?: Record<string, string>) =>
+    String(t(key as never, options as never));
+
+  /** Puts each failure under its field, or above the button. */
+  function showFailures(error: CommandError, chosen: string[]) {
+    const known = chosen
+      .map((id) => missions.find((item) => item.id === id))
+      .filter((item) => item !== undefined)
+      .map(({ id, title }) => ({ id, title }));
+    for (const { field, message } of failuresOf(error, known, translate)) {
+      if (field === "root") form.setError("root", { message });
+      else form.setError(field, { message }, { shouldFocus: true });
     }
-    if (error.fields.length === 0) {
-      form.setError("root", { message: error.detail ?? t("error_save") });
-      return;
-    }
-    for (const { path, message } of error.fields)
-      form.setError(
-        fieldFor(path.split(".")) as FieldPath<MissionFormValues>,
-        { message },
-        { shouldFocus: true },
-      );
   }
 
   const save = form.handleSubmit(async (value) => {
     form.clearErrors();
-    const commands = missionCommands(value, mission);
+    const commands = missionCommands(value, opened);
     if (commands.length === 0) return onLeave();
     const result = await dispatchBatch(commands, { source: "form" });
     if (result.ok) {
       const id =
-        mission?.id ??
+        opened?.id ??
         (result.results[0]?.ok
           ? (result.results[0].data as MissionRead).id
           : "");
@@ -156,14 +137,18 @@ export function MissionForm({
     const failed = result.results.find(
       (item) => !item.ok && item.error.code !== "not_run",
     );
-    if (failed && !failed.ok) showFailure(failed.error, value.after);
-    else form.setError("root", { message: t("error_save") });
+    // A batch that wrote part of itself is taken back first, so a retry does
+    // not make a second mission. The form keeps what the user typed.
+    await undoThenShow(result.undo, () => {
+      if (failed && !failed.ok) showFailures(failed.error, value.after);
+      else form.setError("root", { message: t("error_save") });
+    });
   });
 
   const kinds = MISSION_KINDS.map((kind) => ({
     value: kind,
     label: t(`hud:${KIND_WORDS[kind]}`),
-    icon: <MissionIcon kind={kind} />,
+    icon: <MissionIcon kind={kind} className="size-10" />,
   }));
   const placeOptions = [
     { value: "", label: t("anywhere") },
@@ -173,7 +158,7 @@ export function MissionForm({
   return (
     <Form {...form}>
       <SheetHeader
-        title={mission ? t("edit_title") : t("new_title")}
+        title={opened ? t("edit_title") : t("new_title")}
         onBack={onLeave}
       />
       <SheetBody>
@@ -240,7 +225,11 @@ export function MissionForm({
                 <FormControl group>
                   <Segments
                     value={value}
-                    onValueChange={onChange}
+                    onValueChange={(next) => {
+                      onChange(next);
+                      // Dates the roster showed are not kept for another repeat.
+                      if (next !== "roster") form.setValue("days", {});
+                    }}
                     options={REPEATS.map((repeat) => ({
                       value: repeat,
                       label: t(`repeat_${repeat}`),
@@ -251,8 +240,8 @@ export function MissionForm({
               </FormItem>
             )}
           />
-          <RepeatFields mission={mission} today={today} />
-          <AfterField missionId={mission?.id} />
+          <RepeatFields mission={opened} today={today} />
+          <AfterField missionId={opened?.id} />
           <FormField
             control={form.control}
             name="estimate_minutes"

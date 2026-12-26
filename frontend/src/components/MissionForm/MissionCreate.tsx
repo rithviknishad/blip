@@ -9,17 +9,19 @@ export function MissionCreate() {
   const navigate = useNavigate();
   const close = () => void navigate({ to: "/" });
   return (
-    <HudSheet label={t("new_title")} onClose={close} tall>
-      <MissionForm
-        onLeave={close}
-        onSaved={(missionId) =>
-          void navigate({
-            to: "/missions/$missionId",
-            params: { missionId },
-            replace: true,
-          })
-        }
-      />
-    </HudSheet>
+    <main>
+      <HudSheet label={t("new_title")} onClose={close} tall>
+        <MissionForm
+          onLeave={close}
+          onSaved={(missionId) =>
+            void navigate({
+              to: "/missions/$missionId",
+              params: { missionId },
+              replace: true,
+            })
+          }
+        />
+      </HudSheet>
+    </main>
   );
 }

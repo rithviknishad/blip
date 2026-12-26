@@ -16,17 +16,19 @@ export function MissionEdit() {
       replace: true,
     });
   return (
-    <HudSheet label={t("edit_title")} onClose={toCard} tall>
-      <WithMission missionId={missionId} onBack={toCard}>
-        {(mission) => (
-          <MissionForm
-            key={mission.id}
-            mission={mission}
-            onSaved={toCard}
-            onLeave={toCard}
-          />
-        )}
-      </WithMission>
-    </HudSheet>
+    <main>
+      <HudSheet label={t("edit_title")} onClose={toCard} tall>
+        <WithMission missionId={missionId} onBack={toCard}>
+          {(mission) => (
+            <MissionForm
+              key={mission.id}
+              mission={mission}
+              onSaved={toCard}
+              onLeave={toCard}
+            />
+          )}
+        </WithMission>
+      </HudSheet>
+    </main>
   );
 }

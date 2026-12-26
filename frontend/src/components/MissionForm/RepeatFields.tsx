@@ -1,4 +1,5 @@
 import type { MissionFormValues } from "@/components/MissionForm/missionFormSchema";
+import { OptionalInput } from "@/components/MissionForm/OptionalInput";
 import { RosterEditor } from "@/components/MissionForm/RosterEditor";
 import { WEEKDAYS, closesNextDay, weekdayName } from "@/components/Place/hours";
 import {
@@ -27,8 +28,10 @@ export function RepeatFields({
   const { t, i18n } = useTranslation("mission");
   const { control } = useFormContext<MissionFormValues>();
   const repeat = useWatch({ control, name: "repeat" });
-  const window = useWatch({ control, name: ["window_start", "window_end"] });
-  const [start, end] = window;
+  const [start, end] = useWatch({
+    control,
+    name: ["window_start", "window_end"],
+  });
   const once = repeat === "once";
   const roster = repeat === "roster";
 
@@ -91,50 +94,11 @@ export function RepeatFields({
           )}
         />
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={control}
-          name="starts_on"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("field_when")}</FormLabel>
-              <FormControl>
-                <Input {...field} type="date" className="appearance-none" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        {once ? (
-          <FormField
-            control={control}
-            name="due_on"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t("field_due")}</FormLabel>
-                <FormControl>
-                  <Input {...field} type="date" className="appearance-none" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ) : (
-          <FormField
-            control={control}
-            name="ends_on"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t("field_ends")}</FormLabel>
-                <FormControl>
-                  <Input {...field} type="date" className="appearance-none" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-      </div>
+      {!roster && <DateField name="starts_on" label={t("field_when")} />}
+      {once && <DateField name="due_on" label={t("field_due")} optional />}
+      {!once && !roster && (
+        <DateField name="ends_on" label={t("field_ends")} optional />
+      )}
       {roster ? (
         <section className="grid gap-2">
           <p className="text-sm font-semibold text-ink-soft">
@@ -157,11 +121,46 @@ export function RepeatFields({
   );
 }
 
+function DateField({
+  name,
+  label,
+  optional = false,
+}: {
+  name: "starts_on" | "due_on" | "ends_on";
+  label: string;
+  optional?: boolean;
+}) {
+  const { control } = useFormContext<MissionFormValues>();
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <OptionalInput
+              ref={field.ref}
+              name={field.name}
+              type="date"
+              label={label}
+              optional={optional}
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 function EveryField({ repeat }: { repeat: "daily" | "weekly" | "monthly" }) {
   const { t } = useTranslation("mission");
   const { control } = useFormContext<MissionFormValues>();
-  const label = (count: number) =>
-    count === 1 ? t(`every_${repeat}_one`) : t(`every_${repeat}`, { count });
+  const label = (count: number) => t(`every_${repeat}`, { count });
   return (
     <FormField
       control={control}
@@ -208,7 +207,16 @@ function TimeField({
         <FormItem className="min-w-0">
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <Input {...field} type="time" className="appearance-none" />
+            <OptionalInput
+              ref={field.ref}
+              name={field.name}
+              type="time"
+              label={label}
+              optional
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
