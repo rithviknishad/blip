@@ -42,6 +42,7 @@ const preview = (
 
 export default defineConfig({
   testDir: "./tests/journeys",
+  globalSetup: "./tests/helpers/oneAtATime.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -52,6 +53,8 @@ export default defineConfig({
     { name: "iphone", use: iphone },
     {
       name: "desktop",
+      // Phone-only journeys (the legend) are for the phone project.
+      testIgnore: "*-phone.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
         channel: "chromium",

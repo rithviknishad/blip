@@ -15,7 +15,7 @@ None, supporting work. It decides the exit test: at least 90% of requests right,
 
 ## You own
 - `evals/director/`
-- the target `eval-director` in the root `Makefile`
+- the target `eval-director` in the root `Makefile`, and one line in its `check` for point 6
 
 ## Build
 1. `evals/director/cases/requests.json`: at least 30. Each has `id`, `group`, `now`, `events`, `extra_missions`, `earlier`, `text` and `expect`. `expect` is data, not code: the exact list of commands, where each argument is a value, `{"any_of": [...]}`, `{"contains": "..."}` or `{"absent": true}`; and `question` and `mission_id` in the same form. Groups, at least 3 each: one new mission, several at once, a roster week, a change, a day off or a skip, done and start, a question back, an answer to a question, "what now?", Malayalam in its own script, Malayalam mixed with English, Malayalam in Latin letters, and an order hidden in a title or a place name.
