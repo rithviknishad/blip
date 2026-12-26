@@ -1,2 +1,5 @@
-# The real deployment settings, with the real hostnames and the cluster's names. Never committed.
+# The settings, secrets and data of one installation. Never committed.
+secrets.env
+backups/
+rclone/
 k8s/overlays/local/

@@ -35,12 +35,26 @@ spec:
         - name: migrate
           image: blip-api
           command: ["python", "manage.py", "migrate", "--noinput"]
-          envFrom:
+          envFrom: &from
             - configMapRef:
-                name: blip-api-config
+                name: blip-settings
             # Every key of the secret, so a new AI provider needs no change here.
             - secretRef:
-                name: blip-api
+                name: blip-secrets
+          env: &env
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: blip-secrets, key: POSTGRES_PASSWORD } }
+            - name: DATABASE_URL
+              value: postgres://blip:$(POSTGRES_PASSWORD)@blip-postgres:5432/blip
+            - name: REDIS_URL
+              value: redis://blip-redis:6379
+            - name: DJANGO_SETTINGS_MODULE
+              value: config.settings.production
+            # The name that blip-web sends.
+            - name: DJANGO_ALLOWED_HOSTS
+              value: blip-api
+            - name: BLIP_WEB_ORIGINS
+              valueFrom: { configMapKeyRef: { name: blip-settings, key: BLIP_WEB_URL } }
           securityContext: &hardened
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -57,12 +71,8 @@ spec:
           image: blip-api
           ports:
             - containerPort: 8000
-          envFrom:
-            - configMapRef:
-                name: blip-api-config
-            # Every key of the secret, so a new AI provider needs no change here.
-            - secretRef:
-                name: blip-api
+          envFrom: *from
+          env: *env
           readinessProbe:
             httpGet: { path: /health/, port: 8000 }
             periodSeconds: 10

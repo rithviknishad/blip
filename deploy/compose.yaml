@@ -1,0 +1,105 @@
+# Blip on one machine with Docker. See README.md.
+#
+#   cp .env.example .env      and fill in the two passwords
+#   docker compose up -d
+name: blip
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+
+services:
+  web:
+    <<: *common
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-web:${BLIP_VERSION:-0.1.0}
+    build:
+      context: ..
+      dockerfile: deploy/web/Dockerfile
+      args: { VERSION: "${BLIP_VERSION:-0.1.0}" }
+    environment:
+      BLIP_WEB_URL: ${BLIP_WEB_URL:-}
+      BLIP_API_URL: ${BLIP_API_URL:-}
+      BLIP_MAP_CENTER: ${BLIP_MAP_CENTER:-0,0}
+      BLIP_MAP_ZOOM: ${BLIP_MAP_ZOOM:-2}
+      BLIP_MAP_FILE: ${BLIP_MAP_FILE:-city.pmtiles}
+      BLIP_CONNECT_SRC: ${BLIP_CONNECT_SRC:-}
+      BLIP_API_UPSTREAM: api:8000
+    volumes: ["./map:/srv/tiles:ro"]
+    tmpfs: ["/tmp:mode=1777", "/etc/nginx/conf.d:mode=1777"]
+    ports:
+      - "${BLIP_PORT:-127.0.0.1:8080}:8080" # everything
+      - "${BLIP_PAGE_PORT:-127.0.0.1:8081}:8081" # the page only
+    depends_on: [api]
+
+  api:
+    <<: *common
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.1.0}
+    build: ../backend
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?fill it in .env}
+      DJANGO_ALLOWED_HOSTS: blip-api # the name that web sends
+      DATABASE_URL: postgres://blip:${POSTGRES_PASSWORD:?fill it in .env}@db:5432/blip
+      REDIS_URL: redis://redis:6379
+      BLIP_WEB_ORIGINS: ${BLIP_WEB_URL:-}
+      BLIP_DEFAULT_TIMEZONE: ${BLIP_DEFAULT_TIMEZONE:-UTC}
+      BLIP_TEXT_PROVIDER: ${BLIP_TEXT_PROVIDER:-off}
+      BLIP_SEARCH_PROVIDER: ${BLIP_SEARCH_PROVIDER:-osm}
+      BLIP_MONTHLY_LIMIT: ${BLIP_MONTHLY_LIMIT:-10}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # A failed statement would otherwise be logged with its values, such as coordinates.
+    command: [postgres, -c, log_min_error_statement=panic, -c, log_error_verbosity=terse]
+    environment:
+      POSTGRES_DB: blip
+      POSTGRES_USER: blip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?fill it in .env}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, blip, -d, blip]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  # Short-lived state only. Nothing is saved to disk.
+  redis:
+    <<: *common
+    image: redis:8-alpine
+    user: redis
+    command: [redis-server, --save, "", --appendonly, "no"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  # Only when asked: docker compose run --rm --user "$(id -u)" backup
+  backup:
+    <<: *common
+    profiles: [backup]
+    restart: "no"
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-backup:${BLIP_VERSION:-0.1.0}
+    build: backup
+    command: [/usr/local/bin/backup.sh]
+    environment:
+      PGHOST: db
+      PGUSER: blip
+      PGDATABASE: blip
+      PGPASSWORD: ${POSTGRES_PASSWORD:?fill it in .env}
+      BLIP_AGE_RECIPIENT: ${BLIP_AGE_RECIPIENT:-}
+      BLIP_BACKUP_REMOTE: ${BLIP_BACKUP_REMOTE:-/backups}
+      RCLONE_CONFIG: /etc/rclone/rclone.conf
+    volumes: ["./backups:/backups", "./rclone:/etc/rclone:ro"]
+
+volumes:
+  database:

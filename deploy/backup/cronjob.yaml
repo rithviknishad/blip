@@ -1,5 +1,5 @@
 # 02:30 every day. The schedule is read in the zone set by timeZone; the local overlay sets
-# the user's zone. Secrets: blip-postgres (POSTGRES_PASSWORD) and blip-backup (rclone.conf).
+# the user's zone. Secrets: blip-secrets (POSTGRES_PASSWORD) and blip-backup (rclone.conf).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -36,7 +36,7 @@ spec:
                 - name: PGPASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: blip-postgres
+                      name: blip-secrets
                       key: POSTGRES_PASSWORD
               securityContext:
                 allowPrivilegeEscalation: false

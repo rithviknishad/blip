@@ -16,5 +16,10 @@ RUN npm ci --no-audit --no-fund \
  && npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
-COPY deploy/web/default.conf.template /etc/nginx/templates/default.conf.template
+# The name server of the network it runs in, so that nginx finds the API by name.
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+COPY deploy/web/16-blip.envsh /docker-entrypoint.d/
+COPY deploy/web/default.conf.template /etc/nginx/templates/
+COPY deploy/web/page.conf /etc/nginx/blip/
 COPY --from=build /repo/frontend/dist/ /usr/share/nginx/html/
+EXPOSE 8080 8081

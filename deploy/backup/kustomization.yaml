@@ -7,7 +7,7 @@ resources:
 configMapGenerator:
   - name: blip-backup-config
     literals:
-      - BLIP_AGE_RECIPIENT=age1-replace-with-the-public-key-in-the-local-overlay
+      - BLIP_AGE_RECIPIENT=age1-replace-with-your-public-key
       - BLIP_BACKUP_REMOTE=remote:blip-backups
       - PGHOST=blip-postgres
       - PGPORT=5432
@@ -16,5 +16,5 @@ configMapGenerator:
       - RCLONE_CONFIG=/etc/rclone/rclone.conf
 images:
   - name: blip-backup
-    newName: registry.example.com/blip/backup
-    newTag: latest
+    newName: ghcr.io/rithviknishad/blip-backup
+    newTag: "0.1.0"

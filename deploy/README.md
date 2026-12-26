@@ -1,186 +1,214 @@
-# Deploying Blip
+# Running Blip
 
-One command puts the page on the cluster, with the API and the map on the private network.
-Nothing here names a real host, address, cluster or person. Names end in `example.com`, and
-the real settings live in `deploy/k8s/overlays/local/`, which git ignores.
+Blip is two images, a Postgres and a Redis. It runs with Docker on one machine, or on any
+Kubernetes. It is made for one person: one installation, one account.
 
-## What runs where
+| Part | What it is |
+|---|---|
+| `web` | nginx with the built page. The front door. Port **8080** has everything: the page, the API and the map. Port **8081** has the page only |
+| `api` | Django. Reached only through `web` |
+| `db`, `redis` | Postgres 17 keeps the data. Redis keeps nothing on disk |
+| `backup` | Runs when asked, or every night. Encrypts a copy of the database and puts it where you say |
 
-| Part | Image or file | Reachable from | Notes |
-|---|---|---|---|
-| `blip-web` (2 replicas) | `deploy/web/Dockerfile`: the built page, served by nginx | the public internet, HTTPS by cert-manager | Serves `/config.json` from the ConfigMap |
-| `blip-api` (1 replica) | `backend/Dockerfile`: gunicorn on port 8000 | the private network only (Tailscale) | An init container runs `migrate` first |
-| `blip-tiles` | nginx, with the `.pmtiles` file on a volume | the private network only (Tailscale) | CORS for the page's origin only |
-| `blip-postgres` | `postgres:17-alpine`, 5 GiB volume | the API and the backup job only | NetworkPolicy |
-| `blip-redis` | `redis:8-alpine`, no volume | the API only | Nothing is saved to disk |
-| `blip-backup` | `deploy/backup/Dockerfile`, a CronJob at 02:30 | nothing; it writes to the remote | Encrypted with age, copied with rclone |
+## Docker
 
-The page holds no data and no secret. It signs in to the API on another origin, with a
-token that lasts 15 minutes and a refresh token for 90 days (ADR 0014, ADR 0015).
-
-## Settings
-
-Set the first ones where the cluster reads them, never in a file that git sees.
-
-Secrets (created by hand with `kubectl`, never written to a file in the repo):
-
-| Secret | Keys | Used by |
-|---|---|---|
-| `blip-api` | `DJANGO_SECRET_KEY` (at least 50 random characters), `DATABASE_URL` (`postgres://blip:<password>@blip-postgres:5432/blip`), and the key of each AI provider under the name its adapter reads (see `backend/blip/ai/providers/`) | the API and its migration. Every key in it becomes an environment variable |
-| `blip-postgres` | `POSTGRES_PASSWORD` | the database, and the backup's `pg_dump` |
-| `blip-backup` | `rclone.conf` (the remote's settings, with a `[remote]` section) | the backup job |
-
-ConfigMaps (in the base and the overlay):
-
-| ConfigMap | Key | Meaning |
-|---|---|---|
-| `blip-api-config` | `DJANGO_SETTINGS_MODULE` | `config.settings.production` |
-| | `DJANGO_ALLOWED_HOSTS` | the API's host name on the private network, such as `blip-api.example.ts.net` |
-| | `BLIP_WEB_ORIGINS` | the page's origin, with scheme, such as `https://map.example.com` |
-| | `REDIS_URL` | `redis://blip-redis:6379` |
-| | `WEB_CONCURRENCY` | gunicorn workers, `1` |
-| | `BLIP_TEXT_PROVIDER`, `BLIP_STT_PROVIDER`, `BLIP_TTS_PROVIDER` | the AI adapters. `off` in the base, so the app says that the AI is off. The names are in each `providers/__init__.py` |
-| | `BLIP_SEARCH_PROVIDER` | the place search, `osm` |
-| | `BLIP_MONTHLY_LIMIT` | US dollars a month for all AI together |
-| `blip-web-config` | `config.json` | `api_url` (the API's origin), `tiles_url` (the `.pmtiles` address), `map_center`, `map_zoom` |
-| `blip-web-settings` | `BLIP_CONNECT_SRC` | origins the page may connect to: the API, the tiles, and the speech service |
-| `blip-tiles-settings` | `BLIP_WEB_ORIGIN` | the page's origin, for the tiles' CORS |
-| `blip-backup-config` | `BLIP_AGE_RECIPIENT` | the public age key that encrypts the backups. The private key stays off the cluster |
-| | `BLIP_BACKUP_REMOTE` | the rclone remote and path, such as `remote:blip-backups` |
-| | `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` | the database the backup reads |
-
-The CronJob's `timeZone` is `UTC` in the base. The local overlay sets the user's zone.
-The page's build takes one argument: `--build-arg VERSION=<version>`, which the settings show.
-
-The restore script reads two variables from the shell, never from the cluster:
-`AGE_IDENTITY` (the private age key file) and `BLIP_RESTORE_ADMIN_URL` (a connection to the
-server, to the database `postgres`, with the right to create databases).
-
-## First install
-
-Each step asks for a yes from the user: the public address, the images, and the cluster.
-`deploy/check-cluster.sh` goes through steps 3 to 8 on a throwaway Kubernetes in Docker.
-
-The cluster needs: an ingress controller and cert-manager with an issuer for the page, the
-Tailscale operator for the API and the map, a default storage class, a DNS entry for the page,
-and HTTPS turned on for the tailnet.
-
-1. Copy `deploy/k8s/overlays/example` to `deploy/k8s/overlays/local`, and replace every example
-   value in its three files: the public address of the page, the ingress class and the
-   cert-manager issuer, the names on the tailnet, the providers, the age public key, the backup
-   remote, the zone of the nightly job, and the registry (`newName` and `newTag`).
-   The API and the tiles get the addresses `https://blip-api.<tailnet>.ts.net` and
-   `https://blip-tiles.<tailnet>.ts.net` from the Tailscale operator. They stand in
-   `config.json`, in `DJANGO_ALLOWED_HOSTS` and in `BLIP_CONNECT_SRC`.
-   **Everybody can read `config.json`.** Take the middle of a city for `map_center`, never a
-   home. The name of the tailnet is in it too. That name opens nothing, but it is not a secret
-   any more.
-2. Build the three images for the processor of the cluster, and push them:
-   ```
-   docker buildx build --platform linux/amd64 --push -f deploy/web/Dockerfile --build-arg VERSION=1.0.0 -t registry.example.com/blip/web:1.0.0 .
-   docker buildx build --platform linux/amd64 --push -t registry.example.com/blip/api:1.0.0 backend
-   docker buildx build --platform linux/amd64 --push -f deploy/backup/Dockerfile -t registry.example.com/blip/backup:1.0.0 deploy/backup
-   ```
-   For a private registry, make a pull secret in the namespace and add it to the default
-   service account. Some registries keep a new image private until you change that by hand.
-3. Make the namespace, because the secrets go into it:
-   `kubectl apply -f deploy/k8s/base/namespace.yaml`
-4. Make the three secrets of the table above. The password is the same in the first two:
-   ```
-   kubectl -n blip create secret generic blip-postgres --from-literal=POSTGRES_PASSWORD=...
-   kubectl -n blip create secret generic blip-api --from-literal=DJANGO_SECRET_KEY=... \
-     --from-literal=DATABASE_URL='postgres://blip:...@blip-postgres:5432/blip' --from-literal=<PROVIDER>_API_KEY=...
-   kubectl -n blip create secret generic blip-backup --from-file=rclone.conf
-   ```
-5. `kubectl apply -k deploy/k8s/overlays/local`. The tile server is not ready before step 6.
-6. Copy the map: `deploy/copy-map.sh <file.pmtiles>`
-7. Make the owner account. It asks for the password, which is never printed:
-   `kubectl -n blip exec -it deploy/blip-api -- python manage.py create_owner <name>`
-8. Make the first backup, and wait for it:
-   ```
-   kubectl -n blip create job --from=cronjob/blip-backup first-backup
-   kubectl -n blip wait --for=condition=complete job/first-backup --timeout=5m
-   ```
-
-### A cluster without cert-manager or the Tailscale operator
-
-The base needs neither. It only needs one public HTTPS origin for the page, and a private one
-for the API and the map. The local overlay can reach that in other ways:
-
-- **The page through a tunnel.** The tunnel ends HTTPS and sends plain HTTP to the ingress
-  controller. Leave `tls` and the issuer out of the page's ingress.
-- **The API and the map through `tailscale serve` on the host.** Leave both ingresses out, so
-  that the ingress controller never answers for them. Give the services `blip-api` and
-  `blip-tiles` a fixed `clusterIP`, and point the host at the two addresses. One origin is
-  enough: with the map under `/tiles`, `tiles_url` ends in `/tiles/city.pmtiles`.
-
-Two more settings that belong in the local overlay:
-
-- **The storage class of the database**, if the default one deletes the data with the
-  namespace. Set it before the first install. It cannot be changed afterwards.
-- **`suspend: true` on the CronJob**, as long as there is no place for the backups. Then the
-  database is the only copy.
-
-## Update
-
-1. Take a backup first, and wait for it:
-   ```
-   job=before-update-$(date +%Y%m%d-%H%M)
-   kubectl -n blip create job --from=cronjob/blip-backup $job
-   kubectl -n blip wait --for=condition=complete job/$job --timeout=5m
-   ```
-2. Build and push the new images with a new tag. Change the tag in the local overlay.
-3. `kubectl apply -k deploy/k8s/overlays/local`. The API's init container migrates the database
-   before the new API starts.
-
-## Going back one version
-
-Migrations are not reversed when an image is rolled back. So a rollback works only when the
-older API can read the newer schema. Otherwise, restore the backup taken before the update
-(below). Then set the old tag in the overlay and apply again.
-
-## Restore
-
-`deploy/backup/restore.sh` never overwrites a database. It creates a new one, restores into it,
-and compares the number of rows in every table with the list stored inside the backup.
-
-The private key stays on your computer, so the restore runs there, in the backup image. It
-reaches the database through `kubectl`:
+Needs Docker with Compose, and nothing else.
 
 ```
-rclone copy remote:blip-backups/daily/<file>.tar.age .
-kubectl -n blip port-forward statefulset/blip-postgres 15432:5432 &
-docker run --rm --user "$(id -u)" --add-host=host.docker.internal:host-gateway \
-  -v "$PWD/<file>.tar.age:/in/backup.tar.age:ro" -v "$HOME/keys/blip-age.txt:/keys/identity.txt:ro" \
-  -e AGE_IDENTITY=/keys/identity.txt \
-  -e BLIP_RESTORE_ADMIN_URL='postgres://blip:<password>@host.docker.internal:15432/postgres' \
-  registry.example.com/blip/backup:1.0.0 /usr/local/bin/restore.sh /in/backup.tar.age
+git clone https://github.com/rithviknishad/blip.git
+cd blip/deploy
+cp .env.example .env
 ```
 
-It ends with the name of the new database. Give it the name of the old one, so that the API
-and the nightly backup both find it and no setting changes:
+Fill in the two passwords in `.env`. The file explains every setting. Then:
 
 ```
-kubectl -n blip scale deploy/blip-api --replicas=0
-kubectl -n blip exec blip-postgres-0 -- psql -U blip -d postgres \
-  -c 'ALTER DATABASE blip RENAME TO blip_old' -c 'ALTER DATABASE <new name> RENAME TO blip'
-kubectl -n blip scale deploy/blip-api --replicas=1
+docker compose up -d
+docker compose exec api python manage.py create_owner me
 ```
 
-Keep `blip_old` until the new one has been used.
+The second command asks for the password of your account. Open http://localhost:8080 and sign
+in. If the images can't be downloaded, Compose builds them, which takes a few minutes.
+
+To change a setting, edit `.env` and run `docker compose up -d` again.
+
+## Reach it from your phone
+
+Browsers give a page the position and the offline mode only over **HTTPS**. So put something in
+front that has a certificate, and let it send every request to port 8080. Blip does not care
+what it is: Caddy, Traefik, nginx, a tunnel or a cloud load balancer. Such a program on
+the same machine reaches `127.0.0.1:8080`. For one on another machine, set `BLIP_PORT`.
+
+### One address (simplest)
+
+Point one HTTPS address at port 8080. There is nothing to set in Blip.
+
+If you use [Tailscale](https://tailscale.com), this one command is enough. It gives
+`https://<machine>.<your tailnet>.ts.net`, with a certificate, to the devices on your tailnet
+and to nobody else:
+
+```
+tailscale serve --bg 8080
+```
+
+### Two addresses (public page, private data)
+
+The page can open from a normal web address, while the API and the map stay on your private
+network. Without that network, the page opens and can reach nothing.
+
+1. Point the **public** address at port **8081**. It has no API and no map.
+2. Point the **private** address at port **8080**, for example with the command above.
+3. Say so in `.env`, and start again:
+   ```
+   BLIP_WEB_URL=https://blip.example.com
+   BLIP_API_URL=https://<machine>.<your tailnet>.ts.net
+   ```
+
+Both need HTTPS. Chrome asks once whether the page may reach your local network. Everybody can
+read the private address in the page's `/config.json`. It opens nothing by itself.
+
+## The map
+
+Without a map file, Blip shows land only. Cut your city out of the free
+[Protomaps](https://protomaps.com) world map. Take a date of the last few days, and the west,
+south, east and north edge of the city (https://bboxfinder.com shows them):
+
+```
+docker run --rm --user "$(id -u)" -v "$PWD/map:/map" protomaps/go-pmtiles extract \
+  https://build.protomaps.com/20261224.pmtiles /map/city.pmtiles --bbox=16.18,48.11,16.58,48.33
+```
+
+Set `BLIP_MAP_CENTER` and `BLIP_MAP_ZOOM`. Everybody who can open the page can read them, so
+take the middle of the city, never your home. Devices keep the map. Give a newer one a new name,
+and set `BLIP_MAP_FILE`.
+
+## Kubernetes
+
+Works on any Kubernetes with a default storage class. The files choose no ingress controller,
+no certificate manager and no cloud.
+
+1. Copy `k8s/overlays/example` to `k8s/overlays/local`, which git ignores. Change `settings.env`
+   and `ingress.yaml`. You can delete the ingress and send your own proxy to the service
+   `blip-web`: port 80 has everything, port 8081 has the page only.
+
+   **Look at your storage class first.** Some delete the data together with the claim. The
+   overlay shows how to name another one. That can't be changed after the install.
+2. Make the namespace and the secret. `secrets.env` holds the lines under "Secrets" in
+   `.env.example`:
+   ```
+   kubectl apply -f k8s/base/namespace.yaml
+   kubectl -n blip create secret generic blip-secrets --from-env-file=secrets.env
+   ```
+3. Install, and wait until all pods run:
+   ```
+   kubectl apply -k k8s/overlays/local
+   kubectl -n blip get pods --watch
+   ```
+4. Copy the map (see "The map"), and make your account:
+   ```
+   kubectl -n blip exec -i deploy/blip-web -- \
+     sh -c 'cat > /srv/tiles/new && mv /srv/tiles/new /srv/tiles/city.pmtiles' < map/city.pmtiles
+   kubectl -n blip exec -it deploy/blip-api -c api -- python manage.py create_owner me
+   ```
+
+The images are built for amd64 and arm64. To use your own registry, set `images` in the
+overlay (or `BLIP_IMAGES` in `.env`), and build from the root of the repo:
+
+```
+docker buildx build --platform linux/amd64,linux/arm64 --push -f deploy/web/Dockerfile --build-arg VERSION=0.1.0 -t registry.example.com/blip-web:0.1.0 .
+docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-api:0.1.0 backend
+docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-backup:0.1.0 deploy/backup
+```
+
+## Secrets with sops
+
+Optional. [sops](https://getsops.io) keeps the secrets in an encrypted file, that you can store
+in a private repo of your own. Put the lines under "Secrets" of `.env` into `secrets.env`,
+delete them from `.env`, and encrypt the file for the age key of whoever installs Blip:
+
+```
+sops encrypt --age <age public key> secrets.env > secrets.enc.env
+rm secrets.env
+```
+
+With Docker, every `docker compose` command then runs inside sops:
+
+```
+sops exec-env secrets.enc.env 'docker compose up -d'
+```
+
+With Kubernetes, this takes the place of the second command in step 2:
+
+```
+sops decrypt secrets.enc.env | kubectl -n blip create secret generic blip-secrets --from-env-file=/dev/stdin
+```
 
 ## Backups
 
-- Every night at 02:30 (in the zone the overlay sets): `pg_dump --format=custom`, the row count
-  of every table, both packed in one archive, encrypted with the age public key.
-- The archive is copied to `daily/`. On Sundays it is also copied to `weekly/`.
-- 14 daily and 8 weekly files are kept. Older ones are deleted.
-- The job fails if the dump is smaller than 1 KiB or lists no table, or if a step fails.
+**There are none until you set them up.** Until then the database is the only copy.
+
+Each backup is encrypted for an [age](https://age-encryption.org) key. The public key goes in the
+settings. The private key opens the backups. Keep it somewhere else. 14 daily and 8 weekly files
+are kept.
+
+With Docker, make the key, and put the public one in `.env` as `BLIP_AGE_RECIPIENT`:
+
+```
+mkdir -p backups
+docker compose run --rm -T --entrypoint age-keygen backup > blip-age.txt
+```
+
+Move `blip-age.txt` off this machine. Then run this every night, for example with cron:
+
+```
+docker compose run --rm --user "$(id -u)" backup
+```
+
+The files land in `deploy/backups`, on the same machine. For another place, put an
+[rclone](https://rclone.org) config in `deploy/rclone/rclone.conf` and set `BLIP_BACKUP_REMOTE`,
+such as `remote:blip-backups`.
+
+With Kubernetes, add `../../../backup` to `resources` in the overlay. It runs at 02:30 UTC. Set
+`BLIP_AGE_RECIPIENT` and `BLIP_BACKUP_REMOTE` in the ConfigMap `blip-backup-config` with a
+`configMapGenerator` that has `behavior: merge`, and make the secret:
+`kubectl -n blip create secret generic blip-backup --from-file=rclone.conf`.
+
+### Restore
+
+`restore.sh` never overwrites a database. It makes a new one, and compares the number of rows in
+every table with the list inside the backup. With Docker:
+
+```
+docker compose run --rm --user "$(id -u)" -v "$PWD/blip-age.txt:/key.txt:ro" -e AGE_IDENTITY=/key.txt \
+  -e BLIP_RESTORE_ADMIN_URL='postgres://blip:<POSTGRES_PASSWORD>@db:5432/postgres' \
+  backup /usr/local/bin/restore.sh /backups/daily/<file>.tar.age
+```
+
+With Kubernetes, run the same image on your computer, and reach the database with
+`kubectl -n blip port-forward statefulset/blip-postgres 15432:5432`.
+
+It prints the name of the new database. Stop the API, give the new database the name of the old
+one, and start the API:
+
+```
+docker compose stop api
+docker compose exec db psql -U blip -d postgres \
+  -c 'ALTER DATABASE blip RENAME TO blip_old' -c 'ALTER DATABASE <new name> RENAME TO blip'
+docker compose up -d
+```
+
+## Update
+
+Make a backup. Then set the new version, `BLIP_VERSION` in `.env` or `newTag` in the overlay,
+and run `docker compose up -d` or `kubectl apply -k` again. The API changes the database before
+it starts. An older version may not understand the changed database, so to go back, restore the
+backup.
 
 ## Checks
 
-`deploy/check.sh` builds both images, runs them with a throwaway Postgres and Redis, and prints
-one PASS or FAIL line for each item of the acceptance list. It removes what it started.
+| Script | What it does |
+|---|---|
+| `deploy/check.sh` | Starts Blip with the Compose file, and uses it in a browser in both ways, one address and two |
+| `deploy/check-cluster.sh` | Follows "Kubernetes" above on a small cluster inside Docker |
 
-`deploy/check-cluster.sh` starts a Kubernetes in one Docker container, follows this guide on it,
-and removes it again. It has its own kubeconfig and never looks at yours.
+Both have their own names and ports, and remove what they started.

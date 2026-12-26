@@ -1,6 +1,6 @@
 # Status
 
-Current phase and wave: **Phase 1 is built. It waits for the user: the exit test on their own phone, and their yes to deploy.** Everything is on `p1/daily-map`, not yet on `main`. Phase 2 has not started.
+Current phase and wave: **Phase 1 is built. It waits for the user: the exit test on their own phone, after their engineer has installed it.** Everything is on `main`. Phase 2 has not started.
 
 The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
@@ -21,7 +21,7 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | 1P HUD                       | Merged | `p1/1p-hud`                 | `docs/evidence/phase-1/1p.md`                 | The worker did not finish, the orchestrator did. The review then found 4 bugs and a false claim in the evidence, fixed |
 | 1E Place search              | Merged | `p1/1e-place-search`        | `docs/evidence/phase-1/1e.md`                 | Leaving during a save pulled the user back, fixed                                                                      |
 | The card stands on the bar   | Merged | `p1/card-over-bar`          | `docs/evidence/phase-1/merges.md`             | By the orchestrator: the packet had the card cover the bar, the mockup does not                                        |
-| 1H Hosting                   | Merged | `p1/1h-hosting`             | `docs/evidence/phase-1/1h.md`                 | The first install would have failed. Fixed, and proved on a throwaway Kubernetes. Nothing is deployed                  |
+| 1H Hosting                   | Merged | `p1/1h-hosting`             | `docs/evidence/phase-1/1h.md`                 | The first install would have failed. Fixed, and proved. Tied to no server since ADR 0024. Nothing is deployed                  |
 | 1L Desktop                   | Merged | `p1/1l-desktop`             | `docs/evidence/phase-1/1l.md`                 | The day track after midnight, a form thrown away, fixed                                                                |
 | 1R Evaluation                | Merged | `p1/1r-director-evaluation` | `docs/evidence/phase-1/1r.md`                 | Unfair to the AI in some cases and too kind in one, fixed. 93% of the requests right                                   |
 | 1I Join up                   | Merged | `p1/1ia`, `p1/1ib`          | `docs/evidence/phase-1/1i.md`, `1i-states.md` | The worker stopped at a console check. The orchestrator found the causes, among them three faults of the offline map   |
@@ -38,9 +38,9 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Open                |
 | At least 90% of the requests right, no brief to a locked mission     | 93.2%, none (`docs/evidence/phase-1/1r.md`)                        | -                   |
 
-The deployment is prepared (2026-12-26): the settings for the user's cluster are in the git-ignored overlay, and they work on a throwaway Kubernetes. Nothing is pushed or deployed.
+The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public. The user's own engineer installs it.
 
-What only the user can do: allow each outward step of the deployment, install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
+What only the user can do: have it installed, install the app on the iPhone, and go through the list above. S3 of Phase 0 is part of that.
 
 ## Phase 0 checklist
 

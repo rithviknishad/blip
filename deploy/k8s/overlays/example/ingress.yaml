@@ -1,16 +1,16 @@
+# One example of a way in. Anything that ends HTTPS and sends the requests to the service
+# blip-web works as well: a gateway, a tunnel, a load balancer or a private network.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: blip-web
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-example
+  name: blip
 spec:
-  ingressClassName: nginx
+  # ingressClassName: ...   Leave it out for the default class of the cluster.
   tls:
-    - hosts: ["map.example.com"]
-      secretName: blip-web-tls
+    - hosts: ["blip.example.com"]
+      secretName: blip-tls # the certificate, from wherever your cluster gets them
   rules:
-    - host: map.example.com
+    - host: blip.example.com
       http:
         paths:
           - path: /
@@ -19,46 +19,4 @@ spec:
               service:
                 name: blip-web
                 port:
-                  number: 80
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: blip-api
-spec:
-  ingressClassName: tailscale
-  tls:
-    # The name of the machine on the tailnet. Its address becomes
-    # https://blip-api.<tailnet>.ts.net. A domain of your own does not work here.
-    - hosts: ["blip-api"]
-  rules:
-    - http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: blip-api
-                port:
-                  number: 8000
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: blip-tiles
-spec:
-  ingressClassName: tailscale
-  tls:
-    # The name of the machine on the tailnet. Its address becomes
-    # https://blip-tiles.<tailnet>.ts.net. A domain of your own does not work here.
-    - hosts: ["blip-tiles"]
-  rules:
-    - http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: blip-tiles
-                port:
-                  number: 80
+                  name: http

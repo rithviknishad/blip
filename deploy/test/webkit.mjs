@@ -1,8 +1,8 @@
-// The browser part of deploy/check.sh. Opens the page in WebKit, signs in on the API's
-// origin, and waits for the map from the tile server's origin. Prints one PASS or FAIL line
-// for each check. Exits 1 if any check fails.
+// The browser part of deploy/check.sh. Opens the page in WebKit, signs in, and waits for the
+// map. Prints one PASS or FAIL line for each check. Exits 1 if any check fails.
 //
-// Environment: WEB_URL, API_URL, TILES_URL, BLIP_CHECK_USERNAME, BLIP_CHECK_PASSWORD,
+// Environment: WEB_URL, API_URL (the same when everything has one address),
+// BLIP_CHECK_USERNAME, BLIP_CHECK_PASSWORD,
 // FRONTEND_DIR (the frontend folder, whose @playwright/test is used). The password is never
 // printed.
 import { createRequire } from "node:module";
@@ -19,16 +19,16 @@ const { webkit } = createRequire(
 
 const web = new URL(env("WEB_URL")).origin;
 const api = new URL(env("API_URL")).origin;
-const tiles = new URL(env("TILES_URL")).origin;
+const way = web === api ? "one address" : "two addresses";
 
 const results = [];
 const pass = (text) => {
   results.push(true);
-  console.log(`PASS ${text}`);
+  console.log(`PASS ${way}: ${text}`);
 };
 const fail = (text) => {
   results.push(false);
-  console.log(`FAIL ${text}`);
+  console.log(`FAIL ${way}: ${text}`);
 };
 
 const browser = await webkit.launch();
@@ -41,7 +41,7 @@ page.on("console", (message) => {
 });
 page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
 page.on("requestfailed", (request) => {
-  if (!request.url().startsWith(api) && !request.url().startsWith(tiles))
+  if (!request.url().startsWith(api))
     problems.push(`request failed: ${new URL(request.url()).origin}`);
 });
 await page.addInitScript(() => {
@@ -59,7 +59,7 @@ const apiTraffic = [];
 // At the context, so that answers the service worker gives are seen too.
 context.on("response", (response) => {
   const url = new URL(response.url());
-  if (url.origin === tiles) tileResponses.push(response.status());
+  if (url.origin === api && url.pathname.startsWith("/tiles/")) tileResponses.push(response.status());
   if (url.origin === api) apiTraffic.push(`${response.request().method()} ${url.pathname} ${response.status()}`);
   if (url.origin === api && url.pathname === "/api/v1/auth/login/")
     loginResponses.push(response.status());
@@ -86,7 +86,7 @@ try {
     await page.waitForTimeout(500);
   if (!tileResponses.some((s) => s === 200 || s === 206))
     throw new Error("no tile came from the map server");
-  pass(`shows the map, with tiles from another origin (${tiles})`);
+  pass("shows the map");
 
   const violations = await page.evaluate(() => window.__csp);
   if (violations.length === 0) pass("no Content-Security-Policy violation");

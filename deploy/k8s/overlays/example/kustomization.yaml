@@ -1,59 +1,22 @@
-# The example overlay: public web address through cert-manager, private API and tiles
-# through Tailscale. Copy it to overlays/local, which git ignores, and put the real names
-# there. The example names end in example.com and mean nothing.
+# Copy this folder to overlays/local, which git ignores, and change it there.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Also for ingress.yaml, which would land in the namespace `default` without it.
 namespace: blip
 resources:
   - ../../base
-  - ../../../backup
   - ingress.yaml
-# Everything an installation has to say. `merge` keeps the other settings of the base.
+  # The nightly backup. Read "Backups" in deploy/README.md first.
+  # - ../../../backup
 configMapGenerator:
-  - name: blip-api-config
-    namespace: blip
+  - name: blip-settings
     behavior: merge
-    literals:
-      - DJANGO_ALLOWED_HOSTS=blip-api.example.ts.net
-      - BLIP_WEB_ORIGINS=https://map.example.com
-      - BLIP_DEFAULT_TIMEZONE=UTC
-      - BLIP_TEXT_PROVIDER=claude
-  - name: blip-web-config
-    namespace: blip
-    behavior: replace
-    files:
-      - config.json
-  - name: blip-web-settings
-    namespace: blip
-    behavior: merge
-    literals:
-      - BLIP_CONNECT_SRC=https://blip-api.example.ts.net https://blip-tiles.example.ts.net
-  - name: blip-tiles-settings
-    namespace: blip
-    behavior: merge
-    literals:
-      - BLIP_WEB_ORIGIN=https://map.example.com
-  - name: blip-backup-config
-    namespace: blip
-    behavior: merge
-    literals:
-      - BLIP_AGE_RECIPIENT=age1-replace-with-the-public-key
-      - BLIP_BACKUP_REMOTE=remote:blip-backups
-images:
-  # Write your registry in newName. The name on the left stays as it is.
-  - name: registry.example.com/blip/api
-    newName: registry.example.com/blip/api
-    newTag: "1.0.0"
-  - name: registry.example.com/blip/web
-    newName: registry.example.com/blip/web
-    newTag: "1.0.0"
-  - name: registry.example.com/blip/backup
-    newName: registry.example.com/blip/backup
-    newTag: "1.0.0"
-patches:
-  - target: { kind: CronJob, name: blip-backup }
-    patch: |-
-      - op: replace
-        path: /spec/timeZone
-        value: UTC
+    envs: [settings.env]
+# Does your default storage class delete the data together with the claim? Then name one that
+# keeps it, before the first install. It cannot be changed afterwards.
+# patches:
+#   - target: { kind: StatefulSet, name: blip-postgres }
+#     patch: |-
+#       - op: add
+#         path: /spec/volumeClaimTemplates/0/spec/storageClassName
+#         value: ...

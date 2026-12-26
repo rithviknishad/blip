@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds both images, runs them with a throwaway Postgres and Redis on this machine, and
-# proves each item of the hosting packet. Prints one PASS or FAIL line per item. Removes
-# everything it started, also after a failure. Needs Docker, kubectl, curl and Node.
+# Starts Blip with deploy/compose.yaml, as a person would, and checks it in both ways: with
+# one address, and with the page on an address of its own. Prints one PASS or FAIL line for
+# each item. Has its own names and ports, and removes everything it started, also after a
+# failure. Needs Docker, kubectl, curl and Node.
 #
 #   deploy/check.sh
 set -euo pipefail
@@ -10,227 +11,165 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 run="check$$"
 work=$(mktemp -d)
-net="blip-$run"
-pg="pg-$run"
-redis="redis-$run"
-api="api-$run"
-web="web-$run"
-tiles="tiles-$run"
 ok=0
 bad=0
 
 pass() { ok=$((ok + 1)); echo "PASS $*"; }
 fail() { bad=$((bad + 1)); echo "FAIL $*"; }
 die() { echo "FAIL $*" >&2; exit 1; }
-
+# The settings of a person come from `.env`. These come from a file of this run only.
+compose() {
+  env -u BLIP_WEB_URL -u BLIP_API_URL docker compose --project-name "blip-$run" --env-file "$work/env" \
+    -f "$here/compose.yaml" -f "$work/folders.yaml" --profile backup "$@"
+}
 cleanup() {
-  docker ps -aq --filter "label=blip-check=$run" | xargs -r docker rm -f >/dev/null 2>&1 || true
-  docker network rm "$net" >/dev/null 2>&1 || true
-  docker image rm -f "blip-check-web:$run" "blip-check-api:$run" "blip-check-backup:$run" >/dev/null 2>&1 || true
+  docker rm -f "blip-$run-one" "blip-$run-taker" >/dev/null 2>&1 || true
+  compose down --volumes --rmi local --timeout 1 >/dev/null 2>&1 || true
+  docker image rm -f "blip-$run/blip-"{web,api,backup}:check >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
-
 free_port() {
   python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
 }
-wait_for() { # wait_for <seconds> <command...>
-  local seconds=$1; shift
-  for _ in $(seq "$seconds"); do
-    if "$@" >/dev/null 2>&1; then return 0; fi
-    sleep 1
-  done
+answers() { # answers <seconds> <url>
+  for _ in $(seq "$1"); do curl -fs -o /dev/null "$2" && return 0; sleep 1; done
   return 1
 }
-# The read-only root of Kubernetes: the same writable folders as an emptyDir.
-readonly_flags=(--read-only --tmpfs /tmp:mode=1777)
 
-command -v docker >/dev/null || die "docker is needed"
-command -v kubectl >/dev/null || die "kubectl is needed"
-command -v node >/dev/null || die "node is needed"
+for tool in docker kubectl curl node; do command -v "$tool" >/dev/null || die "$tool is needed"; done
 docker info >/dev/null 2>&1 || die "docker is not running"
+test -d "$root/frontend/node_modules/@playwright/test" || die "run: npm --prefix frontend ci"
 
-api_port=$(free_port)
-web_port=$(free_port)
-tiles_port=$(free_port)
-web_origin="http://localhost:$web_port"
-api_origin="http://localhost:$api_port"
-tiles_origin="http://localhost:$tiles_port"
-pg_pass=$(openssl rand -hex 16)
+all="http://localhost:$(free_port)"
+page="http://localhost:$(free_port)"
+one="http://localhost:$(free_port)"
+owner=blip-check
 owner_pass=$(openssl rand -hex 16)
-secret_key=$(openssl rand -hex 32)
-owner="blip-check"
+pg_pass=$(openssl rand -hex 32)
+mkdir -p "$work/map" "$work/backups" "$work/rclone" "$work/keys"
+cp "$root/frontend/tests/fixtures/map.pmtiles" "$work/map/city.pmtiles"
+# From the example, so that a setting that is missing there shows here.
+sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$pg_pass/" \
+  -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" "$here/.env.example" > "$work/env"
+cat >> "$work/env" <<ENV
+BLIP_IMAGES=blip-$run
+BLIP_VERSION=check
+BLIP_WEB_URL=$page
+BLIP_API_URL=$all
+BLIP_PORT=127.0.0.1:${all##*:}
+BLIP_PAGE_PORT=127.0.0.1:${page##*:}
+BLIP_MAP_CENTER=9.9712,76.2628
+BLIP_MAP_ZOOM=14
+ENV
+cat > "$work/folders.yaml" <<YAML
+services:
+  web: { volumes: !override ["$work/map:/srv/tiles:ro"] }
+  backup: { volumes: !override ["$work/backups:/backups", "$work/rclone:/etc/rclone:ro"] }
+YAML
 
 echo "Building the images. This takes a few minutes the first time."
-docker build -q -f "$root/deploy/web/Dockerfile" --build-arg VERSION=check \
-  -t "blip-check-web:$run" "$root" >/dev/null
-docker build -q -t "blip-check-api:$run" "$root/backend" >/dev/null
-docker build -q -f "$root/deploy/backup/Dockerfile" -t "blip-check-backup:$run" "$root/deploy/backup" >/dev/null
-pass "both images build, and the backup image too"
+compose build --quiet
+pass "the three images build"
+compose up -d --no-build --quiet-pull >/dev/null 2>&1 || { compose logs --tail 20; die "docker compose up failed"; }
+answers 90 "$all/health/" || { compose logs --tail 20; die "the API does not answer"; }
+pass "docker compose up starts everything, with nothing but .env filled in"
+compose exec -T -e "BLIP_OWNER_PASSWORD=$owner_pass" api python manage.py create_owner "$owner" >/dev/null
 
-# What the images hold. Only the project's own tests are checked; the API image also keeps
-# the tests that some third-party packages ship in its .venv, which are not Blip's.
-api_uid=$(docker run --rm --entrypoint id "blip-check-api:$run" -u)
-web_uid=$(docker run --rm --entrypoint id "blip-check-web:$run" -u)
-# The same numbers as runAsUser in the manifests.
-if [ "$api_uid" = 999 ] && [ "$web_uid" = 101 ]; then
-  pass "both images run as a user that is not root (API $api_uid, page $web_uid)"
-else
-  fail "the images run as API $api_uid and page $web_uid, the manifests say 999 and 101"
-fi
-leaks=$(docker run --rm --entrypoint sh "blip-check-api:$run" -c '
-  test -e /app/.env && echo ".env"
-  test -e /app/docs && echo "docs"
-  find /app -path /app/.venv -prune -o -type d -name tests -print | sed "s/^/tests /"' || true)
-web_leaks=$(docker run --rm --entrypoint sh "blip-check-web:$run" -c '
-  find /usr/share/nginx/html /etc/nginx -name ".env*" -print -o -name "tests" -print -o -name "docs" -print -o -name "*.pmtiles" -print -o -name "config.json" -print' || true)
-if [ -z "$leaks$web_leaks" ]; then
-  pass "neither image holds a .env, a test folder, docs/, a map file or a local config"
-else
-  fail "an image holds: $leaks $web_leaks"
-fi
+# What the images hold. The API image keeps the tests of some third-party packages in .venv.
+ids="$(compose exec -T api id -u) $(compose exec -T web id -u)"
+[ "$ids" = "999 101" ] && pass "both images run as a user that is not root" \
+  || fail "the images run as $ids, the Kubernetes files say 999 101"
+leaks=$(compose exec -T api sh -c 'ls -d /app/.env /app/docs 2>/dev/null; find /app -path /app/.venv -prune -o -type d -name tests -print' || true)
+leaks+=$(compose exec -T web find /usr/share/nginx/html /etc/nginx -name '.env*' -o -name tests -o -name docs -o -name '*.pmtiles' -o -name config.json || true)
+[ -z "$leaks" ] && pass "no image holds a .env, a test folder, docs/, a map or settings" || fail "an image holds: $leaks"
 
-echo "Starting Postgres and Redis, then the API."
-docker network create --label "blip-check=$run" "$net" >/dev/null
-docker run -d --name "$pg" --network "$net" --label "blip-check=$run" \
-  -e POSTGRES_DB=blip -e POSTGRES_USER=blip -e "POSTGRES_PASSWORD=$pg_pass" \
-  postgres:17-alpine postgres -c log_min_error_statement=panic -c log_error_verbosity=terse >/dev/null
-docker run -d --name "$redis" --network "$net" --label "blip-check=$run" \
-  redis:8-alpine redis-server --save "" --appendonly no >/dev/null
-wait_for 60 docker exec "$pg" pg_isready -h 127.0.0.1 -U blip -d blip || die "Postgres did not start"
-wait_for 30 docker exec "$redis" redis-cli ping || die "Redis did not start"
+# The same page without BLIP_WEB_URL and BLIP_API_URL, for the way with one address.
+compose run -d --no-deps --name "blip-$run-one" -e BLIP_WEB_URL= -e BLIP_API_URL= \
+  -p "127.0.0.1:${one##*:}:8080" web >/dev/null 2>&1
+answers 30 "$one/health/" || die "the page with one address does not answer"
 
-env_file="$work/api.env"
-cat > "$env_file" <<ENV
-DJANGO_SETTINGS_MODULE=config.settings.production
-DJANGO_SECRET_KEY=$secret_key
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-DATABASE_URL=postgres://blip:$pg_pass@$pg:5432/blip
-REDIS_URL=redis://$redis:6379
-BLIP_WEB_ORIGINS=$web_origin
-WEB_CONCURRENCY=1
-ENV
-chmod 600 "$env_file"
-
-docker run --rm --name "migrate-$run" --network "$net" --label "blip-check=$run" \
-  "${readonly_flags[@]}" --env-file "$env_file" --entrypoint python "blip-check-api:$run" \
-  manage.py migrate --noinput >/dev/null
-docker run --rm --network "$net" --label "blip-check=$run" "${readonly_flags[@]}" \
-  --env-file "$env_file" -e "BLIP_OWNER_PASSWORD=$owner_pass" --entrypoint python \
-  "blip-check-api:$run" manage.py create_owner "$owner" >/dev/null
-docker run -d --name "$api" --network "$net" --label "blip-check=$run" "${readonly_flags[@]}" \
-  --env-file "$env_file" -p "127.0.0.1:$api_port:8000" "blip-check-api:$run" >/dev/null
-wait_for 60 curl -fs "$api_origin/health/" || die "the API did not answer /health/"
-
-echo "Starting the map server and the page."
-mkdir -p "$work/tiles" "$work/web" "$work/remote" "$work/rclone" "$work/restore"
-chmod 777 "$work/remote" "$work/restore"
-cp "$root/frontend/tests/fixtures/map.pmtiles" "$work/tiles/city.pmtiles"
-docker run -d --name "$tiles" --network "$net" --label "blip-check=$run" "${readonly_flags[@]}" \
-  --tmpfs /var/cache/nginx:mode=1777 --tmpfs /etc/nginx/conf.d:mode=1777 \
-  -e "BLIP_WEB_ORIGIN=$web_origin" \
-  -v "$root/deploy/k8s/base/tiles:/etc/nginx/templates:ro" \
-  -v "$work/tiles:/srv/tiles:ro" -p "127.0.0.1:$tiles_port:8080" \
-  nginxinc/nginx-unprivileged:1.29-alpine >/dev/null
-cat > "$work/web/config.json" <<JSON
-{
-  "api_url": "$api_origin",
-  "tiles_url": "$tiles_origin/city.pmtiles",
-  "map_center": { "latitude": 9.9712, "longitude": 76.2628 },
-  "map_zoom": 14
-}
-JSON
-docker run -d --name "$web" --network "$net" --label "blip-check=$run" "${readonly_flags[@]}" \
-  --tmpfs /var/cache/nginx:mode=1777 --tmpfs /etc/nginx/conf.d:mode=1777 \
-  -e "BLIP_CONNECT_SRC=$api_origin $tiles_origin" \
-  -v "$work/web:/etc/blip:ro" -p "127.0.0.1:$web_port:8080" "blip-check-web:$run" >/dev/null
-wait_for 60 curl -fs "$web_origin/index.html" || die "the page did not answer"
-wait_for 60 curl -fs "$tiles_origin/city.pmtiles" -o /dev/null || die "the map server did not answer"
-
-# Caches and headers of the page.
-index_headers=$(curl -sI "$web_origin/index.html")
-config_headers=$(curl -sI "$web_origin/config.json")
-worker_headers=$(curl -sI "$web_origin/service-worker.js")
-asset=$(docker exec "$web" sh -c 'ls /usr/share/nginx/html/assets | grep "\.js$" | head -1')
-asset_headers=$(curl -sI "$web_origin/assets/$asset")
-if grep -qi "^cache-control: no-store" <<<"$config_headers" \
-  && grep -qi "^cache-control: no-store" <<<"$worker_headers" \
-  && grep -qi "^cache-control: public, max-age=31536000, immutable" <<<"$asset_headers"; then
+head_of() { curl -s -o /dev/null -D - "$@" | tr -d '\r'; }
+asset=$(compose exec -T web sh -c 'ls /usr/share/nginx/html/assets | grep "\.js$" | head -1' | tr -d '\r')
+if grep -qi "^cache-control: no-store" <<<"$(head_of "$page/config.json")" \
+  && grep -qi "^cache-control: no-store" <<<"$(head_of "$page/service-worker.js")" \
+  && grep -qi "^cache-control: public, max-age=31536000, immutable" <<<"$(head_of "$page/assets/$asset")"; then
   pass "/config.json and /service-worker.js are not cached; a file in /assets/ is kept a year"
 else
-  fail "cache headers are not as the packet says"
+  fail "the cache headers are wrong"
 fi
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+closed="$(code "$page/api/v1/user/me/") $(code "$page/health/") $(code "$page/tiles/city.pmtiles") $(code "$all/api/v1/user/me/")"
+[ "$closed" = "404 404 404 401" ] && pass "the page's own port gives no API and no map" || fail "the page's own port answers $closed"
 
-# CORS: the API answers the page's origin, and another origin gets no CORS headers.
-# A preflight, as the browser sends before the sign-in. /health/ is answered before CORS runs.
-preflight() { # preflight <origin>
-  curl -s -o /dev/null -D - -X OPTIONS -H "Origin: $1" -H "Access-Control-Request-Method: POST" \
-    -H "Access-Control-Request-Headers: content-type" "$api_origin/api/v1/auth/login/" \
-    | tr -d '\r' | grep -i "^access-control-allow-origin:" || true
+allowed() { # allowed <origin> <path>: the origin that may read the answer
+  head_of -X OPTIONS -H "Origin: $1" -H "Access-Control-Request-Method: POST" \
+    -H "Access-Control-Request-Headers: content-type" "$all$2" | sed -n 's/^access-control-allow-origin: //Ip'
 }
-allowed=$(preflight "$web_origin")
-other=$(preflight "https://elsewhere.example")
-if echo "$allowed" | grep -q "$web_origin" && [ -z "$other" ]; then
-  pass "the API allows the page's origin and gives no CORS header to another origin"
+cors="$(allowed "$page" /api/v1/auth/login/) $(allowed "$page" /tiles/city.pmtiles)"
+other="$(allowed https://elsewhere.example /api/v1/auth/login/)$(allowed https://elsewhere.example /tiles/city.pmtiles)"
+[ "$cors" = "$page $page" ] && [ -z "$other" ] && pass "the API and the map allow the page's address and no other" \
+  || fail "CORS: allowed=[$cors] other=[$other]"
+
+# A wrong setting stops the container with a sentence, instead of a page that half works.
+wrong=0
+for setting in BLIP_MAP_CENTER=here BLIP_API_URL=blip.example.com "BLIP_WEB_URL=https://a.example/x';" BLIP_MAP_FILE=../city; do
+  said=$(compose run --rm --no-deps -T -e "$setting" web 2>&1 </dev/null) && wrong=1
+  grep -q '^blip: ' <<<"$said" || wrong=1
+done
+[ "$wrong" = 0 ] && pass "a wrong setting stops the page's container and says why" || fail "a wrong setting was accepted: $said"
+
+# The app in WebKit, in both ways at the same time.
+browser() { # browser <page> <api>
+  WEB_URL="$1/" API_URL="$2" BLIP_CHECK_USERNAME="$owner" BLIP_CHECK_PASSWORD="$owner_pass" \
+    FRONTEND_DIR="$root/frontend" node "$here/test/webkit.mjs"
+}
+browser "$one" "$one" > "$work/one.log" 2>&1 & first=$!
+browser "$page" "$all" > "$work/two.log" 2>&1 & second=$!
+for way in "one:$first" "two:$second"; do
+  if wait "${way#*:}"; then pass "WebKit signs in and shows the map (${way%:*})"; else fail "WebKit journey (${way%:*})"; fi
+  cat "$work/${way%:*}.log"
+done
+
+# A new API container can get a new address in the network. The page's container must find it.
+# A second Redis takes the old address, so that the new one is really new.
+address() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps -q api)"; }
+old=$(address)
+compose rm --stop --force api >/dev/null 2>&1
+docker run -d --rm --name "blip-$run-taker" --network "blip-${run}_default" --ip "$old" redis:8-alpine >/dev/null 2>&1 \
+  || compose run -d --no-deps --name "blip-$run-taker" redis >/dev/null 2>&1
+compose up -d --no-build --no-deps api >/dev/null 2>&1
+if answers 60 "$all/health/" && [ "$(address)" != "$old" ]; then
+  pass "an API container with a new address is found without a restart"
 else
-  fail "CORS: allowed=[$allowed] other=[$other]"
+  fail "the new API container is not found (address before $old, now $(address))"
 fi
 
-# The page in WebKit, with the policy in place.
-if (cd "$root/frontend" && test -d node_modules/@playwright/test); then
-  if WEB_URL="$web_origin/" API_URL="$api_origin" TILES_URL="$tiles_origin" \
-    BLIP_CHECK_USERNAME="$owner" BLIP_CHECK_PASSWORD="$owner_pass" \
-    FRONTEND_DIR="$root/frontend" node "$here/test/webkit.mjs"; then
-    pass "WebKit journey: page, sign-in on another origin, map from a third origin, no error"
-  else
-    fail "WebKit journey did not pass (see the lines above)"
-  fi
+# The logs: a search has its words and the middle of the map in its address.
+curl -s -o /dev/null "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6"
+logs=$(compose logs 2>&1)
+if grep -q "GET /api/v1/place/search_external/ 401" <<<"$logs" && ! grep -q -E "findme|12\.3,45\.6" <<<"$logs"; then
+  pass "the logs name the path of a search, but not its words or position"
 else
-  fail "frontend/node_modules is missing. Run: npm --prefix frontend ci"
-fi
-
-# The API's own log: the sign-in from the page's origin was answered 200 on the API.
-# Read whole before searching: grep -q leaves at the first match, and the log that is still
-# being written into the closed pipe would count as a failure.
-api_log=$(docker logs "$api" 2>&1)
-if grep -q "POST /api/v1/auth/login/ 200" <<<"$api_log"; then
-  pass "the API answered the page's sign-in on another origin with 200"
-else
-  fail "the API log has no 200 for the sign-in"
+  fail "the logs hold a search, or no log was read"
 fi
 
 # Backup: encrypted, copied, and restored into a new database with the same rows.
-docker run --rm --entrypoint age-keygen -v "$work/rclone:/out" "blip-check-backup:$run" \
-  -o /out/identity.txt >/dev/null 2>&1 || die "could not make a test key"
-recipient=$(grep '^# public key:' "$work/rclone/identity.txt" | cut -d' ' -f4)
-mv "$work/rclone/identity.txt" "$work/identity.txt"
-printf '[remote]\ntype = local\n' > "$work/rclone/rclone.conf"
-docker run --rm --name "backup-$run" --network "$net" --label "blip-check=$run" \
-  "${readonly_flags[@]}" \
-  -e PGHOST="$pg" -e PGPORT=5432 -e PGUSER=blip -e PGDATABASE=blip -e "PGPASSWORD=$pg_pass" \
-  -e "BLIP_AGE_RECIPIENT=$recipient" -e BLIP_BACKUP_REMOTE=remote:/remote/blip-backups \
-  -e RCLONE_CONFIG=/etc/rclone/rclone.conf \
-  -v "$work/rclone:/etc/rclone:ro" -v "$work/remote:/remote" \
-  "blip-check-backup:$run" /usr/local/bin/backup.sh >"$work/backup.log" 2>&1 \
-  || { cat "$work/backup.log"; die "the backup failed"; }
-archive=$(find "$work/remote/blip-backups/daily" -name 'blip-*.tar.age' | head -1)
-if [ -n "$archive" ] && [ "$(wc -c < "$archive")" -ge 1024 ]; then
-  pass "a backup is made, encrypted, and copied ($(basename "$archive"))"
-else
-  fail "no encrypted backup of at least 1 KiB was copied"
-fi
-cp "$archive" "$work/restore/backup.tar.age"
-
-docker run --rm --name "restore-$run" --network "$net" --label "blip-check=$run" \
-  "${readonly_flags[@]}" \
-  -e "AGE_IDENTITY=/keys/identity.txt" \
-  -e "BLIP_RESTORE_ADMIN_URL=postgres://blip:$pg_pass@$pg:5432/postgres" \
-  -v "$work/identity.txt:/keys/identity.txt:ro" -v "$work/restore:/in:ro" \
-  "blip-check-backup:$run" /usr/local/bin/restore.sh /in/backup.tar.age >"$work/restore.log" 2>&1 \
+backup() { compose run --rm -T --user "$(id -u)" "$@"; }
+backup --entrypoint age-keygen backup > "$work/keys/identity.txt" 2>/dev/null
+BLIP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' "$work/keys/identity.txt" | tr -d '\r')
+export BLIP_AGE_RECIPIENT
+backup backup > "$work/backup.log" 2>&1 || { cat "$work/backup.log"; die "the backup failed"; }
+archive=$(find "$work/backups/daily" -name 'blip-*.tar.age' | head -1)
+[ -n "$archive" ] && [ "$(wc -c < "$archive")" -ge 1024 ] && ! grep -q 'PGDMP' "$archive" \
+  && pass "a backup is made, encrypted, and copied" || fail "no encrypted backup of at least 1 KiB"
+backup -v "$work/keys:/keys:ro" -e AGE_IDENTITY=/keys/identity.txt \
+  -e "BLIP_RESTORE_ADMIN_URL=postgres://blip:$pg_pass@db:5432/postgres" \
+  backup /usr/local/bin/restore.sh "/backups/daily/$(basename "$archive")" > "$work/restore.log" 2>&1 \
   || { cat "$work/restore.log"; die "the restore failed"; }
-restored=$(sed -n 's/.*New database: //p' "$work/restore.log")
+restored=$(sed -n 's/.*New database: //p' "$work/restore.log" | tr -d '\r')
 rows() { # rows <database>: the row count of every table, sorted
-  docker exec -i "$pg" psql -X -A -t -F "$(printf '\t')" -U blip -d "$1" <<'SQL' | sort
+  compose exec -T db psql -X -A -t -U blip -d "$1" <<'SQL' | sort
 select format('select %L, count(*) from %I.%I', table_name, table_schema, table_name)
 from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
 \gexec
@@ -239,21 +178,21 @@ SQL
 source_rows=$(rows blip)
 if [ -n "$restored" ] && [ "$(wc -l <<<"$source_rows")" -gt 10 ] \
   && diff <(echo "$source_rows") <(rows "$restored") >/dev/null; then
-  pass "the backup restores into an empty database ($restored) with the same rows in every table"
+  pass "the backup restores into an empty database with the same rows in every table"
 else
   fail "restored rows do not match the source (restored database: ${restored:-none})"
 fi
 
-# The manifests: the example overlay renders, and the output is valid strict Kubernetes.
-kubectl kustomize "$root/deploy/k8s/overlays/example" > "$work/example.yaml"
+# The Kubernetes files: the example renders, and the output is valid strict Kubernetes.
+kubectl kustomize "$here/k8s/overlays/example" > "$work/example.yaml"
+kubectl kustomize "$here/backup" > "$work/backup.yaml"
 if docker run --rm -v "$work:/w:ro" ghcr.io/yannh/kubeconform:v0.7.0-alpine \
-  -strict -summary /w/example.yaml >"$work/kubeconform.log" 2>&1; then
-  pass "kubectl kustomize deploy/k8s/overlays/example works, and kubeconform -strict accepts it ($(grep -o 'Valid: [0-9]*' "$work/kubeconform.log"))"
+  -strict -summary /w/example.yaml /w/backup.yaml >"$work/kubeconform.log" 2>&1; then
+  pass "kubeconform -strict accepts the Kubernetes files ($(grep -o 'Valid: [0-9]*' "$work/kubeconform.log"))"
 else
   cat "$work/kubeconform.log"
-  fail "kubeconform rejected the example overlay"
+  fail "kubeconform rejected the Kubernetes files"
 fi
-
 # An object without a namespace goes to `default`, where it finds none of the others.
 strays=$(python3 -I -c '
 import re, sys
@@ -261,11 +200,8 @@ for doc in open(sys.argv[1]).read().split("\n---\n"):
     kind, name, space = (re.search(p, doc, re.M) for p in (r"^kind: (\S+)", r"^  name: (\S+)", r"^  namespace: (\S+)"))
     if kind and kind[1] != "Namespace" and not (space and space[1] == "blip"):
         print(kind[1], name[1])' "$work/example.yaml")
-if [ -s "$work/example.yaml" ] && [ -z "$strays" ]; then
-  pass "every object of the example overlay is in the namespace blip"
-else
-  fail "not in the namespace blip: ${strays:-nothing was rendered}"
-fi
+[ -s "$work/example.yaml" ] && [ -z "$strays" ] && pass "every Kubernetes object is in the namespace blip" \
+  || fail "not in the namespace blip: ${strays:-nothing was rendered}"
 
 echo "Checks passed: $ok. Failed: $bad."
 [ "$bad" = 0 ]

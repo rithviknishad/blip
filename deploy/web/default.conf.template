@@ -1,61 +1,78 @@
-# Read by the nginx image at start. ${BLIP_CONNECT_SRC} is filled in from the environment.
-# Each location repeats the security headers, because nginx drops the server's add_header
-# lines in a location that has its own add_header. Keep the copies the same.
+# Filled in by the nginx image at start, from the settings that 16-blip.envsh prepares.
+# Two ports: 8080 has everything, 8081 has the page only. See deploy/README.md.
+#
+# Nothing here is logged: a search has its words and the middle of the map in its address.
+
+map_hash_bucket_size 256;
 
 # The security policy, once. The browser tests of the frontend read it from this line too.
 map "" $policy {
     default "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ${BLIP_CONNECT_SRC}; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 }
 
+# What the page reads first: where the API and the map are.
+map "" $config {
+    default '${BLIP_CONFIG}';
+}
+
+# When the page has its own address, that address may read the map file. No other may.
+map $http_origin $cors_origin {
+    "${BLIP_WEB_URL}" $http_origin;
+    default "";
+}
+
+# Everything: the page, the API and the map.
 server {
     listen 8080;
     server_name _;
-    root /usr/share/nginx/html;
     server_tokens off;
+    access_log off;
 
-    # The deployment's settings. Never cached, so a change shows on the next visit.
-    location = /config.json {
-        alias /etc/blip/config.json;
-        add_header Cache-Control "no-store" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
-        add_header Content-Security-Policy $policy always;
+    # Asked again every 10 seconds, so a new API container is found.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+    location ~ ^/(api|health)/ {
+        set $api ${BLIP_API_UPSTREAM};
+        proxy_pass http://$api;
+        proxy_http_version 1.1;
+        # One fixed name, so the API needs no setting for the address people use.
+        proxy_set_header Host blip-api;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        client_max_body_size 3m;
+        error_log /dev/stderr crit;
     }
 
-    # Never cached: the page must always find the newest files.
-    location = /service-worker.js {
-        add_header Cache-Control "no-store" always;
+    # Read in pieces, with Range requests.
+    location /tiles/ {
+        alias /srv/tiles/;
+        add_header Access-Control-Allow-Origin $cors_origin always;
+        add_header Access-Control-Expose-Headers "Content-Length, Content-Range, Accept-Ranges, ETag" always;
+        add_header Vary "Origin" always;
         add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
-        add_header Content-Security-Policy $policy always;
+        if ($request_method = OPTIONS) {
+            add_header Access-Control-Allow-Origin $cors_origin always;
+            add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
+            add_header Access-Control-Allow-Headers "Range" always;
+            add_header Access-Control-Max-Age 600 always;
+            return 204;
+        }
     }
 
-    location = /index.html {
-        add_header Cache-Control "no-store" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
-        add_header Content-Security-Policy $policy always;
+    include /etc/nginx/blip/page.conf;
+}
+
+# The page only, for a public address. No API and no map answer here.
+server {
+    listen 8081;
+    server_name _;
+    server_tokens off;
+    access_log off;
+
+    location ~ ^/(api|health|tiles)/ {
+        return 404;
     }
 
-    # Built files have a hash in their name, so they can be kept for a year.
-    location /assets/ {
-        # Without `always`: a file that is missing during an update must not be kept a year.
-        add_header Cache-Control "public, max-age=31536000, immutable";
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
-        add_header Content-Security-Policy $policy always;
-    }
-
-    # Any other path is the app's own: its screens are routes in the page.
-    location / {
-        try_files $uri /index.html;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "no-referrer" always;
-        add_header Permissions-Policy "geolocation=(self), microphone=(self), camera=()" always;
-        add_header Content-Security-Policy $policy always;
-    }
+    include /etc/nginx/blip/page.conf;
 }

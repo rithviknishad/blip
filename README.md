@@ -6,7 +6,21 @@ Built for one person, on an iPhone first and a desktop second. See [BUILD.md](BU
 
 To see the idea, open [docs/design/prototype/prototype.html](docs/design/prototype/prototype.html) in a browser. It works offline.
 
-## Try it on this computer
+## Run it
+
+With Docker, on any machine:
+
+```
+git clone https://github.com/rithviknishad/blip.git
+cd blip/deploy
+cp .env.example .env        # fill in the two passwords
+docker compose up -d
+docker compose exec api python manage.py create_owner me
+```
+
+Open http://localhost:8080. [deploy/README.md](deploy/README.md) says how to reach it from a phone, and how to add the AI, a map and backups. It also covers Kubernetes.
+
+## Work on it on this computer
 
 1. Put `ANTHROPIC_API_KEY` in a file `.env` in this folder. Git ignores it.
 2. Make your account. It asks for a password:
@@ -26,14 +40,6 @@ To see the idea, open [docs/design/prototype/prototype.html](docs/design/prototy
    npm --prefix frontend run dev
    ```
 
-To put it on a server, see [deploy/README.md](deploy/README.md).
+Before you hand in a change, run `make check`. It needs Docker, [uv](https://docs.astral.sh/uv/) and Node 24 or later.
 
-## Work on it
-
-```
-make check
-```
-
-needs Docker, [uv](https://docs.astral.sh/uv/) and Node 24 or later.
-
-The architecture follows [Care](https://github.com/ohcnetwork/care) and [care_fe](https://github.com/ohcnetwork/care_fe), both MIT licensed. Map data © OpenStreetMap contributors.
+The architecture follows [Care](https://github.com/ohcnetwork/care) and [care_fe](https://github.com/ohcnetwork/care_fe), both MIT licensed. The files adapted from them say so, and the licence texts are in [LICENSES](LICENSES). Map data © OpenStreetMap contributors.

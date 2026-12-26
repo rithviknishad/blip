@@ -27,6 +27,8 @@ The Place journey runs in Safari's engine with the page and the API on different
 
 A stranger who finds the page sees a login screen that cannot reach anything. Harder: the first visit in Chrome shows a permission question, HTTPS certificates are needed on the private host, and "can't reach Blip" must be a clear message of its own.
 
+**Changed by ADR 0024 (2026-12-26):** this split is now a choice of two settings. The default is one address for everything. The map comes from the API's address, and has no address of its own.
+
 ## Reopen if
 
 Safari blocks the call, or public access to the API is wanted.

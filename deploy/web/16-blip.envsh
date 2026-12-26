@@ -1,0 +1,40 @@
+#!/bin/sh
+# Read by the nginx image at start, before it fills in default.conf.template. Turns the few
+# settings a person writes into the ones nginx needs, and stops on one that is wrong.
+#
+#   BLIP_WEB_URL, BLIP_API_URL   Leave both empty when everything has one address. When the
+#                                page has its own address: where the page is, and where the
+#                                API and the map are. With scheme, without a path.
+#   BLIP_MAP_CENTER, BLIP_MAP_ZOOM   where the map opens, such as 48.2,16.4 and 12
+#   BLIP_MAP_FILE                the file in /srv/tiles
+#   BLIP_CONNECT_SRC             more addresses the page may call, separated by spaces
+#   BLIP_API_UPSTREAM            the API as this container reaches it, host:port
+
+blip_stop() { echo "blip: $1" >&2; exit 1; }
+blip_is() { printf '%s\n' "$2" | grep -Eqx -- "$1"; }
+
+BLIP_WEB_URL=${BLIP_WEB_URL:-}; BLIP_WEB_URL=${BLIP_WEB_URL%/}
+BLIP_API_URL=${BLIP_API_URL:-}; BLIP_API_URL=${BLIP_API_URL%/}
+# The same address twice means one address.
+[ "$BLIP_API_URL" != "$BLIP_WEB_URL" ] || BLIP_API_URL=
+BLIP_API_UPSTREAM=${BLIP_API_UPSTREAM:-api:8000}
+blip_file=${BLIP_MAP_FILE:-city.pmtiles}
+blip_center=${BLIP_MAP_CENTER:-0,0}
+blip_zoom=${BLIP_MAP_ZOOM:-2}
+
+blip_origin='https?://[A-Za-z0-9.-]+(:[0-9]+)?'
+for blip_url in $BLIP_WEB_URL $BLIP_API_URL ${BLIP_CONNECT_SRC:-}; do
+  blip_is "(https?|wss?)://[A-Za-z0-9.*-]+(:[0-9]+)?" "$blip_url" \
+    || blip_stop "write an address like https://blip.example.com, not $blip_url"
+done
+[ -z "$BLIP_WEB_URL" ] || blip_is "$blip_origin" "$BLIP_WEB_URL" || blip_stop "BLIP_WEB_URL needs http or https"
+[ -z "$BLIP_API_URL" ] || blip_is "$blip_origin" "$BLIP_API_URL" || blip_stop "BLIP_API_URL needs http or https"
+[ -z "$BLIP_API_URL" ] || [ -n "$BLIP_WEB_URL" ] || blip_stop "BLIP_API_URL is set, so set BLIP_WEB_URL too"
+blip_is '[A-Za-z0-9._-]+:[0-9]+' "$BLIP_API_UPSTREAM" || blip_stop "BLIP_API_UPSTREAM is not host:port"
+blip_is '[A-Za-z0-9._-]+\.pmtiles' "$blip_file" || blip_stop "BLIP_MAP_FILE is not a name like city.pmtiles"
+blip_is '-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?' "$blip_center" || blip_stop "BLIP_MAP_CENTER is not latitude,longitude"
+blip_is '[0-9]+(\.[0-9]+)?' "$blip_zoom" || blip_stop "BLIP_MAP_ZOOM is not a number"
+
+BLIP_CONNECT_SRC="$BLIP_API_URL ${BLIP_CONNECT_SRC:-}"
+BLIP_CONFIG="{\"api_url\":\"$BLIP_API_URL\",\"tiles_url\":\"$BLIP_API_URL/tiles/$blip_file\",\"map_center\":{\"latitude\":${blip_center%,*},\"longitude\":${blip_center#*,}},\"map_zoom\":$blip_zoom}"
+export BLIP_WEB_URL BLIP_API_UPSTREAM BLIP_CONNECT_SRC BLIP_CONFIG

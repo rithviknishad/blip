@@ -1,3 +1,5 @@
+# The front door. Port 80 has everything: the page, the API and the map. Port 8081 has the
+# page only, for a public address.
 apiVersion: v1
 kind: Service
 metadata:
@@ -9,13 +11,29 @@ spec:
     - name: http
       port: 80
       targetPort: 8080
+    - name: page-only
+      port: 8081
+      targetPort: 8081
+---
+# Holds the .pmtiles file. Copying it there is a step of the first install, in the README.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: blip-map
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: blip-web
 spec:
-  replicas: 2
+  replicas: 1
+  # The volume is for one pod at a time on many clusters.
+  strategy: { type: Recreate }
   selector:
     matchLabels:
       app: blip-web
@@ -27,6 +45,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
+        fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -34,9 +53,16 @@ spec:
           image: blip-web
           ports:
             - containerPort: 8080
+            - containerPort: 8081
           envFrom:
             - configMapRef:
-                name: blip-web-settings
+                name: blip-settings
+          env:
+            - name: NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            # The full name, because nginx does not try the short ones.
+            - name: BLIP_API_UPSTREAM
+              value: blip-api.$(NAMESPACE).svc.cluster.local:8000
           readinessProbe:
             httpGet: { path: /index.html, port: 8080 }
             periodSeconds: 10
@@ -49,22 +75,17 @@ spec:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { memory: 128Mi }
           volumeMounts:
-            - name: settings
-              mountPath: /etc/blip
-              readOnly: true
+            - name: map
+              mountPath: /srv/tiles
             - name: tmp
               mountPath: /tmp
-            - name: nginx-cache
-              mountPath: /var/cache/nginx
             - name: nginx-conf
               mountPath: /etc/nginx/conf.d
       volumes:
-        - name: settings
-          configMap:
-            name: blip-web-config
+        - name: map
+          persistentVolumeClaim:
+            claimName: blip-map
         - name: tmp
-          emptyDir: {}
-        - name: nginx-cache
           emptyDir: {}
         - name: nginx-conf
           emptyDir: {}

@@ -1,5 +1,5 @@
-# The Blip stack, in namespace blip. Hostnames are examples; an overlay sets the real ones,
-# and the real overlay lives in overlays/local, which git ignores.
+# Blip on any Kubernetes. It asks for a default storage class and nothing else: how people
+# reach the service blip-web is up to the overlay.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: blip
@@ -7,40 +7,26 @@ resources:
   - namespace.yaml
   - api.yaml
   - web.yaml
-  - tiles.yaml
   - postgres.yaml
   - redis.yaml
   - network-policy.yaml
 configMapGenerator:
-  - name: blip-api-config
+  # Every setting that is not a secret, for all parts. An overlay changes them.
+  - name: blip-settings
     literals:
-      - DJANGO_SETTINGS_MODULE=config.settings.production
-      - DJANGO_ALLOWED_HOSTS=api.example.com
-      - BLIP_WEB_ORIGINS=https://map.example.com
-      - REDIS_URL=redis://blip-redis:6379
-      - WEB_CONCURRENCY=1
-      # The AI is off until an overlay names a provider and the secret has its key.
+      - BLIP_WEB_URL=
+      - BLIP_API_URL=
+      - BLIP_MAP_CENTER=0,0
+      - BLIP_MAP_ZOOM=2
+      - BLIP_MAP_FILE=city.pmtiles
+      - BLIP_DEFAULT_TIMEZONE=UTC
       - BLIP_TEXT_PROVIDER=off
-      - BLIP_STT_PROVIDER=off
-      - BLIP_TTS_PROVIDER=off
       - BLIP_SEARCH_PROVIDER=osm
       - BLIP_MONTHLY_LIMIT=10
-  - name: blip-web-config
-    files:
-      - config.json=web/config.json
-  - name: blip-web-settings
-    literals:
-      - BLIP_CONNECT_SRC=https://api.example.com https://tiles.example.com
-  - name: blip-tiles-config
-    files:
-      - default.conf.template=tiles/default.conf.template
-  - name: blip-tiles-settings
-    literals:
-      - BLIP_WEB_ORIGIN=https://map.example.com
 images:
   - name: blip-api
-    newName: registry.example.com/blip/api
-    newTag: latest
+    newName: ghcr.io/rithviknishad/blip-api
+    newTag: "0.1.0"
   - name: blip-web
-    newName: registry.example.com/blip/web
-    newTag: latest
+    newName: ghcr.io/rithviknishad/blip-web
+    newTag: "0.1.0"
