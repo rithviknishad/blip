@@ -183,6 +183,8 @@ describe("the bar", () => {
       "Offline. Changes need a connection.",
     );
     expect(field()).toBeDisabled();
+    // The form cannot save either.
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("server unreachable says so, and the field is disabled", () => {

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue, useStore } from "jotai";
-import { MicIcon, SendIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, MicIcon, XIcon } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -107,6 +107,7 @@ export function CommandBar() {
   } as const;
   // While a sheet is open beside the map, the sheet already says it: one notice, never two.
   const showOffLine = mode !== "on" && insets.left === 0;
+  const reachable = mode !== "offline" && mode !== "unreachable";
 
   // Focus that moves inside the bar keeps the suggestions, so Tab and VoiceOver can reach them.
   const leaveBar = (event: FocusEvent<HTMLDivElement>) => {
@@ -164,14 +165,20 @@ export function CommandBar() {
         </div>
       )}
       {showOffLine && (
-        <p className="glass m-0 px-3.5 py-2.5" role="status">
+        <p
+          className={cn("glass m-0 px-3.5 py-2.5", !reachable && "text-warn")}
+          role="status"
+        >
           {offLine[mode]}{" "}
-          <Link
-            to="/missions/new"
-            className="inline-flex min-h-12 items-center"
-          >
-            {t("director:add_by_form")}
-          </Link>
+          {/* Without a connection the form cannot save either. */}
+          {reachable && (
+            <Link
+              to="/missions/new"
+              className="inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring"
+            >
+              {t("director:add_by_form")}
+            </Link>
+          )}
         </p>
       )}
       <form className="bar" onSubmit={submit}>
@@ -192,16 +199,16 @@ export function CommandBar() {
           />
           <button
             type="submit"
-            className="send"
+            className="send disabled:opacity-50"
             aria-label={t("director:send")}
             disabled={!enabled || thinking}
           >
-            <SendIcon aria-hidden />
+            <ArrowUpIcon aria-hidden />
           </button>
         </label>
         <button
           type="button"
-          className="mic"
+          className="mic disabled:bg-hud-raised disabled:bg-none disabled:text-ink-soft disabled:shadow-none"
           aria-label={t("voice:talk")}
           disabled={!enabled}
           onClick={() => input.current?.focus()}
