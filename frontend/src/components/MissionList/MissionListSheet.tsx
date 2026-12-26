@@ -19,10 +19,9 @@ export function MissionListSheet() {
   const close = () => void navigate({ to: "/" });
 
   return (
-    <HudSheet label={t("mission:list_title")} onClose={close} tall>
-      <SheetHeader title={t("mission:list_title")} />
-      <SheetBody>
-        <div className="flex justify-end">
+    <main>
+      <HudSheet label={t("mission:list_title")} onClose={close} tall>
+        <SheetHeader title={t("mission:list_title")}>
           <Link
             to="/settings"
             aria-label={t("settings:title")}
@@ -30,18 +29,20 @@ export function MissionListSheet() {
           >
             <SettingsIcon aria-hidden />
           </Link>
-        </div>
-        <ConnectionNote />
-        <MissionList selectedId={null} />
-      </SheetBody>
-      <SheetFooter>
-        <Link
-          to="/missions/new"
-          className={cn(buttonVariants({ variant: "primary" }), "focus-ring")}
-        >
-          {t("mission:new_title")}
-        </Link>
-      </SheetFooter>
-    </HudSheet>
+        </SheetHeader>
+        <SheetBody>
+          <ConnectionNote />
+          <MissionList selectedId={null} />
+        </SheetBody>
+        <SheetFooter>
+          <Link
+            to="/missions/new"
+            className={cn(buttonVariants({ variant: "primary" }), "focus-ring")}
+          >
+            {t("mission:new_title")}
+          </Link>
+        </SheetFooter>
+      </HudSheet>
+    </main>
   );
 }

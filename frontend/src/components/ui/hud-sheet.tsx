@@ -169,10 +169,12 @@ interface SheetHeaderProps {
   title: ReactNode;
   /** Shown as an arrow before the title. */
   onBack?: () => void;
+  /** One icon button or link, before the close button. */
+  children?: ReactNode;
 }
 
 /** The title row. It takes the focus when the sheet's content changes. */
-export function SheetHeader({ title, onBack }: SheetHeaderProps) {
+export function SheetHeader({ title, onBack, children }: SheetHeaderProps) {
   const { t } = useTranslation();
   const sheet = useContext(SheetContext);
   if (!sheet) throw new Error("Use SheetHeader inside HudSheet");
@@ -196,6 +198,7 @@ export function SheetHeader({ title, onBack }: SheetHeaderProps) {
       >
         {title}
       </h1>
+      {children}
       <Button
         variant="icon"
         aria-label={t("actions.close")}

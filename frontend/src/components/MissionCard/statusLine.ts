@@ -35,6 +35,17 @@ function lastDayText(end: LocalDateTime, now: LocalDateTime) {
   return dayText(`${addDays(dateOf(end), -1)}T00:00`, now);
 }
 
+/** Without a start time any hour of that day is fine, so it names the day. */
+function nextText(
+  start: LocalDateTime,
+  now: LocalDateTime,
+  { window_start }: WorldMission,
+) {
+  return start.endsWith("T00:00") && window_start === null
+    ? dayText(start, now)
+    : whenText(start, now);
+}
+
 /**
  * The one line that says why a mission is in its state, in words. The engine
  * decides the state; this only says it.
@@ -103,7 +114,7 @@ export function statusLine(mission: WorldMission, world: World): StatusLine {
       if (derived.unlocks_at)
         return {
           key: "status_next",
-          values: { time: whenText(derived.unlocks_at, now) },
+          values: { time: nextText(derived.unlocks_at, now, mission) },
           tone: "plain",
         };
       return plain("status_nothing");

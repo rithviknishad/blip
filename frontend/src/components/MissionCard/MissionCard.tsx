@@ -105,7 +105,7 @@ function CardShell({
       {children}
     </section>
   );
-  return docked ? card : <div className="bottom">{card}</div>;
+  return <main className={docked ? undefined : "bottom"}>{card}</main>;
 }
 
 /** Everything the card shows about one mission that the world has. */
@@ -194,7 +194,7 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   );
   const goToBlocker = (
     <Button
-      variant="primary"
+      variant="secondary"
       className="min-w-0 flex-1"
       // Going to another card writes nothing, so it is not held back.
       onClick={() =>

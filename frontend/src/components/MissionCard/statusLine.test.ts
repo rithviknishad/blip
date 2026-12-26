@@ -93,6 +93,25 @@ describe("statusLine", () => {
       values: { time: "tomorrow, 10:00 AM" },
       tone: "plain",
     });
+    // No start time: any hour of that day, not "12:00 AM".
+    expect(at("dormant", { unlocks_at: "2026-12-29T00:00" })).toEqual({
+      key: "status_next",
+      values: { time: "tomorrow" },
+      tone: "plain",
+    });
+    const midnight = {
+      ...missionOf(
+        "m",
+        "Watch the sky",
+        derivedOf("dormant", { unlocks_at: "2026-12-29T00:00" }),
+      ),
+      window_start: "00:00",
+    };
+    expect(statusLine(midnight, worldOf([midnight]))).toEqual({
+      key: "status_next",
+      values: { time: "tomorrow, 12:00 AM" },
+      tone: "plain",
+    });
     expect(at("dormant")).toEqual({
       key: "status_nothing",
       values: {},
