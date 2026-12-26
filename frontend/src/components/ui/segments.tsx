@@ -11,7 +11,7 @@ interface SegmentsProps<Value extends string | number> extends Omit<
   options: readonly { value: Value; label: string }[];
 }
 
-/** One choice out of a few short words, side by side. */
+/** One choice out of a few short words, side by side. More than 4 take two rows. */
 export function Segments<Value extends string | number>({
   className,
   options,
@@ -33,7 +33,10 @@ export function Segments<Value extends string | number>({
           key={value}
           value={value}
           aria-label={label}
-          className="grid min-h-(--tap) flex-1 cursor-pointer place-items-center rounded-[12px] px-1.5 text-sm font-semibold focus-ring data-checked:bg-ink data-checked:text-ink-on-bright"
+          className={cn(
+            "grid min-h-(--tap) flex-1 cursor-pointer place-items-center rounded-[12px] px-1.5 text-center text-sm font-semibold focus-ring data-checked:bg-ink data-checked:text-ink-on-bright",
+            options.length > 4 && "basis-[30%]",
+          )}
         >
           {label}
         </Radio.Root>
