@@ -44,7 +44,7 @@ export function DialogTitle({
 }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("disp pr-12 text-xl uppercase", className)}
+      className={cn("disp pr-12 text-lg", className)}
       {...props}
     />
   );

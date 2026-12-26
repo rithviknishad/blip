@@ -150,7 +150,7 @@ export function HudSheet({
         style={offset ? { transform: `translateY(${offset}px)` } : undefined}
         className={cn(
           // The on-screen keyboard covers the page, so the sheet stands on it.
-          "sheet bottom-(--keyboard) max-h-[min(84%,760px,calc(100%-var(--keyboard)-var(--safe-t)-12px))] lg:bottom-5 lg:max-h-none",
+          "sheet bottom-(--keyboard) max-h-[min(84%,760px,calc(100%-var(--keyboard)-var(--safe-t)-12px))] lg:bottom-3 lg:max-h-none",
           tall && "h-full lg:h-auto",
           !offset &&
             "transition-[translate,opacity,visibility] duration-(--t-mid)",
@@ -220,7 +220,7 @@ export function SheetFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex shrink-0 gap-2.5 border-t border-hud-line px-5 pt-3 pb-[calc(var(--safe-b)+18px)]",
+        "flex shrink-0 gap-2 border-t border-hud-line px-4 pt-3 pb-[calc(var(--safe-b)+14px)]",
         className,
       )}
       {...props}

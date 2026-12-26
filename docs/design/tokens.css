@@ -1,61 +1,65 @@
-/* Blip design tokens. Frozen after Phase 0. frontend/src/style/index.css imports this file; do not copy values out of it.
-   The HUD stays dark in every map theme, so text contrast is the same at noon and at midnight. Only the map changes with the hour.
+/* Blip design tokens, second version (ADR 0026). frontend/src/style/index.css imports this file; do not copy values out of it.
+   Quiet neutral surfaces, hairlines and one typeface, so that the map is the colourful thing on screen.
+   The HUD stays dark in every map theme, so text contrast is the same at noon and at midnight.
    Contrast is checked by docs/design/check-contrast.mjs. */
 :root {
-  /* HUD surfaces */
-  --hud: #140d26;              /* solid sheets, forms */
-  --hud-glass: rgb(20 13 38 / 0.88); /* panels over the map, with blur 14px */
-  --hud-raised: #251a43;       /* inputs, cards inside a sheet */
-  --hud-press: #35265e;        /* pressed and hovered */
-  --hud-line: rgb(214 196 255 / 0.18);
-  --scrim: rgb(9 5 20 / 0.55);
+  /* Surfaces */
+  --hud: #121115;              /* sheets, forms, marker plates */
+  --hud-glass: rgb(18 17 21 / 0.86); /* panels over the map, with blur 20px */
+  --hud-raised: #1c1b21;       /* fields, tiles */
+  --hud-press: #2a2830;        /* pressed, hovered, chosen */
+  --hud-line: rgb(255 255 255 / 0.1);
+  --hud-line-strong: rgb(255 255 255 / 0.18); /* outlines of controls */
+  --scrim: rgb(8 7 10 / 0.6);
 
-  /* Text on HUD surfaces */
-  --ink: #fbf7ff;
-  --ink-soft: #cbbfe8;
-  --ink-faint: #9f91c4;        /* 14 px and up only */
-  --ink-on-bright: #1b1430;    /* on any kind colour, --route or --sun */
+  /* Text */
+  --ink: #f8f7fa;
+  --ink-soft: #bab7c4;
+  --ink-faint: #9693a1;        /* hints and placeholders */
+  --ink-on-bright: #17151c;    /* on --ink, any kind colour, --route or --sun */
 
-  /* Meaning */
-  --kind-main: #ffb020;
-  --kind-chore: #3ddc97;
-  --kind-exploration: #b18cff;
-  --kind-suggestion: #5ad7f2;  /* "?" side missions, Phase 3 */
+  /* Meaning. Colour is for this, never for decoration */
+  --kind-main: #ffb224;
+  --kind-chore: #3fd391;
+  --kind-exploration: #ab8ffc;
+  --kind-suggestion: #5ad0f2;  /* "?" side missions, Phase 3 */
   --route: #ff6b5e;
-  --me: #5ad7f2;
-  --sun: linear-gradient(100deg, #ff6b5e 0%, #ff8f4a 48%, #ffb020 100%); /* the one primary action on screen */
-  --danger: #ff8fa3;
+  --me: #5ad0f2;
+  --sun: linear-gradient(120deg, #ff6b5e 0%, #ff8f4a 50%, #ffb224 100%); /* the mic and the mission-complete moment only */
+  --danger: #ff8d9b;
   --warn: #ffd166;
 
-  /* Type */
+  /* Type. Sentence case, one family. The display face is for the banner, markers and map labels */
   --font-body: "Figtree Variable", "Figtree", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Figtree Variable", system-ui, sans-serif;
-  --text-xs: 0.8125rem;  /* 13: map-scale captions only */
-  --text-sm: 0.9375rem;  /* 15 */
-  --text-md: 1.0625rem;  /* 17: body. Inputs must be 16 px or more, or iOS zooms the page */
-  --text-lg: 1.375rem;   /* 22: objective line, display face */
-  --text-xl: 1.875rem;   /* 30: sheet titles, display face */
-  --text-2xl: 3.25rem;   /* 52: mission-complete banner, display face */
+  --text-xs: 0.75rem;     /* 12: map-scale captions, keys */
+  --text-sm: 0.8125rem;   /* 13: second lines, labels */
+  --text-md: 0.9375rem;   /* 15: body */
+  --text-field: 1rem;     /* 16: every field. Smaller, and iOS zooms the page */
+  --text-lg: 1.0625rem;   /* 17: titles of sheets and cards */
+  --text-xl: 1.375rem;    /* 22: the name on the login page */
+  --text-2xl: 2.75rem;    /* 44: mission-complete banner, display face */
 
   /* Space: 4 px steps */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
 
-  /* Touch */
-  --tap: 48px;           /* smallest primary target */
-  --tap-hero: 64px;      /* mic and Start */
+  /* Touch. What is seen may be smaller than what is tapped */
+  --tap: 44px;
+  --tap-main: 48px;      /* the main action, used on the move */
+  --bar: 56px;           /* the command bar */
 
-  /* Shape. The slant is the signature: banner, objective tag and Start use it. Everything else is a plain rounded box */
-  --radius-sm: 10px; --radius-md: 16px; --radius-lg: 24px;
-  --slant: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  /* Shape */
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+  --slant: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); /* the banner only */
 
-  /* Depth */
-  --shadow-hud: 0 10px 30px rgb(9 5 20 / 0.45), 0 0 0 1px var(--hud-line);
-  --glow-route: 0 0 24px rgb(255 107 94 / 0.55);
+  /* Depth: a hairline and a soft shadow, never a heavy one */
+  --shadow-hud: 0 0 0 1px var(--hud-line), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.24);
+  --glow-route: 0 0 16px rgb(255 107 94 / 0.4);
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drop: cubic-bezier(0.34, 1.56, 0.64, 1); /* a marker landing */
-  --t-fast: 140ms; --t-mid: 260ms; --t-slow: 520ms;
+  --t-fast: 120ms; --t-mid: 220ms; --t-slow: 480ms;
   --t-banner: 1800ms;    /* whole life of the mission-complete banner */
   --hud-idle: 6000ms;    /* no touch for this long fades secondary controls */
 

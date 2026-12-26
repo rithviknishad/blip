@@ -24,6 +24,7 @@ import { callApi } from "@/Utils/request/query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
+import { ChevronRightIcon } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -36,7 +37,7 @@ const money = new Intl.NumberFormat("en", {
 /** One row of the sheet: a line above it, and its controls on one line. */
 const block = "grid gap-2 border-t border-hud-line py-3";
 const inline = "flex min-h-(--tap) items-center justify-between gap-4";
-const name = "font-semibold";
+const name = "font-medium";
 
 /** Every zone of the platform. The user's own is added when it is missing. */
 function zonesWith(saved: string): string[] {
@@ -200,6 +201,10 @@ export function SettingsSheet() {
                 className={cn(inline, "rounded-md focus-ring")}
               >
                 <span className={name}>{t("places")}</span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4.5 text-ink-faint"
+                />
               </Link>
             </div>
 

@@ -15,7 +15,7 @@ export function EmptyState({
   return (
     <div className="grid justify-items-center gap-2.5 px-2.5 py-11 text-center text-ink-soft">
       {icon}
-      {title && <h2 className="disp text-xl text-ink uppercase">{title}</h2>}
+      {title && <h2 className="disp text-lg text-ink">{title}</h2>}
       <p className="max-w-xs text-pretty">{text}</p>
       {children && (
         <div className="mt-2 flex flex-wrap justify-center gap-3 text-ink">

@@ -24,7 +24,7 @@ export function ToggleGroupItem<Value extends string>({
     <TogglePrimitive
       data-slot="toggle-group-item"
       className={cn(
-        "min-h-(--tap) min-w-0 flex-1 rounded-[12px] text-sm font-semibold focus-ring data-pressed:bg-ink data-pressed:text-ink-on-bright",
+        "min-h-(--tap) min-w-0 flex-1 rounded-sm text-sm font-medium text-ink-soft focus-ring data-pressed:bg-hud-press data-pressed:text-ink data-pressed:shadow-[0_0_0_1px_var(--hud-line-strong)]",
         className,
       )}
       {...props}

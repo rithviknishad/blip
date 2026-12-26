@@ -48,10 +48,10 @@ export function AppLayout() {
           // On a small screen the day has no room beside the objective.
           "top max-xl:[&>.today]:hidden",
           // A docked sheet is wider than the board.
-          inSheet && "lg:left-115",
+          inSheet && "lg:left-106",
         )}
       >
-        <div className="objective max-w-full">
+        <div className="objective glass max-w-full">
           <ObjectiveTag />
           {/* A sheet of a phone would cut it in half. */}
           <div hidden={inSheet && !docked}>
@@ -65,7 +65,7 @@ export function AppLayout() {
       <div
         className={cn(
           "group/bottom bottom mb-(--keyboard)",
-          inSheet && "lg:left-115",
+          inSheet && "lg:left-106",
         )}
       >
         {/* A card makes room while the user types. */}

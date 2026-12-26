@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="suggestion, available">
-<path d="M40.16 7.429789544623205 A24 24 0 1 1 23.84 7.429789544623205 L32 -1.6799999999999997 Z" fill="#140d26" stroke="#140d26" stroke-width="4" stroke-linejoin="round"/>
-<path d="M39.14 10.251065851545306 A21 21 0 1 1 24.86 10.251065851545306 L32 2.2799999999999976 Z" fill="#5ad7f2" fill-opacity="1" stroke="#5ad7f2" stroke-opacity="1" stroke-width="0" stroke-linejoin="round"/>
-<text x="32" y="37.6" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700" font-size="22" fill="#1b1430">?</text>
+<path d="M40.16 7.429789544623205 A24 24 0 1 1 23.84 7.429789544623205 L32 -1.6799999999999997 Z" fill="#121115" stroke="#121115" stroke-width="2" stroke-linejoin="round"/>
+<path d="M39.14 10.251065851545306 A21 21 0 1 1 24.86 10.251065851545306 L32 2.2799999999999976 Z" fill="#5ad0f2" fill-opacity="1" stroke="#5ad0f2" stroke-opacity="1" stroke-width="0" stroke-linejoin="round"/>
+<text x="32" y="37.6" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700" font-size="22" fill="#17151c">?</text>
 </svg>

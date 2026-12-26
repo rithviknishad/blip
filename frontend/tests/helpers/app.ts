@@ -130,14 +130,14 @@ export async function expectAccessible(page: Page) {
  */
 export function quietConsole(page: Page, allowed: RegExp[] = []) {
   const logged: string[] = [];
-  // Says only that the machine is slow, and GitHub's machines are.
-  if (process.env.CI)
-    allowed = [...allowed, /preloaded using link preload but not used within/];
+  // Vite preloads only what it imports in the same moment, so this sentence of
+  // Safari's engine can only mean that the machine was busy.
+  const busy = /preloaded using link preload but not used within/;
   page.on("console", (message) => {
     const text = `${message.type()}: ${message.text()}`;
     if (
       (message.type() === "error" || message.type() === "warning") &&
-      !allowed.some((pattern) => pattern.test(text))
+      ![...allowed, busy].some((pattern) => pattern.test(text))
     )
       logged.push(text);
   });

@@ -4,7 +4,7 @@ import { useAtomValue } from "jotai";
 import { Toaster as Sonner } from "sonner";
 
 /** The command bar with its space below. On a phone the legend is above it. */
-const BAR = 98;
+const BAR = 84;
 const LEGEND = 54;
 /** A panel higher than this part of the screen leaves no room above it. */
 const HIGH = 0.6;
@@ -15,7 +15,7 @@ function usePlace(): { top?: string; bottom?: string } {
   // Picking a spot has its own buttons at the top and at the bottom.
   const picking = useAtomValue(pickingAtom);
   const { bottom: panel } = useAtomValue(mapInsetsAtom);
-  if (docked) return { bottom: `${picking ? 104 : BAR}px` };
+  if (docked) return { bottom: `${picking ? 92 : BAR}px` };
   if (picking) return { top: "calc(var(--safe-t) + 92px)" };
   if (panel > window.innerHeight * HIGH)
     return { top: "calc(var(--safe-t) + 12px)" };
@@ -37,7 +37,7 @@ export function Toaster() {
       position={place.top ? "top-center" : "bottom-center"}
       visibleToasts={1}
       // In the middle of the bar, which has the board to its left.
-      style={docked ? { left: "calc(50% + 186px)" } : undefined}
+      style={docked ? { left: "calc(50% + 166px)" } : undefined}
       offset={place}
       mobileOffset={{ ...place, left: 12, right: 12 }}
       icons={{ success: null, info: null, warning: null, error: null }}

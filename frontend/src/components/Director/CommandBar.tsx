@@ -174,7 +174,7 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
       )}
       {showOffLine && (
         <p
-          className={cn("glass m-0 px-3.5 py-2.5", !reachable && "text-warn")}
+          className={cn("glass px-3.5 py-2.5", !reachable && "text-warn")}
           role="status"
         >
           {offLine[mode]}{" "}
@@ -189,8 +189,8 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           )}
         </p>
       )}
-      <form className="bar" onSubmit={submit}>
-        <label className={cn("say glass", text && "has")}>
+      <form className="bar glass" onSubmit={submit}>
+        <label className={cn("say", text && "has")}>
           <input
             ref={input}
             aria-label={t("director:bar_label")}

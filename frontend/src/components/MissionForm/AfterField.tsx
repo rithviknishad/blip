@@ -38,7 +38,7 @@ export function AfterField({ missionId }: { missionId?: string }) {
               {chosen.map(({ id, title }) => (
                 <li
                   key={id}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-[14px] bg-hud-raised px-3.5"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-hud-line bg-hud-raised px-3"
                 >
                   <span className="min-w-0 wrap-anywhere">{title}</span>
                   <Button

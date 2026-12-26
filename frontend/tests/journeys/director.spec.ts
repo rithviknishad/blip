@@ -210,7 +210,7 @@ test("with AI off, the bar is disabled and no AI request is sent", async ({
   expect(JSON.parse(left ?? "[]")).toHaveLength(1);
 });
 
-test("the bar and the mic are the largest controls, at least 64 px high", async ({
+test("the bar and the mic are the largest controls, at least 56 and 48 px high", async ({
   page,
 }, info) => {
   await signIn(page, info);
@@ -218,22 +218,23 @@ test("the bar and the mic are the largest controls, at least 64 px high", async 
   const mic = await page
     .getByRole("button", { name: "Talk to Blip" })
     .boundingBox();
-  expect(mic?.height).toBeGreaterThanOrEqual(64);
-  const say = await page.locator("label.say").boundingBox();
-  expect(say?.height).toBeGreaterThanOrEqual(64);
+  expect(mic?.height).toBeGreaterThanOrEqual(48);
+  const bar = await page.locator("form.bar").boundingBox();
+  expect(bar?.height).toBeGreaterThanOrEqual(56);
 
   const others = await page
     .locator("button:visible, input:visible")
     .evaluateAll((elements) =>
       elements
-        .filter((el) => !el.closest(".bar"))
+        // A marker is part of the map. Its target is larger than its picture.
+        .filter((el) => !el.closest(".bar, .mk-wrap"))
         .map((el) => ({
           name: el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
           height: el.getBoundingClientRect().height,
         })),
     );
   for (const other of others) {
-    expect(other.height, other.name).toBeLessThanOrEqual(mic?.height ?? 64);
+    expect(other.height, other.name).toBeLessThanOrEqual(mic?.height ?? 48);
   }
 });
 

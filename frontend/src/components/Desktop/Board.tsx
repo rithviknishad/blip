@@ -52,14 +52,12 @@ export function Board() {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Heading className="disp text-[34px] uppercase">
-            {t("mission:list_title")}
-          </Heading>
-          <p style={{ color: "var(--ink-soft)" }}>
+          <Heading className="disp text-lg">{t("mission:list_title")}</Heading>
+          <p className="text-sm text-ink-soft">
             {weekday}, {timeText(world.local_now.slice(11), i18n.language)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="-mt-2 flex">
           <Link
             to="/missions/new"
             aria-label={t("mission:new_title")}

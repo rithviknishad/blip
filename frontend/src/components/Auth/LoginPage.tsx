@@ -55,17 +55,17 @@ export function LoginPage() {
   });
 
   return (
-    <main className="absolute inset-x-0 bottom-(--keyboard) z-2 max-h-full overflow-y-auto bg-linear-to-t from-hud from-78% to-transparent px-6 pt-7 pb-[calc(var(--safe-b)+28px)] lg:inset-auto lg:top-1/2 lg:left-1/2 lg:w-110 lg:-translate-1/2 lg:rounded-[28px] lg:bg-hud lg:bg-none lg:p-9 lg:shadow-hud">
-      <BlipMark className="size-16" />
-      <h1 className="disp text-[76px] uppercase">{t("title")}</h1>
-      <p>{t("lead")}</p>
+    <main className="absolute inset-x-0 bottom-(--keyboard) z-2 max-h-full overflow-y-auto bg-linear-to-t from-hud from-78% to-transparent px-5 pt-16 pb-[calc(var(--safe-b)+24px)] lg:inset-auto lg:top-1/2 lg:left-1/2 lg:w-90 lg:-translate-1/2 lg:rounded-lg lg:bg-hud lg:bg-none lg:p-7 lg:shadow-hud">
+      <BlipMark className="size-9" />
+      <h1 className="disp mt-3 text-xl">{t("title")}</h1>
+      <p className="text-ink-soft">{t("lead")}</p>
       {errors.root?.message && (
         <p role="alert" className="mt-2 text-sm text-danger">
           {t(errors.root.message as never)}
         </p>
       )}
       <Form {...form}>
-        <form onSubmit={signIn} noValidate className="mt-3.5 grid gap-3.5">
+        <form onSubmit={signIn} noValidate className="mt-5 grid gap-3.5">
           <FormField
             control={form.control}
             name="username"

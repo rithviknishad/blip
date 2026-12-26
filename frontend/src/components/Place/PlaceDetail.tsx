@@ -109,7 +109,7 @@ function Detail({ place, onLeave }: { place: PlaceRead; onLeave: () => void }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid gap-0.5 border-t border-hud-line py-3">
-      <dt className="text-sm font-semibold text-ink-soft">{label}</dt>
+      <dt className="text-sm font-medium text-ink-soft">{label}</dt>
       <dd className="m-0 wrap-anywhere">{children}</dd>
     </div>
   );

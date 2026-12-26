@@ -16,7 +16,7 @@ export function FullPage({
   return (
     <main className="absolute inset-0 z-10 grid place-items-center overflow-y-auto p-6">
       <div className="max-w-sm rounded-lg bg-hud p-6 shadow-hud">
-        <h1 className="disp text-xl uppercase">{title}</h1>
+        <h1 className="disp text-lg">{title}</h1>
         <p className="mt-2 text-ink-soft">{text}</p>
         <div className="acts">{children}</div>
       </div>

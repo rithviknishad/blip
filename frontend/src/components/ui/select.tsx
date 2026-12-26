@@ -39,7 +39,7 @@ export function Select<Value extends string>({
       <SelectPrimitive.Trigger
         className={cn(
           fieldClasses,
-          "flex h-13 cursor-pointer items-center justify-between gap-2",
+          "flex h-12 cursor-pointer items-center justify-between gap-2",
           className,
         )}
         {...triggerProps}

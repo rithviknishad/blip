@@ -96,10 +96,7 @@ function MissionRow({
       to="/missions/$missionId"
       params={{ missionId: mission.id }}
       aria-current={selected ? "page" : undefined}
-      className={cn(
-        "row focus-ring hover:bg-hud-raised active:bg-hud-press",
-        selected && "on",
-      )}
+      className={cn("row focus-ring active:bg-hud-press", selected && "on")}
     >
       <MissionIcon
         kind={mission.kind}
@@ -122,7 +119,7 @@ function LoadingRows() {
     <div aria-busy>
       {[1, 2, 3, 4, 5, 6].map((row) => (
         <div key={row} className="row">
-          <Skeleton className="size-11 rounded-[13px]" />
+          <Skeleton className="size-8 rounded-md" />
           <span className="g">
             <Skeleton className="h-4.5 w-3/5" />
             <Skeleton className="mt-2 h-3.5 w-2/5" />

@@ -81,7 +81,7 @@ export function RosterEditor({
             className="flex flex-wrap items-center gap-2 border-t border-hud-line pt-2"
           >
             <div className="w-12 leading-tight whitespace-nowrap">
-              <p className="text-sm font-semibold">{day}</p>
+              <p className="text-sm font-medium">{day}</p>
               <p className="text-sm text-ink-soft">{dayText(date)}</p>
             </div>
             {row.on ? (
@@ -113,7 +113,7 @@ export function RosterEditor({
               <button
                 type="button"
                 aria-label={`${day}, ${t("roster_day_off")}`}
-                className="min-h-13 flex-1 rounded-md border-[1.5px] border-dashed border-hud-line text-sm font-semibold text-ink-soft focus-ring"
+                className="min-h-12 flex-1 rounded-md border border-dashed border-hud-line text-sm font-medium text-ink-soft focus-ring"
                 onClick={() =>
                   setDay(date, { on: true, window_start: "", window_end: "" })
                 }

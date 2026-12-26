@@ -4,7 +4,6 @@ import { BlipMark } from "@/components/Common/BlipMark";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { distanceText, endText, whenText } from "@/lib/format";
 import { bearingBetween } from "@/lib/geo";
-import { cn } from "@/lib/utils";
 import { mapAtom } from "@/map/mapAtom";
 import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
@@ -14,8 +13,6 @@ import { Navigation2Icon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Titles longer than this many characters step down to a smaller size. */
-const LONG_TITLE = 21;
 /** A brief's pick is shown only while it can still be done. */
 const SHOWN_STATUSES = ["active", "overdue", "available", "upcoming"];
 
@@ -46,24 +43,24 @@ export function ObjectiveTag() {
     body = (
       // The list has the button that tries again.
       <Link to="/missions" className="obj-tag focus-ring">
-        <span className="t disp">{t("mission:list_failed")}</span>
+        <span className="t">{t("mission:list_failed")}</span>
       </Link>
     );
   } else if (!world.ready) {
-    body = <div className="obj-tag min-h-14 animate-pulse" aria-hidden />;
+    body = <div className="obj-tag animate-pulse" aria-hidden />;
   } else if (world.missions.length === 0) {
     body = (
       <>
         <div className="obj-tag">
-          <span className="t disp">{t("empty_title")}</span>
+          <span className="t">{t("empty_title")}</span>
         </div>
-        <p className="brief glass">
+        <p className="brief">
           <BlipMark />
           <span>{t("empty_body")}</span>
         </p>
         <button
           type="button"
-          className="glass mt-2 min-h-12 rounded-md px-4 focus-ring"
+          className="btn quiet mx-3.5 mb-3.5 focus-ring"
           onClick={() => setBarText(t("empty_example"))}
         >
           {t("empty_example")}
@@ -81,7 +78,7 @@ export function ObjectiveTag() {
       <ObjectiveLink mission={next} world={world} bearing={bearing} />
     ) : (
       <div className="obj-tag">
-        <span className="t disp">{t("all_clear")}</span>
+        <span className="t">{t("all_clear")}</span>
       </div>
     );
   }
@@ -121,14 +118,10 @@ function ObjectiveLink({
         kind={mission.kind}
         status={derived.status}
         title={mission.title}
-        className="size-10.5"
+        className="size-8.5"
       />
       <div className="grow">
-        <span
-          className={cn("t disp", mission.title.length > LONG_TITLE && "long")}
-        >
-          {mission.title}
-        </span>
+        <span className="t">{mission.title}</span>
         <span className="m">
           <b>{when}</b>
           {mission.distance_m !== null && (

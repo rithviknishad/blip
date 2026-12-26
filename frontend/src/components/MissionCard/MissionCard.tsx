@@ -28,10 +28,8 @@ import { useTranslation } from "react-i18next";
 export const START_KEY = "s";
 export const DONE_KEY = "d";
 
-/** Over this many characters the title takes the smaller size. */
-const LONG_TITLE = 28;
 /** The gap between the command bar and the bottom of the phone screen. */
-const BOTTOM_GAP = 22;
+const BOTTOM_GAP = 18;
 
 /** One mission, over the map. Packet 1G. */
 export function MissionCard() {
@@ -271,22 +269,15 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
 
   return (
     <>
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2.5">
         <MissionIcon
           kind={mission.kind}
           status={status}
           title={mission.title}
-          className="-mt-0.5 -ml-1 size-13 flex-none"
+          className="size-9.5 flex-none"
         />
         <div className="min-w-0 flex-1">
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className={cn(
-              "disp outline-none",
-              mission.title.length > LONG_TITLE && "long",
-            )}
-          >
+          <h2 ref={headingRef} tabIndex={-1} className="disp outline-none">
             {mission.title}
           </h2>
           <p className="sub">{parts.join(", ")}</p>
@@ -310,11 +301,11 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
           {others}
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="-mx-2 mt-1 -mb-2 flex items-center justify-between">
         <Link
           to="/missions/$missionId/edit"
           params={{ missionId: mission.id }}
-          className="flex h-11 items-center px-3 font-semibold text-ink-soft focus-ring"
+          className="flex h-11 items-center px-2 text-sm font-medium text-ink-soft focus-ring hover:text-ink"
         >
           {t("edit")}
         </Link>
@@ -322,7 +313,7 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
           type="button"
           disabled={!writes}
           onClick={() => void remove()}
-          className="flex h-11 items-center px-3 font-semibold text-danger focus-ring disabled:opacity-50"
+          className="flex h-11 items-center px-2 text-sm font-medium text-danger focus-ring disabled:opacity-50"
         >
           {t("delete")}
         </button>

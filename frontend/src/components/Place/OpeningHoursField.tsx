@@ -31,7 +31,7 @@ export function OpeningHoursField() {
 
   return (
     <section className="grid gap-3">
-      <h2 className="text-sm font-semibold text-ink-soft">{t("hours")}</h2>
+      <h2 className="text-sm font-medium text-ink-soft">{t("hours")}</h2>
       {fields.length === 0 && <p>{t("hours_always")}</p>}
       {fields.map(({ id }, index) => (
         <Rule key={id} index={index} onRemove={() => remove(index)} />

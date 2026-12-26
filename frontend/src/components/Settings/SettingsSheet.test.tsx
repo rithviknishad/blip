@@ -80,7 +80,7 @@ afterEach(() => {
 describe("look", () => {
   // Each look starts from another one, so a click that changes nothing fails.
   it.each<[string, MapTheme | "auto"]>([
-    ["Follow the time", "auto"],
+    ["Auto", "auto"],
     ["Day", "day"],
     ["Sunset", "sunset"],
     ["Night", "night"],

@@ -21,7 +21,7 @@ const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The two buttons with their gap, and the list button above them. Pixels. */
-const ROOM = 180;
+const ROOM = 190;
 
 /**
  * The 2D and "Go to me" buttons on the right edge. Notices come only after a
@@ -115,20 +115,13 @@ export function MapControls() {
 
   return (
     <div
-      className="side fade"
+      className="side glass fade"
       // A card on a phone pushes them up, so that they stand right above it.
-      style={
-        insets.bottom > 0
-          ? {
-              top: `min(50% + 42px, 100% - ${insets.bottom + 12}px)`,
-              transform: "translateY(-100%)",
-            }
-          : undefined
-      }
+      style={insets.bottom > 0 ? { bottom: insets.bottom + 10 } : undefined}
     >
       <button
         type="button"
-        className="ib glass focus-ring"
+        className="ib focus-ring"
         data-key="m"
         aria-label={t(flat ? "map:switch_3d" : "map:switch_2d")}
         onClick={toggleFlat}
@@ -137,7 +130,7 @@ export function MapControls() {
       </button>
       <button
         type="button"
-        className="ib glass focus-ring"
+        className="ib focus-ring"
         data-key="l"
         aria-label={t("map:go_to_me")}
         onClick={goToMe}

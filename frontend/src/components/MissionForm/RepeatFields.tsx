@@ -101,7 +101,7 @@ export function RepeatFields({
       )}
       {roster ? (
         <section className="grid gap-2">
-          <p className="text-sm font-semibold text-ink-soft">
+          <p className="text-sm font-medium text-ink-soft">
             {t("field_window")}
           </p>
           <RosterEditor mission={mission} today={today} />

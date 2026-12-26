@@ -70,7 +70,7 @@ export function FormItem({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-const labelClasses = "text-ink-soft text-sm font-semibold";
+const labelClasses = "text-ink-soft text-sm font-medium";
 
 export function FormLabel({ className, ...props }: ComponentProps<"label">) {
   const { controlId, labelId } = useFormField();

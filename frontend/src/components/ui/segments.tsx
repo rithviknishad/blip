@@ -22,7 +22,7 @@ export function Segments<Value extends string | number>({
     <RadioGroup
       data-slot="segments"
       className={cn(
-        "flex flex-wrap gap-1 rounded-md bg-hud-raised p-1",
+        "flex flex-wrap gap-0.5 rounded-md border border-hud-line bg-hud-raised p-0.5",
         className,
       )}
       onValueChange={(value) => onValueChange(value as Value)}
@@ -34,7 +34,7 @@ export function Segments<Value extends string | number>({
           value={value}
           aria-label={label}
           className={cn(
-            "grid min-h-(--tap) flex-1 cursor-pointer place-items-center rounded-[12px] px-1.5 text-center text-sm font-semibold focus-ring data-checked:bg-ink data-checked:text-ink-on-bright",
+            "grid min-h-(--tap) flex-1 cursor-pointer place-items-center rounded-sm px-1.5 text-center text-sm font-medium focus-ring data-checked:bg-hud-press data-checked:text-ink data-checked:shadow-[0_0_0_1px_var(--hud-line-strong)]",
             options.length > 4 && "basis-[30%]",
           )}
         >

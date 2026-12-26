@@ -42,11 +42,11 @@ export function CategoryTile({ category, className }: CategoryProps) {
   return (
     <span
       className={cn(
-        "grid size-11 shrink-0 place-items-center rounded-[13px] bg-hud-raised",
+        "grid size-8 shrink-0 place-items-center rounded-md bg-hud-raised text-ink-soft",
         className,
       )}
     >
-      <CategoryIcon category={category} className="size-5.5" />
+      <CategoryIcon category={category} className="size-4 stroke-[1.75]" />
     </span>
   );
 }

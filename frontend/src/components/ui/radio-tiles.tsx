@@ -40,7 +40,7 @@ export function RadioTiles<Value extends string>({
           key={value}
           value={value}
           aria-label={label}
-          className="grid min-h-16 min-w-0 cursor-pointer place-items-center content-center gap-1 rounded-[14px] bg-hud-raised px-1 py-2 text-center text-sm font-semibold focus-ring hover:bg-hud-press data-checked:inset-ring-[2.5px] data-checked:inset-ring-ink [&>svg]:size-6"
+          className="grid min-h-16 min-w-0 cursor-pointer place-items-center content-center gap-1.5 rounded-md border border-hud-line bg-hud-raised px-1 py-2 text-center text-sm font-medium text-ink-soft focus-ring hover:bg-hud-press data-checked:border-ink data-checked:text-ink [&>svg]:size-5 [&>svg]:stroke-[1.75]"
         >
           {icon}
           <span className="max-w-full wrap-anywhere">{label}</span>

@@ -122,7 +122,7 @@ function LoadingRows() {
     <div aria-busy>
       {[1, 2, 3, 4, 5].map((row) => (
         <div key={row} className="row">
-          <Skeleton className="size-11 rounded-[13px]" />
+          <Skeleton className="size-8 rounded-md" />
           <span className="g">
             <Skeleton className="h-4.5 w-3/5" />
             <Skeleton className="mt-2 h-3.5 w-2/5" />

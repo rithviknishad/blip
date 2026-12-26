@@ -29,7 +29,7 @@ export function Legend() {
 
   if (picking || insets.bottom > 0) return null;
   return (
-    <div className="legend fade">
+    <div className="legend glass fade">
       {KINDS.map(({ kind, word }, index) => {
         const shown = !hidden.includes(kind);
         const count = world.missions.filter(
@@ -40,7 +40,7 @@ export function Legend() {
           <button
             key={kind}
             type="button"
-            className="chip glass focus-ring"
+            className="chip focus-ring"
             aria-pressed={shown}
             aria-label={t("left", { kind: t(word), count })}
             data-key={String(index + 1)}
@@ -52,7 +52,7 @@ export function Legend() {
               )
             }
           >
-            <MissionIcon kind={kind} className="size-[30px]" />
+            <MissionIcon kind={kind} className="size-[22px]" />
             {/* The space keeps "Main 2" from being read as "Main2". */}
             <span className="w">{t(word)}</span> <b>{count}</b>
           </button>

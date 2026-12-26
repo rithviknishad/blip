@@ -19,11 +19,11 @@ Read this with the mockup for your screen open. If a packet and this file disagr
 
 1. **The map is the screen.** Panels float over it with a gap, or slide up from the bottom. Nothing replaces it except login.
 2. **The HUD stays dark at every hour.** Only the map changes between day, sunset and night. Text contrast is then the same at noon and midnight.
-3. **One sun button at a time.** The orange gradient (`--sun`) marks the single main action on screen, plus the mic. Everything else is `--hud-press` or an outline.
-4. **The slant is the signature.** Only the objective tag, the waypoint label, the edge arrow and the mission-complete banner are slanted. Everything else is a plain rounded box.
+3. **Quiet panels, one white button.** Neutral surfaces, hairlines, corners of 6, 10 and 14 px. The single main action is white. The orange gradient (`--sun`) is only for the mic and the mission-complete banner (ADR 0026).
+4. **Say it once.** No box repeats what another one says. If a panel can be a line in its neighbour, it is a line.
 5. **Shape says kind, badge says state.** Never colour alone.
 
-Barlow Condensed (`.disp`) is for mission titles, sheet titles, HUD numbers and the main button. Figtree is for everything else. Any other script falls back to the system font. Mission titles are upper case through CSS only, never in the data.
+Everything is Figtree, in sentence case. `.disp` is a title: the same face, a little heavier. Barlow Condensed is for the map, markers and the mission-complete banner. Any other script falls back to the system font.
 
 ## Screens and components
 
@@ -61,11 +61,11 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | A city with depth | Opens at 60 degrees of tilt with 3D buildings. The 2D button flies to 0 degrees in 700 ms and changes to 3D. "Open the map in 2D" in settings keeps it |
 | A HUD that gets out of the way | After 6 s without a touch, legend and map controls fade to 30%. The objective, the bar and the mic stay. Any touch, a new notice, or a mission becoming `overdue` brings them back |
 | The world changes with the hour | Sunset colours from 5:30, day from 6:45, sunset again from 17:15, night from 19:00, in the user's timezone. Settings can fix one |
-| Markers I can read at a glance | 56 px art, which is also the touch target. Kind is the shape: diamond, rounded square, notched circle. State is fill and badge: clock, lock, "!", check, white ring |
-| One current objective | The slanted tag: title, time or "Open", distance, and an arrow that turns with the map and the phone |
+| Markers I can read at a glance | 44 px of art in a 56 px touch target. Kind is the shape: diamond, rounded square, notched circle. State is fill and badge: clock, lock, "!", check, white ring |
+| One current objective | One panel at the top: title, time or "Open", distance, and an arrow that turns with the map and the phone |
 | A waypoint | A straight coral line with a dark edge and the distance on it. Off screen, an arrow sits at the edge with the distance |
 | Missions unlock | The new marker loses its lock and bounces once, and a notice says "Unlocked: ..." with Undo |
-| A legend that filters | Three chips with the count left. A tap hides that kind on the map and in lists, and the chip dims and its text is struck through |
+| A legend that filters | One strip with the count left for each kind. A tap hides that kind on the map and in lists, and the chip dims and its text is struck through |
 | A mission-complete moment | A slanted sun banner across the map for 1.8 s, `pointer-events: none`, announced with `role="status"` |
 
 ### AI first
@@ -73,11 +73,11 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | Row | How |
 |---|---|
 | I open the app | The plain line shows at once from the engine. The brief replaces it when it arrives, within 6 s, or not at all |
-| I have something to do | The bar is the largest control. On an answer, new markers drop in, the map flies to show them, and one notice offers Undo |
+| I have something to do | The bar is the largest control, with the mic in it. On an answer, new markers drop in, the map flies to show them, and one notice offers Undo |
 | Several things at once | One request, one `batch_id`, one notice, one Undo |
 | My week changes | `set_days` in one batch. The notice names the mission and how many days changed |
 | "What now?" | The reply appears in the brief, and its mission opens on the map |
-| When unsure | The question appears in the brief, with answers as chips above the bar |
+| When unsure | The question appears under the objective, with answers as chips above the bar |
 | AI off, over budget, or offline | The bar is disabled, its placeholder stays, and the notice says what still works. "Add by form" is one tap away |
 
 Changes that need a yes (`delete_*`, or an update to more than one mission) show a `ConfirmCard` that lists every mission affected. Nothing is written until the tap.
@@ -88,9 +88,9 @@ Changes that need a yes (`delete_*`, or an update to more than one mission) show
 |---|---|
 | Under 360 px | Legend chips show counts without words. Long titles step down to `--text-md` |
 | 360 to 1023 px | Phone. Objective top left, list button top right, map controls on the right edge, bar at the bottom inside the safe area |
-| 1024 px and up | A mission board docked on the left, 348 px wide. Card on the right. Forms dock over the board. The bar is centred, at most 680 px |
+| 1024 px and up | A mission board docked on the left, 320 px wide. Card on the right. Forms dock over the board. The bar is centred, at most 560 px |
 
-Space comes in 4 px steps: 12 px between floating panels and the screen edge on phones, 20 px on desktop, 16 to 20 px inside panels. The smallest target is 44 px; main actions are 48 px, the mic 64 px. Inputs are at least 16 px, or iOS zooms the page.
+Space comes in 4 px steps: 10 px between floating panels and the screen edge on phones, 12 px on desktop, 14 to 16 px inside panels. The smallest target is 44 px, main actions and the mic 48 px, the bar 56 px high. Inputs are at least 16 px, or iOS zooms the page.
 
 Only one large thing is open at a time: a card, a sheet, the voice panel or a confirmation. Opening one closes the last. A card is at most 62% of the height and scrolls inside, with its buttons pinned.
 

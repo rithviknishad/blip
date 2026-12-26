@@ -38,7 +38,7 @@ test("the look, the AI and signing out", async ({ page }, info) => {
     await expect(map).toBeVisible();
     await expect(page.getByRole("radio", { name: "Night" })).toBeChecked();
     await expect.poll(theme).toBe("night");
-    await page.getByRole("radio", { name: "Follow the time" }).click();
+    await page.getByRole("radio", { name: "Auto" }).click();
     await expect.poll(theme).toBe("day");
   });
 

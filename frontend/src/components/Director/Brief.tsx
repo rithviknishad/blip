@@ -6,12 +6,14 @@
  * announced when it changes. Packet 1K.
  */
 import { plainLine } from "@/ai/plainLine";
+import { plainNext } from "@/ai/plainNext";
 import { BlipMark } from "@/components/Common/BlipMark";
 import { useBrief } from "@/components/Director/useBrief";
 import {
   lineShownAtAtom,
   useDirector,
 } from "@/components/Director/useDirector";
+import { cn } from "@/lib/utils";
 import { useWorld } from "@/world/useWorld";
 import { useAtomValue } from "jotai";
 import { useEffect, useState } from "react";
@@ -44,16 +46,26 @@ export function Brief() {
       (shownAt !== null && now - shownAt < LINE_MS));
 
   let text: string | null = null;
+  // The objective right above says the same, so this line is only read out.
+  let repeats = false;
   if (lineLive && state.line) text = state.line;
   else if (state.phase === "thinking") text = `${t("thinking")}…`;
   else if (!world.ready || world.missions.length === 0) text = null;
   else if (brief) text = `${brief.headline} ${brief.reason}`;
-  else text = plainLine(world);
+  else {
+    text = plainLine(world);
+    repeats = plainNext(world) !== null;
+  }
 
   return (
     <div aria-live="polite">
       {text !== null && (
-        <p className="brief glass m-0 max-h-[calc(8.1em+20px)] overflow-y-auto">
+        <p
+          className={cn(
+            "brief",
+            repeats ? "sr" : "max-h-[calc(8.4em+20px)] overflow-y-auto",
+          )}
+        >
           <BlipMark />
           <span>{text}</span>
         </p>
