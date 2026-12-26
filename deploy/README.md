@@ -1,12 +1,13 @@
 # Running Blip
 
-Blip is two images, a Postgres and a Redis. It runs with Docker on one machine, or on any
+Blip is three images, a Postgres and a Redis. It runs with Docker on one machine, or on any
 Kubernetes. It is made for one person: one installation, one account.
 
 | Part | What it is |
 |---|---|
-| `web` | nginx with the built page. The front door. Port **8080** has everything: the page, the API and the map. Port **8081** has the page only |
+| `web` | nginx with the built page. The front door. Port **8080** has everything: the page, the API, the map and the door for agents. Port **8081** has the page only |
 | `api` | Django. Reached only through `web` |
+| `mcp` | Lets agents such as Claude Code work with Blip, at `/mcp`. See [mcp/README.md](../mcp/README.md) |
 | `maps` | The image of `api` again. Cuts the map, and needs the internet. See "The map" |
 | `db`, `redis` | Postgres 17 keeps the data. Redis keeps nothing on disk |
 | `backup` | Runs when asked, or every night. Encrypts a copy of the database and puts it where you say |
@@ -33,6 +34,24 @@ The second command asks for the password of your account. Open http://localhost:
 in. If the images can't be downloaded, Compose builds them, which takes a few minutes.
 
 To change a setting, edit `.env` and run `docker compose up -d` again.
+
+## AI and voice
+
+Blip works without both, but then you tap and type, and it does not plan for you. Each needs an
+account of your own, a key in `.env`, and a provider set to its name:
+
+| What | Key | Settings |
+|---|---|---|
+| Understands you, plans, and says why | `ANTHROPIC_API_KEY` | `BLIP_TEXT_PROVIDER=claude` |
+| Hears you, and speaks to you | `ELEVENLABS_API_KEY` | `BLIP_STT_PROVIDER=elevenlabs`, `BLIP_TTS_PROVIDER=elevenlabs` |
+
+The key for ElevenLabs needs the permissions "Speech to Text" and "Text to Speech". Write the
+languages you speak in `BLIP_SPEECH_LANGUAGES`, such as `en,ml`. What Blip writes and says is
+English.
+
+`BLIP_MONTHLY_LIMIT` is the most that all of it may cost in a month. The keys never reach the
+page. While you speak, the page sends the sound straight to ElevenLabs, with a pass that is good
+for one conversation.
 
 ## Reach it from your phone
 
@@ -134,6 +153,7 @@ overlay (or `BLIP_IMAGES` in `.env`), and build from the root of the repo:
 ```
 docker buildx build --platform linux/amd64,linux/arm64 --push -f deploy/web/Dockerfile --build-arg VERSION=0.1.0 -t registry.example.com/blip-web:0.1.0 .
 docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-api:0.1.0 backend
+docker buildx build --platform linux/amd64,linux/arm64 --push -f mcp/Dockerfile --build-arg VERSION=0.1.0 -t registry.example.com/blip-mcp:0.1.0 .
 docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-backup:0.1.0 deploy/backup
 ```
 
@@ -230,7 +250,7 @@ unlocked as an area, delete that line and the file.
 
 | Script | What it does |
 |---|---|
-| `deploy/check.sh` | Starts Blip with the Compose file, cuts a map out of a tiny planet, and uses Blip in a browser in both ways, one address and two |
+| `deploy/check.sh` | Starts Blip with the Compose file, cuts a map out of a tiny planet, sends an agent in, and uses Blip in a browser in both ways, one address and two |
 | `deploy/check-cluster.sh` | Follows "Kubernetes" above on a small cluster inside Docker |
 
 Both have their own names and ports, and remove what they started.

@@ -8,6 +8,7 @@ resources:
   - api.yaml
   - web.yaml
   - maps.yaml
+  - mcp.yaml
   - postgres.yaml
   - redis.yaml
   - network-policy.yaml
@@ -22,6 +23,9 @@ configMapGenerator:
       - BLIP_MAP_FILE=
       - BLIP_DEFAULT_TIMEZONE=UTC
       - BLIP_TEXT_PROVIDER=off
+      - BLIP_STT_PROVIDER=off
+      - BLIP_TTS_PROVIDER=off
+      - BLIP_SPEECH_LANGUAGES=en
       - BLIP_SEARCH_PROVIDER=osm
       - BLIP_MONTHLY_LIMIT=10
 images:
@@ -30,4 +34,7 @@ images:
     newTag: "0.1.0"
   - name: blip-web
     newName: ghcr.io/rithviknishad/blip-web
+    newTag: "0.1.0"
+  - name: blip-mcp
+    newName: ghcr.io/rithviknishad/blip-mcp
     newTag: "0.1.0"

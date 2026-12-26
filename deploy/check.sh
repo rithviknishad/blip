@@ -25,7 +25,7 @@ compose() {
 cleanup() {
   docker rm -f "blip-$run-one" "blip-$run-taker" >/dev/null 2>&1 || true
   compose down --volumes --rmi local --timeout 1 >/dev/null 2>&1 || true
-  docker image rm -f "blip-$run/blip-"{web,api,backup}:check >/dev/null 2>&1 || true
+  docker image rm -f "blip-$run/blip-"{web,api,mcp,backup}:check >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -70,6 +70,7 @@ BLIP_PAGE_PORT=127.0.0.1:${page##*:}
 BLIP_MAP_CENTER=9.9712,76.2628
 BLIP_MAP_ZOOM=14
 BLIP_MAP_FILE=city.pmtiles
+BLIP_STT_PROVIDER=elevenlabs
 BLIP_PLANET_URL=http://planet:8080
 BLIP_PLANET_BUILDS_URL=http://planet:8080/builds.json
 ENV
@@ -89,7 +90,7 @@ YAML
 
 echo "Building the images. This takes a few minutes the first time."
 compose build --quiet
-pass "the three images build"
+pass "the four images build"
 # Also a map that was cut by hand, as an installation of version 0.1.0 has.
 compose run --rm --no-deps -T --user root planet \
   sh -c 'cat > /map/city.pmtiles && chown -R 1234:1234 /map && chmod 755 /map' < "$town" >/dev/null 2>&1
@@ -99,9 +100,9 @@ pass "docker compose up starts everything, with nothing but .env filled in"
 compose exec -T -e "BLIP_OWNER_PASSWORD=$owner_pass" api python manage.py create_owner "$owner" >/dev/null
 
 # What the images hold. The API image keeps the tests of some third-party packages in .venv.
-ids="$(compose exec -T api id -u) $(compose exec -T web id -u)"
-[ "$ids" = "999 101" ] && pass "both images run as a user that is not root" \
-  || fail "the images run as $ids, the Kubernetes files say 999 101"
+ids="$(compose exec -T api id -u) $(compose exec -T web id -u) $(compose exec -T mcp id -u)"
+[ "$ids" = "999 101 1000" ] && pass "the images run as a user that is not root" \
+  || fail "the images run as $ids, the Kubernetes files say 999 101 1000"
 leaks=$(compose exec -T api sh -c 'ls -d /app/.env /app/docs 2>/dev/null; find /app -path /app/.venv -prune -o -type d -name tests -print' || true)
 leaks+=$(compose exec -T web find /usr/share/nginx/html /etc/nginx -name '.env*' -o -name tests -o -name docs -o -name '*.pmtiles' -o -name config.json || true)
 [ -z "$leaks" ] && pass "no image holds a .env, a test folder, docs/, a map or settings" || fail "an image holds: $leaks"
@@ -160,6 +161,24 @@ api DELETE "area/$area/"
 for _ in $(seq 20); do [ "$(code "$all/tiles/$file")" = 404 ] && break; sleep 0.5; done
 [ "$kept $(code "$all/tiles/$file") $(code "$all/tiles/city.pmtiles")" = "1 404 200" ] \
   && pass "a removed area takes its file with it, and a home area is not removed" || fail "the area is still there, or too much is gone"
+
+# The door for agents, with a key and without.
+agent() { # agent <key>: the names of the tools that an agent sees
+  curl -s -X POST "$all/mcp" ${1:+-H "Authorization: Bearer $1"} -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+}
+answers 30 "$all/index.html"
+key=$(api POST user/token/ '{"name":"Check","read_only":true}' | field token)
+doors="$(code -X POST "$all/mcp") $(code -X POST "$page/mcp")"
+[ "$doors" = "401 404" ] && grep -q '"get_day"' <<<"$(agent "$key")" && ! grep -q '"get_day"' <<<"$(agent wrong)" \
+  && pass "an agent with a key finds the tools at /mcp. Without a key, or at the page's own port, it finds nothing" \
+  || fail "/mcp answers $doors, and with a key: $(agent "$key" | head -c 300)"
+
+# The page may call the one who hears you, and nobody else.
+policy() { head_of "$1/" | grep -i '^content-security-policy' | grep -o "connect-src[^;]*"; }
+[ "$(policy "$page")" = "connect-src 'self' $all  wss://api.elevenlabs.io" ] || [ "$(policy "$page")" = "connect-src 'self' $all wss://api.elevenlabs.io" ] \
+  && pass "the page may reach its API and the speech service, and nothing else" || fail "the page may reach: $(policy "$page")"
 
 allowed() { # allowed <origin> <path>: the origin that may read the answer
   head_of -X OPTIONS -H "Origin: $1" -H "Access-Control-Request-Method: POST" \

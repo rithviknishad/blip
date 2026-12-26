@@ -132,3 +132,28 @@ All checks passed in 92.0s
 make: *** [check] Error 2
 ```
 <!-- end -->
+
+<!-- run: deploy/check-cluster.sh # with agents, voice settings and areas -->
+### `deploy/check-cluster.sh # with agents, voice settings and areas`
+
+Exit code **0**, 2026-12-26 22:47, on `1c5553b` and changes that are not committed.
+
+```text
+[...]
+PASS deploy/blip-redis is ready
+PASS deploy/blip-api is ready
+PASS deploy/blip-web is ready
+PASS deploy/blip-mcp is ready
+PASS deploy/blip-maps is ready
+PASS the page answers through the ingress
+PASS the owner signs in through the ingress
+PASS an agent with a key finds the tools at /mcp
+PASS the world and one area are cut, and answer in pieces
+PASS a provider's key in the secret reaches the API
+PASS a stranger in the namespace reaches the page, but not the database or the cache
+PASS the page's own port gives no map
+PASS the first backup: 68235 bytes, copied to remote:blip-backups
+PASS after the switch the API runs on the restored database, and no setting changed
+Failed: 0.
+```
+<!-- end -->

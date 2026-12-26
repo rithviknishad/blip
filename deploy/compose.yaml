@@ -36,7 +36,9 @@ services:
       BLIP_MAP_ZOOM: ${BLIP_MAP_ZOOM:-2}
       BLIP_MAP_FILE: ${BLIP_MAP_FILE:-}
       BLIP_CONNECT_SRC: ${BLIP_CONNECT_SRC:-}
+      BLIP_STT_PROVIDER: ${BLIP_STT_PROVIDER:-off} # the page may call it, for live speech
       BLIP_API_UPSTREAM: api:8000
+      BLIP_MCP_UPSTREAM: mcp:3000
     volumes: ["./map:/srv/tiles:ro"]
     tmpfs: ["/tmp:mode=1777", "/etc/nginx/conf.d:mode=1777"]
     ports:
@@ -54,12 +56,30 @@ services:
       BLIP_WEB_ORIGINS: ${BLIP_WEB_URL:-}
       BLIP_DEFAULT_TIMEZONE: ${BLIP_DEFAULT_TIMEZONE:-UTC}
       BLIP_TEXT_PROVIDER: ${BLIP_TEXT_PROVIDER:-off}
+      BLIP_STT_PROVIDER: ${BLIP_STT_PROVIDER:-off}
+      BLIP_TTS_PROVIDER: ${BLIP_TTS_PROVIDER:-off}
+      BLIP_VOICE: ${BLIP_VOICE:-}
+      BLIP_SPEECH_LANGUAGES: ${BLIP_SPEECH_LANGUAGES:-en}
       BLIP_SEARCH_PROVIDER: ${BLIP_SEARCH_PROVIDER:-osm}
       BLIP_MONTHLY_LIMIT: ${BLIP_MONTHLY_LIMIT:-10}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # The door for agents, at /mcp of web. See ../mcp/README.md.
+  mcp:
+    <<: *common
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-mcp:${BLIP_VERSION:-0.1.0}
+    build:
+      context: ..
+      dockerfile: mcp/Dockerfile
+      args: { VERSION: "${BLIP_VERSION:-0.1.0}" }
+    environment:
+      BLIP_API_URL: http://api:8000
+      BLIP_API_HOST: blip-api
+    depends_on: [api]
 
   # Cuts the map out of the planet: the world once, and each area that you unlock. It works
   # as the owner of the folder `map`, which is you, and is root only until it knows who.

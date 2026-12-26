@@ -21,7 +21,7 @@ map $http_origin $cors_origin {
     default "";
 }
 
-# Everything: the page, the API and the map.
+# Everything: the page, the API, the map, and the door for agents.
 server {
     listen 8080;
     server_name _;
@@ -41,6 +41,18 @@ server {
         proxy_buffering off;
         proxy_read_timeout 120s;
         client_max_body_size 3m;
+        error_log /dev/stderr crit;
+    }
+
+    # For agents. The server behind it asks for a key.
+    location = /mcp {
+        set $mcp ${BLIP_MCP_UPSTREAM};
+        proxy_pass http://$mcp;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        client_max_body_size 1m;
         error_log /dev/stderr crit;
     }
 
@@ -73,7 +85,7 @@ server {
     server_tokens off;
     access_log off;
 
-    location ~ ^/(api|health|tiles)/ {
+    location ~ ^/((api|health|tiles)/|mcp$) {
         return 404;
     }
 

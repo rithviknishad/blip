@@ -8,7 +8,9 @@
 #   BLIP_MAP_CENTER, BLIP_MAP_ZOOM   where the map opens, such as 48.2,16.4 and 12
 #   BLIP_MAP_FILE                only for a map that was cut by hand: its name in /srv/tiles
 #   BLIP_CONNECT_SRC             more addresses the page may call, separated by spaces
+#   BLIP_STT_PROVIDER            who hears you. The page sends the sound straight there
 #   BLIP_API_UPSTREAM            the API as this container reaches it, host:port
+#   BLIP_MCP_UPSTREAM            the same for the MCP server
 
 blip_stop() { echo "blip: $1" >&2; exit 1; }
 blip_is() { printf '%s\n' "$2" | grep -Eqx -- "$1"; }
@@ -18,6 +20,7 @@ BLIP_API_URL=${BLIP_API_URL:-}; BLIP_API_URL=${BLIP_API_URL%/}
 # The same address twice means one address.
 [ "$BLIP_API_URL" != "$BLIP_WEB_URL" ] || BLIP_API_URL=
 BLIP_API_UPSTREAM=${BLIP_API_UPSTREAM:-api:8000}
+BLIP_MCP_UPSTREAM=${BLIP_MCP_UPSTREAM:-mcp:3000}
 blip_file=${BLIP_MAP_FILE:-}
 blip_center=${BLIP_MAP_CENTER:-0,0}
 blip_zoom=${BLIP_MAP_ZOOM:-2}
@@ -31,13 +34,15 @@ done
 [ -z "$BLIP_API_URL" ] || blip_is "$blip_origin" "$BLIP_API_URL" || blip_stop "BLIP_API_URL needs http or https"
 [ -z "$BLIP_API_URL" ] || [ -n "$BLIP_WEB_URL" ] || blip_stop "BLIP_API_URL is set, so set BLIP_WEB_URL too"
 blip_is '[A-Za-z0-9._-]+:[0-9]+' "$BLIP_API_UPSTREAM" || blip_stop "BLIP_API_UPSTREAM is not host:port"
+blip_is '[A-Za-z0-9._-]+:[0-9]+' "$BLIP_MCP_UPSTREAM" || blip_stop "BLIP_MCP_UPSTREAM is not host:port"
 [ -z "$blip_file" ] || blip_is '[A-Za-z0-9._-]+\.pmtiles' "$blip_file" || blip_stop "BLIP_MAP_FILE is not a name like city.pmtiles"
 blip_is '-?[0-9]+(\.[0-9]+)?,-?[0-9]+(\.[0-9]+)?' "$blip_center" || blip_stop "BLIP_MAP_CENTER is not latitude,longitude"
 blip_is '[0-9]+(\.[0-9]+)?' "$blip_zoom" || blip_stop "BLIP_MAP_ZOOM is not a number"
 
 BLIP_CONNECT_SRC="$BLIP_API_URL ${BLIP_CONNECT_SRC:-}"
+[ "${BLIP_STT_PROVIDER:-off}" != elevenlabs ] || BLIP_CONNECT_SRC="$BLIP_CONNECT_SRC wss://api.elevenlabs.io"
 # The world and the areas are below tiles_base.
 blip_tiles_url=null
 [ -z "$blip_file" ] || blip_tiles_url="\"$BLIP_API_URL/tiles/$blip_file\""
 BLIP_CONFIG="{\"api_url\":\"$BLIP_API_URL\",\"tiles_base\":\"$BLIP_API_URL/tiles/\",\"tiles_url\":$blip_tiles_url,\"map_center\":{\"latitude\":${blip_center%,*},\"longitude\":${blip_center#*,}},\"map_zoom\":$blip_zoom}"
-export BLIP_WEB_URL BLIP_API_UPSTREAM BLIP_CONNECT_SRC BLIP_CONFIG
+export BLIP_WEB_URL BLIP_API_UPSTREAM BLIP_MCP_UPSTREAM BLIP_CONNECT_SRC BLIP_CONFIG

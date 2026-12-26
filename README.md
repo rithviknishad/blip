@@ -18,7 +18,9 @@ docker compose up -d
 docker compose exec api python manage.py create_owner me
 ```
 
-Open http://localhost:8080. [deploy/README.md](deploy/README.md) says how to reach it from a phone, and how to add the AI, a map and backups. It also covers Kubernetes.
+Open http://localhost:8080. [deploy/README.md](deploy/README.md) says how to reach it from a phone, and how to add the AI, the voice and backups. It also covers Kubernetes.
+
+Agents such as Claude Code can see your day and plan it with you. [mcp/README.md](mcp/README.md) says how to connect one.
 
 ## Work on it on this computer
 

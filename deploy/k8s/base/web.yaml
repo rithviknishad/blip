@@ -70,6 +70,8 @@ spec:
             # The full name, because nginx does not try the short ones.
             - name: BLIP_API_UPSTREAM
               value: blip-api.$(NAMESPACE).svc.cluster.local:8000
+            - name: BLIP_MCP_UPSTREAM
+              value: blip-mcp.$(NAMESPACE).svc.cluster.local:3000
           readinessProbe:
             httpGet: { path: /index.html, port: 8080 }
             periodSeconds: 10

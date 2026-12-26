@@ -8,6 +8,8 @@ A map app that makes real life feel like opening the map in GTA 6, run by AI. On
 |---|---|---|
 | `backend/` | Django API: places, missions, events, AI and voice adapters | `ohcnetwork/care` |
 | `frontend/` | React app: map, HUD, commands, mission engine | `ohcnetwork/care_fe` |
+| `mcp/`, `plugin/` | The MCP server for agents, and the plugin for Claude Code. It uses the engine and the commands of `frontend/src/` | |
+| `deploy/` | Docker Compose, Kubernetes, and the guide for both | |
 | `docs/contracts/` | API, commands, sample world, engine cases | Frozen |
 | `docs/design/` | Prototype, mockups, wording, tokens, map styles | Frozen |
 | `docs/adr/` | Decisions and why | |
@@ -20,6 +22,7 @@ A map app that makes real life feel like opening the map in GTA 6, run by AI. On
 |---|---|
 | `make check` | Lint, types, tests, contracts, browser tests, and one browser journey on the real API |
 | `make check-fast path=<folder>` | One area |
+| `make check-mcp` | The MCP server, and an agent on the real API. Run it when you change the engine or the commands |
 | `make contracts` | Rewrites the generated files in `docs/contracts/` |
 | `make -C backend run` | API on port 8000, with this worktree's own Postgres and Redis |
 | `npm --prefix frontend run dev:mock` | App with a mock server and no backend |

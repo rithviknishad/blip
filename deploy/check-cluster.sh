@@ -25,7 +25,7 @@ cleanup() {
     kubectl -n blip get events --sort-by=.lastTimestamp 2>/dev/null | tail -8 || true
   fi
   docker rm -f "$name" >/dev/null 2>&1 || true
-  docker image rm -f "$name/blip-"{web,api,backup}:check >/dev/null 2>&1 || true
+  docker image rm -f "$name/blip-"{web,api,mcp,backup}:check >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -40,6 +40,7 @@ echo "Building the images and starting the cluster."
 others="postgres:17-alpine redis:8-alpine busybox:1.37"
 docker build -q -f "$root/deploy/web/Dockerfile" --build-arg VERSION=check -t "$name/blip-web:check" "$root" >/dev/null &
 docker build -q -t "$name/blip-api:check" "$root/backend" >/dev/null &
+docker build -q -f "$root/mcp/Dockerfile" --build-arg VERSION=check -t "$name/blip-mcp:check" "$root" >/dev/null &
 docker build -q -t "$name/blip-backup:check" "$root/deploy/backup" >/dev/null &
 for other in $others; do docker image inspect "$other" >/dev/null 2>&1 || docker pull -q "$other" >/dev/null & done
 # The planet of this run is a small file in the cluster, so that no map comes from the internet.
@@ -57,11 +58,11 @@ for _ in $(seq 60); do
 done
 kubectl wait --for=condition=Ready node --all --timeout=60s >/dev/null
 # shellcheck disable=SC2086
-docker save "$name/blip-"{web,api,backup}:check $others | docker exec -i "$name" ctr images import - >/dev/null
+docker save "$name/blip-"{web,api,mcp,backup}:check $others | docker exec -i "$name" ctr images import - >/dev/null
 pass "a cluster runs: $(kubectl version -o json | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])')"
 
 # The images of this run take the place of the published ones.
-ours() { sed -E "s#image: [^ ]*/blip-(web|api|backup):.*#image: $name/blip-\1:check#"; }
+ours() { sed -E "s#image: [^ ]*/blip-(web|api|mcp|backup):.*#image: $name/blip-\1:check#"; }
 owner_password=$(openssl rand -hex 16)
 cat > "$work/secrets.env" <<ENV
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
@@ -82,7 +83,7 @@ blip run planet --image=busybox:1.37 --restart=Never --expose --port=8080 --over
   "volumes": [{"name": "planet", "hostPath": {"path": "/planet"}}],
   "containers": [{"name": "planet", "image": "busybox:1.37", "command": ["httpd", "-f", "-p", "8080", "-h", "/planet"],
     "volumeMounts": [{"name": "planet", "mountPath": "/planet"}]}]}}' >/dev/null
-for part in statefulset/blip-postgres deploy/blip-redis deploy/blip-api deploy/blip-web deploy/blip-maps; do
+for part in statefulset/blip-postgres deploy/blip-redis deploy/blip-api deploy/blip-web deploy/blip-mcp deploy/blip-maps; do
   if blip rollout status "$part" --timeout=180s >/dev/null 2>&1; then pass "$part is ready"; else fail "$part did not get ready"; fi
 done
 
@@ -97,6 +98,10 @@ field() { python3 -I -c 'import json, sys; print(json.load(sys.stdin).get(sys.ar
 token=$(outside /api/v1/auth/login/ -H 'Content-Type: application/json' \
   -d "{\"username\":\"blip-check\",\"password\":\"$owner_password\"}" | field access)
 [ -n "$token" ] && [ "$token" != None ] && pass "the owner signs in through the ingress" || fail "the sign-in gives no session"
+agent=$(outside /api/v1/user/token/ -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"name":"Check","read_only":true}' | field token)
+tools=$(outside /mcp -H "Authorization: Bearer $agent" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+grep -q '"get_day"' <<<"$tools" && pass "an agent with a key finds the tools at /mcp" || fail "/mcp answers ${tools:0:300}"
 # The map: the world by itself, and an area when somebody asks for it.
 starts() { outside "$1" -f -r 0-6 2>/dev/null || true; }
 area() { outside "/api/v1/area/$1" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "${@:2}"; }
