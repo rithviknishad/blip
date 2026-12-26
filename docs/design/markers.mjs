@@ -29,6 +29,6 @@ export function markerSvg({ kind, state, letter = "", size = 64, title = "" }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" role="img" aria-label="${esc(title || `${kind}, ${state}`)}">
 <path d="${d(R + 3)}" fill="${PLATE}" stroke="${PLATE}" stroke-width="4" stroke-linejoin="round"/>${ring}
 <path d="${d(R)}" fill="${solid ? c : PLATE}" fill-opacity="${solid ? 1 : 0.92}" stroke="${c}" stroke-opacity="${dim}" stroke-width="${solid ? 0 : 3}" stroke-linejoin="round"${dash}/>
-${glyph ? `<text x="32" y="37.6" text-anchor="middle" font-family="'Barlow Condensed','Malayalam Sangam MN',sans-serif" font-weight="700" font-size="22" fill="${solid ? INK : state === "locked" ? "#9f91c4" : c}">${esc(glyph)}</text>` : ""}
+${glyph ? `<text x="32" y="37.6" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700" font-size="22" fill="${solid ? INK : state === "locked" ? "#9f91c4" : c}">${esc(glyph)}</text>` : ""}
 ${(badges[state]?.(c)) ?? ""}</svg>`;
 }

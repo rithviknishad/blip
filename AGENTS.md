@@ -33,4 +33,5 @@ A map app that makes real life feel like opening the map in GTA 6, run by AI. On
 - A window that ends before it starts ends on the next day.
 - The AI never sees coordinates. Neither do logs.
 - Text goes in `frontend/public/locale/en/<feature>.json`, using the wording in `docs/design/messages.en.json`.
+- Everything on screen is in English, even when I speak Malayalam (ADR 0018).
 - Tests use the sample world. Never put a real person's place, name or routine in the repo.

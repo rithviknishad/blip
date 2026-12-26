@@ -145,7 +145,7 @@ Phase 0 writes each row as an ADR. It may overturn one only with evidence from a
 | 15 | The static frontend is served on a public hostname. The API is reachable on my private network only. Hostnames are deployment settings, never in the repo | The page holds no data, and nothing works without the private network | I ask for public access to the API |
 | 16 | Day, sunset and night map themes that follow the real time, with a manual override | Mood, and a dark map is hard to read in sunlight | - |
 | 17 | Native shell is Capacitor, in Phase 4 only | Background alerts need native code | - |
-| 18 | Map labels use `name:en`, then `name`. Interface text supports Malayalam | MapLibre may not shape Indic scripts correctly; check in S1 | S1 shows correct Malayalam labels |
+| 18 | Everything on screen is in English. Speech and typing may be in any language, and the AI writes back in English | I speak Malayalam but do not read it | Someone who reads another language uses the app |
 | 19 | AI is the main interface from Phase 1: typed sentences first, live voice in Phase 2 | It is a core goal, and text proves the commands before voice adds risk | - |
 | 20 | The AI gets a snapshot built by the engine and returns commands or mission IDs, checked against a schema | No invented facts, and it can be tested | - |
 | 21 | Phase 1 draws a straight waypoint line. Phase 3 follows real roads, using a self-hosted routing engine on OpenStreetMap data | A road route is central to the feel, but the daily map should not wait for it | The routing engine is too heavy for the cluster |
@@ -268,7 +268,7 @@ These are requirements too. "Director" is the AI's role and its name in the code
 | Moment | What the AI does | Phase |
 |---|---|---|
 | I open the app | One or two sentences on what is next and why, shown on the HUD | 1 |
-| I have something to do | I type or say it in my own words, in English, Malayalam or a mix. It becomes a mission on the map | 1 typed, 2 voice |
+| I have something to do | I type or say it in my own words, in English, or in spoken Malayalam or a mix. It becomes a mission on the map, written in English | 1 typed, 2 voice |
 | I say several things at once | "Post the parcel, then the gallery, and move the ferry to 7:15 on Friday" becomes three commands | 1 |
 | My week changes | "Monday 6:40, Tuesday off, Wednesday to Friday 2 pm" sets each day of a roster in one go, with one Undo | 1 |
 | I ask "what now?" | It picks one available mission and gives the reason | 1 |
@@ -391,7 +391,7 @@ Packets in the same wave can run in parallel. A wave starts only when the previo
 | 1F Mission form | 2 | `frontend/src/components/MissionForm/` | Create and edit, with time, repeat and "after" |
 | 1G Mission card | 2 | `frontend/src/components/MissionCard/`, `MissionList/`, `Hud/` | Card, list, objective line, mission-complete banner, Start, Done, Skip, Undo, Google Maps link |
 | 1K Director bar | 2 | `frontend/src/components/Director/` | The brief on the HUD and the "Tell me what to do" bar, with draft, confirm, error and AI-off states |
-| 1M Settings | 2 | `frontend/src/components/Settings/` | Map look, 2D start, timezone, language, AI status and spending, sign out |
+| 1M Settings | 2 | `frontend/src/components/Settings/` | Map look, 2D start, timezone, AI status and spending, sign out |
 | 1L Desktop HUD | 2 | `frontend/src/components/Desktop/` | Docked mission board, day timeline and keyboard shortcuts for wide screens |
 | 1H Hosting | 2 | `deploy/` | Images, k3s manifests, HTTPS, nightly database backup with a tested restore |
 | 1I Join up | 3 | `frontend/src/pages/Map/`, a command that loads the sample world into a test account, `tests/journeys/`, `evals/director/` | The full app with the sample world, readable offline. At least 30 typed requests and 20 snapshots with a runner |

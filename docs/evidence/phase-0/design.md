@@ -20,7 +20,7 @@ The mockup check looks for sideways scrolling, targets under 44 px, controls off
 ## Surprises
 
 - The brief's fallback order put an any-time side trip above a ferry leaving in 20 minutes. BUILD.md was corrected.
-- Long Malayalam titles need a smaller size on a card at 320 px. Words broke in the middle before.
+- Long titles need a smaller size on a card at 320 px. Words broke in the middle before.
 
 ## Pictures
 
@@ -31,3 +31,7 @@ The mockup check looks for sideways scrolling, targets under 44 px, controls off
 ![Desktop](img/mockups-desktop.jpg)
 
 Every state: open `docs/design/screens/index.html`.
+
+## After approval, 2026-12-26
+
+Malayalam left the mockups and the prototype. The long Malayalam title became a long English one, and the voice panel gained `other-language`. Run again: `mocks.mjs` at 3 sizes, 82 states each, 0 with issues. `play.mjs webkit phone` and `chromium desktop`: every step ok, 0 errors.

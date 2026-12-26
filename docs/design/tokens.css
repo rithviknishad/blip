@@ -28,8 +28,8 @@
   --warn: #ffd166;
 
   /* Type */
-  --font-body: "Figtree Variable", "Figtree", "Malayalam Sangam MN", "Noto Sans Malayalam", system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Figtree Variable", "Malayalam Sangam MN", "Noto Sans Malayalam", system-ui, sans-serif;
+  --font-body: "Figtree Variable", "Figtree", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Figtree Variable", system-ui, sans-serif;
   --text-xs: 0.8125rem;  /* 13: map-scale captions only */
   --text-sm: 0.9375rem;  /* 15 */
   --text-md: 1.0625rem;  /* 17: body. Inputs must be 16 px or more, or iOS zooms the page */

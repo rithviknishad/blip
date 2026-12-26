@@ -39,7 +39,7 @@ beforeAll(async () => {
   };
   await i18n
     .use(initReactI18next)
-    .init({ ...i18nOptions, lng: "en", resources: { en: english } });
+    .init({ ...i18nOptions, resources: { en: english } });
   server.listen({ onUnhandledFrame: "error" });
 });
 

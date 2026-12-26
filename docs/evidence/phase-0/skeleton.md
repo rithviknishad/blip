@@ -51,7 +51,7 @@ make check  102.17s user 30.92s system 260% cpu 51.028 total
 - `make check` on Linux.
 - Everything on a real iPhone (`S3.md`) and with a real AI (`S2.md`, `S5.md`).
 - An update of the service worker from one version to the next.
-- The Malayalam interface texts were written by a model. No native speaker has read them.
+- The Malayalam interface texts were removed on approval (ADR 0018).
 
 ## Surprises
 

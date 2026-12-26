@@ -1,25 +1,29 @@
 # Status
 
-Current phase and wave: **Phase 0, step 6. Waiting for the user to approve the prototype, mockups and decisions.**
+Current phase and wave: **Phase 0, steps 7 and 8: writing the packets, then proving two of them with a cheap model.**
 
-After approval: write the packets (step 7), then prove two of them with a cheap model (step 8).
+The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
 
 | Packet | State | Branch | Evidence | Reviewer result |
 |---|---|---|---|---|
-| Phase 0 skeleton | Built, waiting for approval | `p0/foundation` | `docs/evidence/phase-0/` | - |
+| Phase 0 skeleton | Approved | `p0/foundation` | `docs/evidence/phase-0/` | - |
 
 ## Phase 0 checklist
 
 - [x] `make check` passes on a fresh clone (`docs/evidence/phase-0/skeleton.md`)
 - [x] All 23 ADRs are Accepted, or marked "Proposed, unverified" with the reason
-- [ ] The user played the prototype and approved the feel, the AI's role and the mockups
+- [x] The user approved the prototype, the AI's role, the mockups and the decisions on 2026-12-26
 - [x] The Place slice works end to end, with its Playwright run saved
 - [ ] Every Phase 1 and 2 packet passes the checklist in BUILD.md section 9
 - [ ] Both trial packets passed without help
 
 ## Frozen file changes
 
-None yet. Files freeze when the user approves Phase 0.
+Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orchestrator since then:
+
+| Date | Files | Change | Why |
+|---|---|---|---|
+| 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json` | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only | The user asked. ADR 0018 |
 
 ## Open blockers
 

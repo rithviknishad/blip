@@ -31,7 +31,7 @@
     "brief_loading": "Reading your day", "brief_none": "Nothing left today. The map is yours."
   },
   "voice": {
-    "talk": "Talk to Blip", "listening": "Listening", "heard_nothing": "I didn't hear anything.", "stop": "Stop", "send_now": "That's it", "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.", "type_instead": "Type instead", "offline": "Voice needs a connection. Typing works when you're back online.", "failed": "Voice dropped out. Try again, or type it.", "speaking": "Blip is talking. Tap to interrupt."
+    "talk": "Talk to Blip", "listening": "Listening", "heard_nothing": "I didn't hear anything.", "heard_other": "I hear you. I'll put it in English.", "stop": "Stop", "send_now": "That's it", "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.", "type_instead": "Type instead", "offline": "Voice needs a connection. Typing works when you're back online.", "failed": "Voice dropped out. Try again, or type it.", "speaking": "Blip is talking. Tap to interrupt."
   },
   "place": {
     "list_title": "Places", "add": "Add place", "empty_title": "No places yet", "empty_body": "Save the spots you go to, then say their names.", "here": "I'm here", "pin": "Drop a pin", "search": "Search the map", "search_label": "Name of a place", "search_none": "Nothing found for \"{{query}}\". Drop a pin instead.", "search_failed": "Search isn't answering. Drop a pin instead.",
@@ -41,6 +41,6 @@
     "title": "Blip", "lead": "Your map is waiting.", "username": "Username", "password": "Password", "sign_in": "Sign in", "signing_in": "Signing in", "wrong": "That username and password don't match.", "too_many": "Too many tries. Wait a minute.", "unreachable": "Can't reach Blip. Check that your private network is on.", "signed_out": "You're signed out."
   },
   "settings": {
-    "title": "Settings", "look": "Map look", "look_auto": "Follow the time", "look_day": "Day", "look_sunset": "Sunset", "look_night": "Night", "start_flat": "Open the map in 2D", "timezone": "Timezone", "language": "Language", "ai": "Blip's AI", "ai_on": "Use AI", "ai_ready": "Ready", "ai_off": "Off", "ai_limit": "Budget used up", "ai_spend": "{{spent}} of {{limit}} this month", "privacy": "Your position stays on this device. The AI sees place names and rough distances, never coordinates.", "places": "Places", "sign_out": "Sign out", "sign_out_all": "This signs you out everywhere.", "version": "Version {{version}}"
+    "title": "Settings", "look": "Map look", "look_auto": "Follow the time", "look_day": "Day", "look_sunset": "Sunset", "look_night": "Night", "start_flat": "Open the map in 2D", "timezone": "Timezone", "ai": "Blip's AI", "ai_on": "Use AI", "ai_ready": "Ready", "ai_off": "Off", "ai_limit": "Budget used up", "ai_spend": "{{spent}} of {{limit}} this month", "privacy": "Your position stays on this device. The AI sees place names and rough distances, never coordinates.", "places": "Places", "sign_out": "Sign out", "sign_out_all": "This signs you out everywhere.", "version": "Version {{version}}"
   }
 }

@@ -79,7 +79,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **AI**
 
-- `POST ai/command/` takes `{text, snapshot, source}` and returns `{commands: [{name, args}], reply, question}`. `question` is set, and `commands` is empty, when it needs one more fact.
+- `POST ai/command/` takes `{text, snapshot, source}` and returns `{commands: [{name, args}], reply, question}`. `question` is set, and `commands` is empty, when it needs one more fact. `text` may be in any language. Everything in the answer is in English: a title, name, note, reply or question with letters outside the Latin script is refused, unless the snapshot holds the same words.
 - `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`.
 - `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
 - `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.

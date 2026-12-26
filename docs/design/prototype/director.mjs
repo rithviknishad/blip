@@ -5,7 +5,7 @@ const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eigh
 const T = "(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?", W = Object.keys(NUM).join("|");
 function clock(s, guessPm = true) { const m = new RegExp(`^(?:${T}|(${W})\\s*(am|pm)?)$`, "i").exec(s.trim()); if (!m) return null; let h = m[1] ? +m[1] : NUM[m[4].toLowerCase()]; const mer = (m[3] ?? m[5])?.toLowerCase(); if (h > 24) return null; if (mer === "pm" && h < 12) h += 12; else if (mer === "am" && h === 12) h = 0; else if (!mer && !m[2] && guessPm && h < 7) h += 12; return `${String(h % 24).padStart(2, "0")}:${m[2] ?? "00"}`; }
 const nextDay = (today, i) => { let d = today; while (isoDay(d) !== i) d = plus(d, 1); return d; };
-const dayOf = (s, today) => { const l = s.toLowerCase(); if (/tomorrow|നാളെ/.test(l)) return plus(today, 1); if (/tonight|today|ഇന്ന്/.test(l)) return today; const w = WD.findIndex((x) => new RegExp(`\\b${x}[a-z]*\\b`).test(l)); return w < 0 ? null : nextDay(today, w + 1); };
+const dayOf = (s, today) => { const l = s.toLowerCase(); if (/tomorrow/.test(l)) return plus(today, 1); if (/tonight|today/.test(l)) return today; const w = WD.findIndex((x) => new RegExp(`\\b${x}[a-z]*\\b`).test(l)); return w < 0 ? null : nextDay(today, w + 1); };
 export function roster(text, today) { // "Tuesday 7:15, Wednesday off, Thursday and Friday 2 pm"
   const days = []; let open = []; const re = new RegExp(`\\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\b(?:\\s*(?:to|-|–)\\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\b)?|\\boff\\b|\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)?`, "gi");
   for (const m of text.matchAll(re)) { if (m[1]) { const a = WD.indexOf(m[1].toLowerCase()), b = m[2] ? WD.indexOf(m[2].toLowerCase()) : a; for (let i = a; ; i = (i + 1) % 7) { open.push(nextDay(today, i + 1)); if (i === b) break; } }
@@ -27,9 +27,9 @@ export function interpret(text, { missions, places, status, now, distance }) {
   for (const raw of text.split(/,\s*(?:and\s+)?(?:then\s+)?|\s+and\s+then\s+|\s+then\s+|;|\.\s+/i).filter((x) => x.trim())) {
     let s = raw; const args = { kind: /\b(see|visit|explore|find|try|coffee|photograph)\b/i.test(raw) ? "exploration" : "chore", starts_on: dayOf(raw, today) ?? carryDay ?? today, window_start: null, window_end: null };
     s = s.replace(new RegExp(`\\b(after|from|at|by|before|until)\\s+(${T}|(?:${W})(?:\\s*(?:am|pm))?)(?=\\W|$)`, "i"), (all, how, t) => { const c = clock(t); if (!c) return all; /by|before|until/i.test(how) ? (args.window_end = c) : (args.window_start = c); return ""; });
-    s = s.replace(/\b(on\s+)?(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b|\b(today|tomorrow|tonight)\b|നാളെ|ഇന്ന്/gi, "");
+    s = s.replace(/\b(on\s+)?(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b|\b(today|tomorrow|tonight)\b/gi, "");
     const place = places.find((p) => [p.name, ...p.aliases].some((a) => raw.toLowerCase().includes(a.toLowerCase())));
-    const t = title(/[\u0D00-\u0D7F]/.test(s) && /jacket/i.test(s) ? "Pick up the jacket" : s); if (!t) continue;
+    const t = title(s); if (!t) continue;
     if (!place) lost ??= t; commands.push({ name: "create_mission", args: { ...args, title: t, place_id: place?.id ?? null } }); }
   if (!commands.length) return say("Say that another way?");
   if (lost) return say("", commands, `Where is "${lost}"?`, places.filter((p) => !["work", "transport"].includes(p.category)).slice(0, 4).map((p) => ({ label: p.name, id: p.id })));

@@ -23,7 +23,7 @@ Read this with the mockup for your screen open. If a packet and this file disagr
 4. **The slant is the signature.** Only the objective tag, the waypoint label, the edge arrow and the mission-complete banner are slanted. Everything else is a plain rounded box.
 5. **Shape says kind, badge says state.** Never colour alone.
 
-Barlow Condensed (`.disp`) is for mission titles, sheet titles, HUD numbers and the main button. Figtree is for everything else. Malayalam falls back to the system font. Mission titles are upper case through CSS only, never in the data.
+Barlow Condensed (`.disp`) is for mission titles, sheet titles, HUD numbers and the main button. Figtree is for everything else. Any other script falls back to the system font. Mission titles are upper case through CSS only, never in the data.
 
 ## Screens and components
 
@@ -118,7 +118,7 @@ Nothing else moves. No motion may delay a tap.
 | Offline | Reading works. Buttons that need the server are disabled, and one notice says so |
 | Server unreachable | Different from offline: "Check that your private network is on." |
 | Permission denied | Says how to turn it on and offers another way |
-| Long Malayalam text | Never cut off in a card or form. The objective tag and lists may shorten it, because a tap shows it in full |
+| Long text | Never cut off in a card or form. The objective tag and lists may shorten it, because a tap shows it in full |
 
 ## Wording
 
@@ -132,6 +132,5 @@ Use the text in `messages.en.json` as it is. New text follows the same style:
 
 ## Known limits
 
-- The map has almost no Malayalam place names, so labels show English names (S1).
 - Smoothness was measured on a Mac only, not on a phone (S3 not run).
 - The stills behind the mockups show the sample map area. The app's area is a deployment setting.

@@ -2,6 +2,7 @@
   "talk": "Talk to Blip",
   "listening": "Listening",
   "heard_nothing": "I didn't hear anything.",
+  "heard_other": "I hear you. I'll put it in English.",
   "stop": "Stop",
   "send_now": "That's it",
   "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.",

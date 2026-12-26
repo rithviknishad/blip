@@ -21,7 +21,7 @@ One file per decision, using the template in `BUILD.md`. "Accepted" here means t
 | [0015](0015-hosting-split.md) | Public page, private API | Accepted |
 | [0016](0016-themes-by-hour.md) | Day, sunset and night maps that follow the time | Accepted |
 | [0017](0017-capacitor-later.md) | The native shell is Capacitor, in Phase 4 only | Proposed, unverified |
-| [0018](0018-labels-and-malayalam.md) | English map labels, with Malayalam in the interface | Accepted |
+| [0018](0018-english-on-screen.md) | Everything on screen is in English; speech may be in any language | Accepted |
 | [0019](0019-ai-first.md) | AI is the main interface from Phase 1 | Accepted |
 | [0020](0020-snapshot-in-commands-out.md) | The AI sees a snapshot and returns checked commands | Accepted |
 | [0021](0021-waypoint-then-roads.md) | A straight waypoint line first, real roads in Phase 3 | Proposed, unverified |

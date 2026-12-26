@@ -1,7 +1,7 @@
 /** Holds the frontend to the files in docs/contracts and docs/design. */
 import { aiCommandSchemas, type CommandName } from "@/commands/schemas";
 import { LOCK_REASONS, MISSION_STATUSES } from "@/engine/types";
-import { LANGUAGES, NAMESPACES } from "@/i18n";
+import { NAMESPACES } from "@/i18n";
 import commandContract from "@contracts/commands.schema.json";
 import engineCases from "@contracts/engine-cases.json";
 import examples from "@contracts/examples/index.json";
@@ -161,20 +161,4 @@ describe("texts", () => {
     const design = (designTexts as unknown as Record<string, object>)[name];
     if (design) expect(texts("en", name)).toMatchObject(flatten(design));
   });
-
-  const others = Object.keys(LANGUAGES).filter((code) => code !== "en");
-  it.each(others.flatMap((code) => NAMESPACES.map((name) => [code, name])))(
-    "%s/%s has every text, with the same placeholders",
-    (language, name) => {
-      const placeholders = (text: string) =>
-        (text.match(/\{\{\w+\}\}/g) ?? []).sort();
-      const english = texts("en", name);
-      const other = texts(language, name);
-      expect(Object.keys(other).sort()).toEqual(Object.keys(english).sort());
-      for (const [key, text] of Object.entries(other)) {
-        expect(text, key).not.toBe("");
-        expect(placeholders(text), key).toEqual(placeholders(english[key]));
-      }
-    },
-  );
 });

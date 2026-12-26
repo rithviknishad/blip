@@ -138,7 +138,7 @@ What the backend answered in that run:
 - **A real iPhone.** Only Playwright's WebKit. Not tried: installing to the home screen, safe areas on a device, the on-screen keyboard, VoiceOver.
 - **A tile host on another origin.** Tiles came from the same origin. Another host must allow `Range` requests and expose `Content-Range` and `ETag`.
 - **An update of the service worker** from one version to the next. That it keeps the map tiles follows from the code (it cleans only the precache) and was not observed.
-- **Malayalam.** The texts are complete, but no native speaker has read them.
+- **Malayalam.** The texts were removed on approval (ADR 0018).
 - **Two worktrees at once.** Ports come from the path of the worktree. Only one worktree was used.
 
 ## Surprises
