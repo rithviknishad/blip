@@ -1,0 +1,92 @@
+<!doctype html><meta charset="utf-8"><title>S6</title>
+<link rel="stylesheet" href="/nm/maplibre-gl/dist/maplibre-gl.css">
+<style>html,body,#m{margin:0;height:100%;background:#000}</style><div id="m"></div>
+<script type="importmap">{"imports":{"maplibre-gl":"/nm/maplibre-gl/dist/maplibre-gl.mjs","pmtiles":"/nm/pmtiles/dist/esm/index.js","fflate":"/nm/fflate/esm/browser.js"}}</script>
+<script type="module">
+// Throwaway. One logical source: the world at low zoom, and detail where an area is unlocked.
+import { addProtocol, Map as M, setWorkerUrl } from "maplibre-gl";
+import { PMTiles } from "pmtiles";
+setWorkerUrl("/nm/maplibre-gl/dist/maplibre-gl-worker.mjs");
+const q = new URLSearchParams(location.search);
+const WORLD_MAX = +(q.get("world") ?? 6), GRID = 10;
+const world = new PMTiles("/data/world.pmtiles");
+const cells = new Map(); // "x/y" on the grid -> file
+const cellOf = (lat, lon) => { const n = 2 ** GRID, r = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n)]; };
+const log = (window.log = { holes: 0, errors: [], got: 0 });
+addProtocol("blip", async ({ url }, { signal }) => {
+  const [kind, ...n] = url.slice(7).split("/"), [z, x, y] = n.map(Number);
+  let file = kind === "w" ? world : null;
+  if (!file) for (const [key, f] of cells) {
+    const [cx, cy] = key.split("/").map(Number), d = Math.abs(z - GRID);
+    if (z >= GRID ? (x >> d) === cx && (y >> d) === cy : (cx >> d) === x && (cy >> d) === y) { file = f; break; }
+  }
+  if (!file) log.holes++;
+  const t = await file?.getZxy(z, x, y, signal);
+  if (t) log.got++;
+  return { data: t ? t.data : new ArrayBuffer(0) };
+});
+const style = await (await fetch(`/style/map-${q.get("theme") ?? "day"}.json`)).json();
+// Two sources and no errors. The world is always drawn, at any zoom, by MapLibre itself.
+// Detail lies on top, and is an empty tile where an area is locked.
+style.sources = { "blip-world": { type: "vector", tiles: ["blip://w/{z}/{x}/{y}"], minzoom: 0, maxzoom: WORLD_MAX }, base: { type: "vector", tiles: ["blip://d/{z}/{x}/{y}"], minzoom: WORLD_MAX + 1, maxzoom: 15 } };
+const COARSE = ["earth", "landuse-park", "water", "major-road", "highway-road", "city-label"];
+const twin = (id) => { const { maxzoom, ...l } = style.layers.find((x) => x.id === id); return { ...l, id: `blip-world-${id}`, source: "blip-world" }; };
+const at = style.layers.findIndex((l) => l.id === "earth"), firstLabel = style.layers.find((l) => l.type === "symbol").id;
+style.layers.splice(at, 0, ...COARSE.filter((id) => !/label/.test(id)).map(twin));
+style.layers.push(...COARSE.filter((id) => /label/.test(id)).map(twin));
+const map = (window.map = new M({ container: "m", style, center: [2.35, 48.857], zoom: 12, pitch: +(q.get("pitch") ?? 45), maxPitch: 75, attributionControl: false, fadeDuration: 0, canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true } }));
+map.on("error", (e) => { if (e.error?.message !== "locked") log.errors.push(String(e.error?.message ?? e.error)); });
+
+// The dimming: one quad over the ground. Clear inside unlocked cells, soft at their edge.
+const DARK = { day: [0.16, 0.10, 0.27], sunset: [0.13, 0.07, 0.2], night: [0.03, 0.02, 0.09] }[q.get("theme") ?? "day"];
+const areas = []; // {rect:[x0,y0,x1,y1], shown:0..1}
+const fog = {
+  id: "blip-fog", type: "custom", renderingMode: "2d",
+  onAdd(_m, gl) {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) log.errors.push(gl.getShaderInfoLog(o)); return o; };
+    const p = (this.p = gl.createProgram());
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
+      in vec2 a; uniform mat4 m; out highp vec2 v; void main(){ v=a; gl_Position=m*vec4(a,0.,1.); }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; in highp vec2 v; out vec4 o;
+      uniform vec4 r[64]; uniform float s[64]; uniform int n; uniform float edge; uniform vec3 c;
+      void main(){ float clear=0.;
+        for(int i=0;i<n;i++){ vec2 d=max(max(r[i].xy-v,v-r[i].zw),0.); clear=max(clear, s[i]*(1.-smoothstep(0.,1.,length(d)/edge))); }
+        float a=.62*(1.-clear); o=vec4(c*a,a); }`));
+    gl.linkProgram(p);
+    this.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 0, 2, 0, -1, 1, 2, 1]), gl.STATIC_DRAW);
+  },
+  render(gl, { defaultProjectionData: d }) {
+    const p = this.p, u = (k) => gl.getUniformLocation(p, k);
+    gl.useProgram(p); gl.uniformMatrix4fv(u("m"), false, d.mainMatrix); gl.uniform3fv(u("c"), DARK);
+    gl.uniform1i(u("n"), areas.length);
+    if (areas.length) { gl.uniform4fv(u("r"), areas.flatMap((a) => a.rect)); gl.uniform1fv(u("s"), areas.map((a) => a.shown)); }
+    gl.uniform1f(u("edge"), Math.max(70 / (512 * 2 ** map.getZoom()), 1e-5));
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.b); const a = gl.getAttribLocation(p, "a");
+    gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  },
+};
+await new Promise((r) => map.once("load", r));
+if (q.get("fog") !== "0") map.addLayer(fog, firstLabel);
+// The whole file from the browser's own storage, as offline use needs it.
+class Kept { constructor(url) { this.url = url; } getKey() { return this.url; }
+  async getBytes(o, l) { this.blob ??= await (await (await caches.open("areas")).match(this.url)).blob(); return { data: await this.blob.slice(o, o + l).arrayBuffer() }; } }
+window.keep = async (name) => { const url = `/data/${name}.pmtiles`, t = performance.now(); await (await caches.open("areas")).put(url, await fetch(url)); const saved = performance.now() - t;
+  const k = new Kept(url), t1 = performance.now(); await k.getBytes(0, 127); const first = performance.now() - t1, t2 = performance.now(); const size = k.blob.size; for (let i = 0; i < 200; i++) await k.getBytes(Math.floor(Math.random() * (size - 20000)), 20000); return { mb: Math.round(size / 1e6), savedMs: Math.round(saved), firstReadMs: Math.round(first), eachReadMs: +((performance.now() - t2) / 200).toFixed(2), estimate: await navigator.storage.estimate(), persisted: await navigator.storage.persist() }; };
+const CITY = map.getFilter("blip-world-city-label") ?? true;
+window.unlock = async (name, lat, lon, ms = 0, kept = false, dx = 0) => {
+  const [x0, y] = cellOf(lat, lon), x = x0 + dx, n = 2 ** GRID;
+  cells.set(`${x}/${y}`, new PMTiles(kept ? new Kept(`/data/${name}.pmtiles`) : `/data/${name}.pmtiles`));
+  const area = { rect: [x / n, y / n, (x + 1) / n, (y + 1) / n], shown: ms ? 0 : 1 }; areas.push(area);
+  map.getSource("base").setTiles(["blip://d/{z}/{x}/{y}"]); // asks again for every tile on screen
+  // Inside an unlocked area the names come from the detail.
+  map.setFilter("blip-world-city-label", ["all", CITY, ["!", ["within", { type: "MultiPolygon", coordinates: [...cells.keys()].map((k) => { const [a, b] = k.split("/").map(Number), lo = (v) => v / n * 360 - 180, la = (v) => Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI; return [[[lo(a), la(b)], [lo(a + 1), la(b)], [lo(a + 1), la(b + 1)], [lo(a), la(b + 1)], [lo(a), la(b)]]]; }) }]]]);
+  if (ms) { const t0 = performance.now(); const step = () => { area.shown = Math.min(1, (performance.now() - t0) / ms); map.triggerRepaint(); if (area.shown < 1) requestAnimationFrame(step); }; step(); }
+  map.triggerRepaint();
+};
+window.go = (o) => new Promise((r) => { map.jumpTo(o); const t = setTimeout(() => r("timeout"), 15000); map.once("idle", () => { clearTimeout(t); r("idle"); }); });
+window.ready = true;
+</script>
