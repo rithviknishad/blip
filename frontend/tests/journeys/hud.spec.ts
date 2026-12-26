@@ -45,11 +45,14 @@ test("the HUD fades after 6 s without a touch and returns at once", async ({
 });
 
 test("a tap on a marker opens its card", async ({ page }, info) => {
+  // No position here: with one, the map flies to the user, and the sample
+  // places are too far away to be on screen.
   await setSampleTime(page);
-  await standInSampleWorld(page);
   await signIn(page, info);
   await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
 
+  // The map may still be flying to the user. Wait until it has settled.
+  await settledMap(page);
   // The first marker that is on screen, and not under the HUD.
   const index = await markers(page).evaluateAll((all) =>
     all.findIndex((marker) => {
