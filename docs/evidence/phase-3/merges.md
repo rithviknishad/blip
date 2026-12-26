@@ -237,3 +237,43 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check # after merging the look and 2g -->
+### `make check # after merging the look and 2g`
+
+Exit code **0**, 2026-12-26 23:34, on `c0d8da1`.
+
+```text
+OK  Undone: finishing "Buy paint" (by an agent). "Paint the door" is locked again
+OK  the same call twice at the same moment added one mission
+OK  Saved "Noodles". The API has its position, and the agent never saw it
+OK  the key alone, without the MCP server, gets no position either
+OK  without confirm: Nothing was deleted. Ask the person whether to delete "Noodles", and after a clear yes send confirm: true.
+OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
+OK  ask_blip: Blip's own AI is off on this installation. Work out the changes yourself and use the other tools, such as add_missions and set_days.
+OK  a key that is read only: This key may only read. The person can make one that may change things in Blip, under Settings, Agents.
+OK  a key can't make, see or end keys, sign in or sign out (403)
+OK  an ended key fails at once
+OK  no position in 24 answers
+OK  no key in the logs of the API and of the MCP server
+  144 passed (1.8m)
+All checks passed in 112.1s
+  2 passed (5.4m)
+[...]
+director eval: provider fake, 1 requests and briefs, 6 at a time, 0.0 s
+
+
+group               right  total  median s  slowest s  tokens in  tokens out    cost $
+new-mission             0      1      0.01       0.01        950          10   0.00000
+
+requests right: 0.0%, pass mark 90%
+all right: 0 of 1; spent $0.0000 (limit $0.50)
+results: evals/director/results/2026-12-26-fake-fake-text.json
+fake provider: the runner works, the score is not judged
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.001s
+
+OK
+```
+<!-- end -->
