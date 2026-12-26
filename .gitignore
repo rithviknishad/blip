@@ -1,0 +1,7 @@
+# Secrets and personal data never enter the repo (BUILD.md, rule 7)
+.env
+.env.*
+!.env.example
+*.local.json
+
+.DS_Store
