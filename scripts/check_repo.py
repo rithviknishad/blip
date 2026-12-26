@@ -25,6 +25,7 @@ VENDOR_OK = {
     "backend/pyproject.toml",
     # How to add Blip to an agent. That is a client, not a provider of Blip's own AI.
     "frontend/public/locale/en/agents.json",
+    "mcp/scripts/claude-code.mjs",
 }
 SECRET_FILE = re.compile(r"(^|/)\.env(\.(?!example$)[^/]*)?$|\.local\.json$|\.pem$|\.key$")
 SECRET_TEXT = re.compile(
@@ -52,7 +53,7 @@ def problems(name):
     path = Path(name)
     if SECRET_FILE.search(name):
         yield 0, "this file must not be in git"
-    in_app = name.startswith(("backend/", "frontend/"))
+    in_app = name.startswith(("backend/", "frontend/", "mcp/"))
     if path.suffix not in CODE | {".md", ".yaml", ".yml", ".sh", ".toml"}:
         return
     text = (ROOT / name).read_text(encoding="utf-8", errors="replace")
