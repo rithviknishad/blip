@@ -1,5 +1,5 @@
 # One command for everything: `make check`. Needs Docker, uv and Node.
-.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real contracts eval-director setup
+.PHONY: help check check-fast check-repo check-backend check-frontend check-e2e-real contracts check-live eval-director setup
 
 help:
 	@echo "check                   everything, as CI runs it"
@@ -7,6 +7,7 @@ help:
 	@echo "check-repo              rules a linter cannot see (scripts/check_repo.py)"
 	@echo "check-e2e-real          the frontend's checks, then a browser against the real API"
 	@echo "contracts               rewrite the generated files in docs/contracts/"
+	@echo "check-live              the exit test with the real AI (costs about one cent)"
 	@echo "eval-director provider=... how often the director is right (fake, or claude: costs money)"
 	@echo "setup                   install what the checks need, including test browsers"
 
@@ -29,6 +30,12 @@ check-frontend:
 # The Place journey against the real API. Uses the build that check-frontend makes.
 check-e2e-real: check-frontend
 	scripts/check-e2e-real.sh
+
+# The exit test of Phase 1 with the real AI. About one cent, so it is not in check.
+# The key comes from .env in the root, which the backend reads by itself.
+check-live:
+	cd frontend && npm run build && npm run build:mock
+	scripts/check-e2e-real.sh live
 
 check-fast:
 	@test -n "$(path)" || { echo "Usage: make check-fast path=backend/blip/world"; exit 2; }

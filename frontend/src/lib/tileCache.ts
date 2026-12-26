@@ -15,18 +15,27 @@ function keyFor(request: Request) {
   return url.href;
 }
 
-async function dropFile(cache: Cache, fileUrl: string) {
-  const keys = await cache.keys();
-  await Promise.all(
-    keys
-      .filter(({ url }) => {
-        const file = new URL(url);
-        file.searchParams.delete(RANGE_PARAM);
-        return file.href === fileUrl;
-      })
-      .map((key) => cache.delete(key)),
-  );
+/** The saved ranges of one file. */
+async function rangesOf(cache: Cache, fileUrl: string) {
+  return (await cache.keys()).filter(({ url }) => {
+    const file = new URL(url);
+    file.searchParams.delete(RANGE_PARAM);
+    return file.href === fileUrl;
+  });
 }
+
+/** The file behind the address is another one now, so its old ranges go. */
+async function dropIfChanged(cache: Cache, fileUrl: string, answer: Response) {
+  const keys = await rangesOf(cache, fileUrl);
+  const [first] = keys;
+  const etag = answer.headers.get("etag");
+  const saved = first && (await cache.match(first))?.headers.get("etag");
+  if (etag !== null && etag === saved) return;
+  await Promise.all(keys.map((key) => cache.delete(key)));
+}
+
+const partial = (saved: Response) =>
+  new Response(saved.body, { status: 206, headers: saved.headers });
 
 /** The oldest ranges go first. */
 async function dropOldest(cache: Cache) {
@@ -44,21 +53,25 @@ export async function serveTiles(
   load: typeof fetch = fetch,
 ): Promise<Response> {
   const key = keyFor(request);
-  // "no-store" is not that: pmtiles says it with every request of Chrome on
-  // Windows, whose own cache mixes ranges up. This one does not.
-  if (request.cache === "reload") {
-    // pmtiles does this when the file behind the address has changed.
-    await dropFile(cache, request.url);
-  } else {
-    const saved = await cache.match(key);
-    if (saved)
-      return new Response(saved.body, { status: 206, headers: saved.headers });
-  }
+  const saved = await cache.match(key);
+  // pmtiles says "reload" when the file seems to have changed. "no-store" is not
+  // that: it says it with every request of Chrome on Windows, whose own cache
+  // mixes ranges up. This one does not.
+  const again = request.cache === "reload";
+  if (saved && !again) return partial(saved);
 
-  const response = await load(request);
+  let response: Response;
+  try {
+    response = await load(request);
+  } catch (error) {
+    // Without a network an old map is better than none.
+    if (saved) return partial(saved);
+    throw error;
+  }
   if (response.status !== 206) return response;
   const copy = response.clone();
   try {
+    if (again) await dropIfChanged(cache, request.url, response);
     await cache.put(
       key,
       new Response(copy.body, { status: 200, headers: copy.headers }),

@@ -1,0 +1,106 @@
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from blip.users.models import User
+from blip.world.models import Event, Mission, Place
+
+# The sample's Monday. `--starts` moves every date by the same number of days.
+SAMPLE_MONDAY = date(2026, 12, 28)
+SAMPLE_FILE = Path(__file__).resolve().parents[5] / "docs/contracts/sample-world.json"
+
+
+def shift(value, days):
+    return (
+        (date.fromisoformat(value) + timedelta(days=days)).isoformat()
+        if value
+        else None
+    )
+
+
+class Command(BaseCommand):
+    help = (
+        "Puts the sample world from docs/contracts/sample-world.json into an account "
+        "that has no places, missions or events. Only for test accounts. "
+        "`--starts` moves every date, so that the sample's Monday becomes that date."
+    )
+
+    def add_arguments(self, parser):
+        parser.add_argument("username")
+        parser.add_argument(
+            "--starts",
+            type=date.fromisoformat,
+            default=SAMPLE_MONDAY,
+            help="The date that stands for the sample's Monday, 2026-12-28.",
+        )
+
+    def handle(self, *args, username, starts, **options):
+        if settings.SETTINGS_MODULE == "config.settings.production":
+            msg = "The sample world is never loaded in production."
+            raise CommandError(msg)
+        user = User.objects.filter(username=username).first()
+        if user is None:
+            msg = f"There is no user {username}."
+            raise CommandError(msg)
+        if (
+            Place.all_objects.filter(owner=user).exists()
+            or Mission.all_objects.filter(owner=user).exists()
+            or Event.all_objects.filter(owner=user).exists()
+        ):
+            msg = f"{username} already has places, missions or events."
+            raise CommandError(msg)
+
+        sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))
+        days = (starts - SAMPLE_MONDAY).days
+        with transaction.atomic():
+            user.timezone = sample["timezone"]
+            user.save(update_fields=["timezone"])
+            places = {}
+            for item in sample["places"]:
+                places[item["key"]] = Place.objects.create(
+                    owner=user,
+                    external_id=item["id"],
+                    created_by=user,
+                    name=item["name"],
+                    aliases=item["aliases"],
+                    latitude=item["latitude"],
+                    longitude=item["longitude"],
+                    arrival_radius_m=item["arrival_radius_m"],
+                    category=item["category"],
+                    opening_rules=item["opening_rules"],
+                    source=item["source"],
+                    notes=item["notes"],
+                )
+            missions = {}
+            for item in sample["missions"]:
+                missions[item["key"]] = Mission.objects.create(
+                    owner=user,
+                    external_id=item["id"],
+                    created_by=user,
+                    title=item["title"],
+                    kind=item["kind"],
+                    place=places.get(item["place"]),
+                    starts_on=shift(item["starts_on"], days),
+                    ends_on=shift(item["ends_on"], days),
+                    due_on=shift(item["due_on"], days),
+                    window_start=item["window_start"],
+                    window_end=item["window_end"],
+                    recurrence=item["recurrence"],
+                    overrides=[
+                        {**day, "date": shift(day["date"], days)}
+                        for day in item["overrides"]
+                    ],
+                    estimate_minutes=item["estimate_minutes"],
+                    notes=item["notes"],
+                )
+            for item in sample["missions"]:
+                missions[item["key"]].after.set(
+                    [missions[key] for key in item["after"]]
+                )
+        self.stdout.write(
+            f"Loaded {len(places)} places and {len(missions)} missions into {username}."
+        )

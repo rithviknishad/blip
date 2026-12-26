@@ -20,7 +20,10 @@ const iphone = {
 
 const real: Project = {
   name: "real",
-  testMatch: "place.spec.ts",
+  // The live journey asks the real AI, so it runs only by name.
+  testMatch: process.env.BLIP_E2E_LIVE
+    ? ["live.spec.ts"]
+    : ["place.spec.ts", "day.spec.ts"],
   use: { ...iphone, baseURL: realUrl },
 };
 // Workers load this file too. Only the first process says it.
@@ -53,13 +56,13 @@ export default defineConfig({
     {
       name: "iphone",
       // Wide-screen journeys (the board, 1L) run on the desktop project only.
-      testIgnore: "desktop.spec.ts",
+      testIgnore: ["desktop.spec.ts", "live.spec.ts"],
       use: iphone,
     },
     {
       name: "desktop",
       // Phone-only journeys (the legend) are for the phone project.
-      testIgnore: "*-phone.spec.ts",
+      testIgnore: ["*-phone.spec.ts", "live.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         channel: "chromium",

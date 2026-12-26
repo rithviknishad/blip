@@ -24,7 +24,7 @@
     "delete_ask": "Delete \"{{title}}\"?", "delete_body": "You can undo this from the notice that follows.", "delete_yes": "Delete mission", "keep": "Keep it"
   },
   "director": {
-    "bar_label": "Tell me what to do", "send": "Send", "thinking": "Thinking", "added_one": "On the map.", "added_many": "{{count}} missions on the map.", "days_set": "{{title}}: {{count}} days set.",
+    "bar_label": "Tell me what to do", "send": "Send", "thinking": "Thinking", "added_one": "On the map.", "added_many": "{{count}} missions on the map.", "days_set_one": "{{title}}: 1 day set.", "days_set_other": "{{title}}: {{count}} days set.",
     "confirm_delete": "Delete \"{{title}}\"?", "confirm_yes": "Yes, delete", "confirm_no": "No", "confirm_many": "Change {{count}} missions?", "confirm_many_yes": "Change them",
     "where_is": "Where is \"{{title}}\"?", "when_is": "When is \"{{title}}\"?", "nowhere_special": "Nowhere special", "drop_pin": "Drop a pin",
     "not_understood": "I didn't get that. Try a task and a place.", "failed": "That didn't go through. Your words are still here.", "off": "Blip's AI is off. Add missions by form.", "add_by_form": "Add by form", "limit": "This month's AI budget is used up. It resets on {{date}}.",

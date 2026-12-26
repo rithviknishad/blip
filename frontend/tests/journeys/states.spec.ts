@@ -7,8 +7,11 @@ import {
   signIn,
 } from "../helpers/app";
 
+/** In the sheet: the board of a wide screen may name the gallery too. */
 const places = (page: Page) =>
-  page.getByRole("link", { name: "Harbour gallery" });
+  page
+    .getByRole("region", { name: "Places" })
+    .getByRole("link", { name: "Harbour gallery" });
 /** Drops the saved data, and what the page would still save when it is left. */
 const forget = (page: Page, serverState: object = {}) =>
   page.evaluate((changes) => {
