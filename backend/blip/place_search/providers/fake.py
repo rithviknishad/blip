@@ -1,4 +1,4 @@
-from blip.place_search.providers.base import PlaceSearchProvider
+from blip.place_search.providers.base import PlaceSearchProvider, SearchAnswer
 from blip.place_search.spec import PlaceSearchResultSpec
 
 # Invented places near 9.97, 76.24. They are not real businesses.
@@ -35,4 +35,5 @@ class FakePlaceSearchProvider(PlaceSearchProvider):
 
     def search(self, query, near):
         needle = query.lower()
-        return [place for place in PLACES if needle in place.name.lower()]
+        found = [place for place in PLACES if needle in place.name.lower()]
+        return SearchAnswer(results=found, complete=True)

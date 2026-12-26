@@ -4,7 +4,7 @@ import requests
 from django.core.cache import cache
 from pydantic import ValidationError
 
-from blip.place_search.providers.base import PlaceSearchProvider
+from blip.place_search.providers.base import PlaceSearchProvider, SearchAnswer
 from blip.place_search.spec import PlaceSearchResultSpec
 from blip.utils.exceptions import ProviderUnavailableError
 
@@ -32,31 +32,31 @@ class OsmPlaceSearchProvider(PlaceSearchProvider):
         except ServiceFailedError:
             photon = None
         if photon:
-            return photon
+            return SearchAnswer(results=photon, complete=True)
 
         try:
             nominatim = self._nominatim(query, near)
         except ServiceFailedError:
             if photon is None:  # Both failed
                 raise ProviderUnavailableError from None
-            return []  # Photon answered with nothing, Nominatim failed
-        return nominatim or []
+            return SearchAnswer(results=[], complete=False)  # Photon was empty
+        # Both answered when Photon did not fail. Photon's empty answer still counts.
+        return SearchAnswer(results=nominatim, complete=photon is not None)
 
     def _photon(self, query, near):
         params = {"q": query, "limit": LIMIT, "lang": "en"}
         if near:
             lat, lon = near
-            params |= {"lat": lat, "lon": lon, "bbox": photon_box(lat, lon)}
+            west, south, east, north = box(lat, lon)
+            params |= {"lat": lat, "lon": lon, "bbox": f"{west},{south},{east},{north}"}
         data = self._get(PHOTON_URL, params)
-        try:
-            features = data["features"]
-            return [
-                result
-                for feature in features
-                if (result := photon_result(feature)) is not None
-            ]
-        except (AttributeError, KeyError, TypeError, ValueError) as error:
-            raise ServiceFailedError from error
+        if not isinstance(data, dict) or not isinstance(data.get("features"), list):
+            raise ServiceFailedError
+        return [
+            result
+            for feature in data["features"]
+            if (result := photon_result(feature)) is not None
+        ]
 
     def _nominatim(self, query, near):
         params = {
@@ -67,17 +67,15 @@ class OsmPlaceSearchProvider(PlaceSearchProvider):
         }
         if near:
             lat, lon = near
-            params |= {"viewbox": nominatim_viewbox(lat, lon), "bounded": 1}
+            west, south, east, north = box(lat, lon)
+            params |= {"viewbox": f"{west},{north},{east},{south}", "bounded": 1}
         wait_for_nominatim_turn()
         data = self._get(NOMINATIM_URL, params)
-        try:
-            return [
-                result
-                for item in data
-                if (result := nominatim_result(item)) is not None
-            ]
-        except (AttributeError, KeyError, TypeError, ValueError) as error:
-            raise ServiceFailedError from error
+        if not isinstance(data, list):
+            raise ServiceFailedError
+        return [
+            result for item in data if (result := nominatim_result(item)) is not None
+        ]
 
     def _get(self, url, params):
         try:
@@ -94,16 +92,30 @@ class OsmPlaceSearchProvider(PlaceSearchProvider):
             raise ServiceFailedError from error
 
 
-def photon_box(lat, lon):
-    west, south = round(lon - BOX_DEGREES, 6), round(lat - BOX_DEGREES, 6)
-    east, north = round(lon + BOX_DEGREES, 6), round(lat + BOX_DEGREES, 6)
-    return f"{west},{south},{east},{north}"
+def box(lat, lon):
+    """West, south, east, north around the centre. Stays on the map."""
+    return (
+        clamp(round(lon - BOX_DEGREES, 6), -180.0, 180.0),
+        clamp(round(lat - BOX_DEGREES, 6), -90.0, 90.0),
+        clamp(round(lon + BOX_DEGREES, 6), -180.0, 180.0),
+        clamp(round(lat + BOX_DEGREES, 6), -90.0, 90.0),
+    )
 
 
-def nominatim_viewbox(lat, lon):
-    west, south = round(lon - BOX_DEGREES, 6), round(lat - BOX_DEGREES, 6)
-    east, north = round(lon + BOX_DEGREES, 6), round(lat + BOX_DEGREES, 6)
-    return f"{west},{north},{east},{south}"
+def clamp(value, low, high):
+    return min(max(value, low), high)
+
+
+def clean_text(value):
+    """Drops broken characters, such as a lone surrogate. Anything not text is empty."""
+    if not isinstance(value, str):
+        return ""
+    return value.encode("utf-8", "ignore").decode()
+
+
+def join_parts(parts, separator):
+    cleaned = (clean_text(part).strip() for part in parts)
+    return separator.join(part for part in cleaned if part)
 
 
 def wait_for_nominatim_turn():
@@ -113,60 +125,70 @@ def wait_for_nominatim_turn():
 
 
 def photon_result(feature):
-    """None for a place that cannot be shown: no name, or an unknown kind of OSM object."""
-    properties = feature["properties"]
-    name = properties.get("name")
-    osm_type = OSM_TYPE_NAMES.get(properties.get("osm_type"))
-    osm_id = properties.get("osm_id")
+    """None for a place that cannot be shown. A bad part drops only this place."""
+    try:
+        properties = feature["properties"]
+        longitude, latitude = feature["geometry"]["coordinates"]
+        name = clean_text(properties.get("name")).strip()
+        osm_type = OSM_TYPE_NAMES.get(properties.get("osm_type"))
+        osm_id = properties.get("osm_id")
+        house = join_parts(
+            [properties.get("housenumber"), properties.get("street")], " "
+        )
+        address = join_parts(
+            [house, properties.get("district"), properties.get("city")], ", "
+        )
+        category = category_of(properties.get("osm_key"), properties.get("osm_value"))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
     if not name or not osm_type or osm_id is None:
         return None
-    longitude, latitude = feature["geometry"]["coordinates"]
-    house = " ".join(
-        part
-        for part in (properties.get("housenumber"), properties.get("street"))
-        if part
-    )
-    address = ", ".join(
-        part
-        for part in (house, properties.get("district"), properties.get("city"))
-        if part
-    )
     return build_result(
         name=name,
         address=address,
         latitude=latitude,
         longitude=longitude,
-        category=category_of(properties.get("osm_key"), properties.get("osm_value")),
+        category=category,
         osm_id=f"{osm_type}/{osm_id}",
     )
 
 
 def nominatim_result(item):
-    """None for a place that cannot be shown: no name, or coordinates that do not parse."""
-    name = item.get("name")
+    """None for a place that cannot be shown. A bad part drops only this place."""
+    try:
+        name = clean_text(item.get("name")).strip()
+        display_name = clean_text(item.get("display_name"))
+        category = category_of(item.get("category"), item.get("type"))
+        osm_type, osm_id = item["osm_type"], item["osm_id"]
+        latitude, longitude = item["lat"], item["lon"]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
     if not name:
         return None
-    display_name = item.get("display_name", "")
     address = display_name.split(", ", 1)[1] if ", " in display_name else ""
     return build_result(
         name=name,
         address=address,
-        latitude=item["lat"],
-        longitude=item["lon"],
-        category=category_of(item.get("category"), item.get("type")),
-        osm_id=f"{item['osm_type']}/{item['osm_id']}",
+        latitude=latitude,
+        longitude=longitude,
+        category=category,
+        osm_id=f"{osm_type}/{osm_id}",
     )
 
 
-def build_result(**fields):
+def build_result(*, name, address, latitude, longitude, category, osm_id):
     """Coordinates come as text from Nominatim. A bad value drops the place, not the search."""
     try:
-        fields["latitude"] = float(fields["latitude"])
-        fields["longitude"] = float(fields["longitude"])
-        result = PlaceSearchResultSpec(**fields)
+        return PlaceSearchResultSpec(
+            name=name,
+            address=address[:ADDRESS_MAX_LENGTH],
+            latitude=float(latitude),
+            longitude=float(longitude),
+            category=category,
+            osm_id=str(osm_id),
+        )
     except (TypeError, ValueError, ValidationError):
         return None
-    return result.model_copy(update={"address": result.address[:ADDRESS_MAX_LENGTH]})
 
 
 FOOD = {"restaurant", "cafe", "fast_food", "bar", "pub", "food_court"}

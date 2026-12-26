@@ -40,10 +40,14 @@ class PlaceSearchView(APIView):
         key = cache_key(query, near, provider_name)
         results = cache.get(key)
         if results is None:
-            found = get_place_search_provider().search(query, near)
-            results = [place.model_dump(mode="json") for place in found[:MAX_RESULTS]]
-            # Only answers are cached, so a failed search is tried again next time.
-            cache.set(key, results, timeout=CACHE_SECONDS)
+            answer = get_place_search_provider().search(query, near)
+            results = [
+                place.model_dump(mode="json") for place in answer.results[:MAX_RESULTS]
+            ]
+            # An empty answer is cached only when every service answered. One outage
+            # must not say "nothing found" for a week. Failures are never cached.
+            if results or answer.complete:
+                cache.set(key, results, timeout=CACHE_SECONDS)
         return Response(PlaceSearchReadSpec(results=results).model_dump(mode="json"))
 
 
