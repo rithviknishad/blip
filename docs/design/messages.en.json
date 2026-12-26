@@ -27,6 +27,9 @@
     "error_title": "Give it a name.", "error_due": "The due date is before the start.", "error_cycle": "\"{{title}}\" already waits for this one.", "error_save": "That didn't save. Your changes are still here.",
     "delete_ask": "Delete \"{{title}}\"?", "delete_body": "You can undo this from the notice that follows.", "delete_yes": "Delete mission", "keep": "Keep it"
   },
+  "progress": {
+    "level": "Level {{level}}", "into_level": "{{into_level}} of {{points}} points", "to_next": "{{count}} points to level {{level}}", "streak_one": "1-day streak", "streak_other": "{{count}}-day streak", "week": "This week", "streak_now": "Streak", "streak_best": "Best streak", "days_one": "1 day", "days_other": "{{count}} days"
+  },
   "director": {
     "bar_label": "Tell me what to do", "send": "Send", "thinking": "Thinking", "added_one": "On the map.", "added_many": "{{count}} missions on the map.", "days_set_one": "{{title}}: 1 day set.", "days_set_other": "{{title}}: {{count}} days set.",
     "confirm_delete": "Delete \"{{title}}\"?", "confirm_yes": "Yes, delete", "confirm_no": "No", "confirm_many": "Change {{count}} missions?", "confirm_many_yes": "Change them",

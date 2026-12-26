@@ -57,6 +57,7 @@ class EventFilterSpec(Spec):
     since: Instant | None = None
     verb: EventVerb | None = None
     for_status: bool = False
+    counted: bool = False
 
 
 class UndoSpec(Spec):

@@ -147,6 +147,16 @@ export class MockDb {
     return this.state.events.some(({ event }) => event.reverts === eventId);
   }
 
+  /** The kind of a mission, which may be deleted. Then its delete still knows it. */
+  kindOf(missionId: string | null) {
+    const { missions, events } = this.state;
+    const deleted = events.map(({ before }) => before.mission);
+    return (
+      [...missions, ...deleted].find((mission) => mission?.id === missionId)
+        ?.kind ?? null
+    );
+  }
+
   /** Puts back what one event changed. */
   revert({ event, before }: StoredEvent) {
     if (before.place === null && event.place) {
