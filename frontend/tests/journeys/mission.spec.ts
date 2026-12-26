@@ -66,7 +66,8 @@ test("a mission from the list to undo", async ({ page }, info) => {
   });
 
   await test.step("undo the completion: the stall is locked again", async () => {
-    await setSampleTime(page, "2026-12-28T06:22");
+    // The clock stays: a notice measures its own time with it, and would leave
+    // at once when it jumps by a minute.
     await undoOf("Unlocked: Open the market stall").click();
     await expect(
       page.getByText("Undone", { exact: true }).last(),

@@ -24,9 +24,10 @@ export async function signIn(page: Page, info: TestInfo) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  // The button changes its words while it works, and the sign-in page has the
-  // heading of the map. Only the address says that the sign-in is done.
-  await expect(page).not.toHaveURL(/\/login/);
+  // While it works the button has other words, the page has the heading of the
+  // map, and the address changes before the screen does. The field stays until
+  // the sign-in page is really gone.
+  await expect(page.getByLabel("Username")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
 }
 
