@@ -1,4 +1,4 @@
-import { applyTiles, keepOwnLayers } from "@/map/style";
+import { firstName, keepOwnLayers, onTheWorld } from "@/map/style";
 import { themeForTime } from "@/map/theme";
 import day from "@design/map-day.json";
 import night from "@design/map-night.json";
@@ -28,29 +28,55 @@ describe("themeForTime", () => {
   });
 });
 
-describe("applyTiles", () => {
+describe("onTheWorld", () => {
   const styles = Object.entries({ day, sunset, night }) as unknown as [
     string,
     StyleSpecification,
   ][];
 
-  it.each(styles)("puts the tile file into the %s style", (_name, style) => {
-    const { sources } = applyTiles(style, "/tiles/town.pmtiles");
-    expect(JSON.stringify(sources)).toContain(
-      `pmtiles://${window.location.origin}/tiles/town.pmtiles`,
+  it.each(styles)("lays the world under the %s style", (_name, style) => {
+    const { sources, layers } = onTheWorld(style);
+    expect(sources).toEqual({
+      "blip-world": { type: "vector", url: "blip://blip-world" },
+      base: {
+        type: "vector",
+        url: "blip://base",
+        attribution: expect.stringContaining("OpenStreetMap"),
+      },
+    });
+    const ids = layers.map(({ id }) => id);
+    expect(ids.slice(0, 7)).toEqual([
+      "land",
+      "blip-world-earth",
+      "blip-world-landuse-park",
+      "blip-world-water",
+      "blip-world-shore",
+      "blip-world-major-road",
+      "blip-world-highway-road",
+    ]);
+    // Everything of the style is still there, in its order, and names go last.
+    expect(ids.slice(7, -1)).toEqual(
+      style.layers.map(({ id }) => id).filter((id) => id !== "land"),
     );
-    expect(JSON.stringify(sources)).not.toContain("{TILES_URL}");
-    expect(JSON.stringify(sources)).toContain("OpenStreetMap");
+    expect(ids.at(-1)).toBe("blip-world-city-label");
   });
 
-  it.each(styles)(
-    "keeps only the land of the %s style without tiles",
-    (_name, style) => {
-      const { layers, sources } = applyTiles(style, null);
-      expect(sources).toEqual({});
-      expect(layers.map(({ type }) => type)).toEqual(["background"]);
-    },
-  );
+  it("dims everything but the names", () => {
+    const { layers } = onTheWorld(day as unknown as StyleSpecification);
+    const at = layers.findIndex(({ id }) => id === firstName(layers));
+    const isName = layers.map(({ type }) => type === "symbol");
+    expect(isName.slice(0, at)).not.toContain(true);
+    expect(isName.slice(at)).not.toContain(false);
+  });
+
+  it("draws the world at every zoom", () => {
+    const { layers } = onTheWorld(day as unknown as StyleSpecification);
+    for (const layer of layers.filter(({ id }) => id.startsWith("blip-")))
+      expect(layer).not.toMatchObject({
+        minzoom: expect.anything(),
+        maxzoom: expect.anything(),
+      });
+  });
 });
 
 describe("keepOwnLayers", () => {
@@ -73,6 +99,23 @@ describe("keepOwnLayers", () => {
     const { sources, layers } = keepOwnLayers(previous, next);
     expect(sources).toEqual({ ...next.sources, "blip-line": line });
     expect(layers.map(({ id }) => id)).toEqual(["land", "blip-line"]);
+  });
+
+  it("takes the world from the new style, with its new colours", () => {
+    const world = (colour: string) =>
+      ({
+        ...next,
+        sources: { "blip-world": { type: "vector", url: "blip://blip-world" } },
+        layers: [
+          {
+            id: "blip-world-earth",
+            type: "fill",
+            source: "blip-world",
+            paint: { "fill-color": colour },
+          },
+        ],
+      }) as StyleSpecification;
+    expect(keepOwnLayers(world("red"), world("blue"))).toEqual(world("blue"));
   });
 
   it("changes nothing for the first style", () => {

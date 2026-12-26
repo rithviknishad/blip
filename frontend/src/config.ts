@@ -13,8 +13,16 @@ const configSchema = z.object({
   /** Origin of the API, such as `https://api.example.com`. Empty means the same origin as the page. */
   api_url: z.string().transform((url) => url.replace(/\/+$/, "")),
   /**
-   * The .pmtiles file. Without it the map shows land only. Tiles are kept on
-   * the device for good, so give a new extract a new file name.
+   * The folder with the map: `world.pmtiles`, and below it the files of the
+   * areas that are unlocked.
+   */
+  tiles_base: z
+    .string()
+    .transform((url) => url.replace(/\/*$/, "/"))
+    .default("/tiles/"),
+  /**
+   * The one map file of an older installation. Its ground counts as unlocked.
+   * It is kept on the device for good, so give a new one a new name.
    */
   tiles_url: z.string().nullish(),
   /** Where the map opens. */
@@ -36,8 +44,8 @@ export function getConfig(): AppConfig {
   return current;
 }
 
-export function setConfig(config: AppConfig) {
-  current = config;
+export function setConfig(config: z.input<typeof configSchema>) {
+  current = configSchema.parse(config);
 }
 
 function savedConfig() {

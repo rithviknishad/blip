@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { Map as MapLibreMap } from "maplibre-gl";
 
 import {
   markers,
@@ -9,6 +10,13 @@ import {
   signIn,
   standInSampleWorld,
 } from "../helpers/app";
+
+declare global {
+  interface Window {
+    /** Only in the build with the mock server. */
+    blipMap: MapLibreMap;
+  }
+}
 
 const FERRY = "Catch the ferry";
 const docked = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
@@ -54,6 +62,16 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
       { intervals: [400] },
     )
     .toBe(true);
+  // The world comes whole, after the first map is drawn.
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await (await caches.open("blip-map-files-v1")).keys()).map(
+          ({ url }) => new URL(url).pathname,
+        ),
+      ),
+    )
+    .toEqual(["/tiles/world.pmtiles"]);
   // A part of the map that no panel covers, before and after.
   const clip = docked(page)
     ? { x: 400, y: 300, width: 900, height: 360 }
@@ -69,6 +87,42 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
         shareChanged(page, online, await page.screenshot({ clip })),
       )
       .toBeLessThan(0.01);
+  });
+
+  await test.step("the rest of the world is there too, where nobody has looked", async () => {
+    const home = await page.evaluate(() => ({
+      center: window.blipMap.getCenter().toArray(),
+      zoom: window.blipMap.getZoom(),
+      pitch: window.blipMap.getPitch(),
+    }));
+    const visit = (view: object) =>
+      page.evaluate(
+        (to) =>
+          new Promise<number>((resolve) => {
+            const map = window.blipMap;
+            map.once("idle", () =>
+              resolve(
+                map.queryRenderedFeatures({
+                  layers: ["blip-world-earth", "blip-world-water"],
+                }).length,
+              ),
+            );
+            map.jumpTo(to);
+            map.triggerRepaint();
+          }),
+        view,
+      );
+    for (const center of [
+      [-74, 40.7],
+      [-150, 0.5],
+      [18.4, -33.9],
+    ])
+      for (const zoom of [2, 6, 13])
+        expect(
+          await visit({ center, zoom, pitch: 0 }),
+          `${center.join()} at zoom ${zoom}`,
+        ).toBeGreaterThan(0);
+    await visit(home);
   });
 
   await test.step("reading works, and the plain line says what is next", async () => {

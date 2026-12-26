@@ -1,16 +1,21 @@
+import { keptFile } from "@/map/keptFile";
 import { FetchSource, type RangeResponse, type Source } from "pmtiles";
 
 const inCharge = () => !!navigator.serviceWorker?.controller;
 
 /**
- * A map file whose first pieces are not lost to the offline map. At the very
- * first visit the map starts before the service worker is in charge, so those
- * pieces do not reach its cache. They are asked for once more when it is.
+ * A map file, read from this device when it is kept there whole, and else piece
+ * by piece from the server.
+ *
+ * Its first pieces are not lost to the offline map. At the very first visit the
+ * map starts before the service worker is in charge, so those pieces do not
+ * reach its cache. They are asked for once more when it is.
  */
 export class KeptSource implements Source {
   private readonly url: string;
   private readonly file: FetchSource;
   private missed: string[] = [];
+  private whole: Blob | null = null;
 
   constructor(url: string) {
     this.url = url;
@@ -36,6 +41,11 @@ export class KeptSource implements Source {
     etag?: string,
   ): Promise<RangeResponse> {
     const kept = inCharge();
+    this.whole ??= await keptFile(this.url);
+    if (this.whole)
+      return {
+        data: await this.whole.slice(offset, offset + length).arrayBuffer(),
+      };
     const answer = await this.file.getBytes(offset, length, signal, etag);
     // pmtiles sets this when the file has changed and never takes it back, so
     // every later piece would go past the cache until the app is opened again.

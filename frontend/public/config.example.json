@@ -1,5 +1,6 @@
 {
   "api_url": "",
+  "tiles_base": "/tiles/",
   "tiles_url": "/tiles/city.pmtiles",
   "map_center": { "latitude": 9.9712, "longitude": 76.2628 },
   "map_zoom": 14.6
