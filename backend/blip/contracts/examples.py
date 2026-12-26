@@ -11,7 +11,12 @@ from django.conf import settings
 
 from blip.ai.spec import AIBriefReadSpec, AICommandReadSpec, AIStatusReadSpec
 from blip.place_search.spec import PlaceSearchReadSpec
-from blip.users.spec import TokenPairSpec, UserReadSpec
+from blip.users.spec import (
+    AccessTokenCreatedSpec,
+    AccessTokenReadSpec,
+    TokenPairSpec,
+    UserReadSpec,
+)
 from blip.voice.spec import VoiceSessionReadSpec
 from blip.world.resources.base import ListSpec
 from blip.world.resources.event.spec import EventReadSpec, UndoResultSpec
@@ -90,6 +95,14 @@ def build_examples():
     ferry, stall, parcel = (missions[key].id for key in ("ferry", "stall", "parcel"))
     tokens = TokenPairSpec(access="example-access", refresh="example-refresh")
     user = UserReadSpec(id=fixed_id(9, 1), username="owner", timezone=world.timezone)
+    agent = AccessTokenReadSpec(
+        id=fixed_id(8, 1),
+        name="Laptop agent",
+        prefix="blip_examplea",
+        read_only=False,
+        last_used_at=MODIFIED,
+        created_date=CREATED,
+    )
 
     batch = fixed_id(5, 1)
     ferry_day = {"mission": ferry, "occurrence_date": "2026-12-26"}
@@ -116,6 +129,11 @@ def build_examples():
         "auth_token_refresh": tokens,
         "user_me": user,
         "user_me_update": user,
+        "user_token_list": newest_first({"agent": agent}),
+        "user_token_create": AccessTokenCreatedSpec(
+            **agent.model_dump() | {"last_used_at": None},
+            token="blip_examplea_shown-once",
+        ),
         "place_list": newest_first(places),
         "place_create": places["market"],
         "place_retrieve": places["jetty"],

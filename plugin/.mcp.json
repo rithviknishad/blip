@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blip": {
+      "type": "http",
+      "url": "${BLIP_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${BLIP_TOKEN}"
+      }
+    }
+  }
+}

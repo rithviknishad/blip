@@ -1,0 +1,13 @@
+{
+  "count": 1,
+  "results": [
+    {
+      "id": "80000000-0000-4000-8000-000000000001",
+      "name": "Laptop agent",
+      "prefix": "blip_examplea",
+      "read_only": false,
+      "last_used_at": "2026-12-28T00:50:00Z",
+      "created_date": "2026-12-25T04:30:00Z"
+    }
+  ]
+}

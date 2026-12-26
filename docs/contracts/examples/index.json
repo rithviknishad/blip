@@ -184,6 +184,30 @@
     "file": "user_me_update.json"
   },
   {
+    "operation_id": "user_token_list",
+    "method": "GET",
+    "path": "/api/v1/user/token/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "user_token_list.json"
+  },
+  {
+    "operation_id": "user_token_create",
+    "method": "POST",
+    "path": "/api/v1/user/token/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "user_token_create.json"
+  },
+  {
+    "operation_id": "user_token_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/user/token/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
     "operation_id": "voice_session",
     "method": "POST",
     "path": "/api/v1/voice/session/",

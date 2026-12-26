@@ -13,13 +13,14 @@ import { Route as AppRouteImport } from "./routes/_app";
 import { Route as PublicRouteImport } from "./routes/_public";
 import { Route as AppIndexRouteImport } from "./routes/_app.index";
 import { Route as AppPlacesRouteImport } from "./routes/_app.places";
-import { Route as AppSettingsRouteImport } from "./routes/_app.settings";
 import { Route as PublicLoginRouteImport } from "./routes/_public.login";
 import { Route as AppMissionsIndexRouteImport } from "./routes/_app.missions.index";
 import { Route as AppMissionsNewRouteImport } from "./routes/_app.missions.new";
 import { Route as AppPlacesIndexRouteImport } from "./routes/_app.places.index";
 import { Route as AppPlacesNewRouteImport } from "./routes/_app.places.new";
 import { Route as AppPlacesSearchRouteImport } from "./routes/_app.places.search";
+import { Route as AppSettingsIndexRouteImport } from "./routes/_app/settings/index";
+import { Route as AppSettingsAgentsRouteImport } from "./routes/_app/settings/agents";
 import { Route as AppMissionsMissionIdIndexRouteImport } from "./routes/_app.missions.$missionId.index";
 import { Route as AppMissionsMissionIdEditRouteImport } from "./routes/_app.missions.$missionId.edit";
 import { Route as AppPlacesPlaceIdIndexRouteImport } from "./routes/_app.places.$placeId.index";
@@ -41,11 +42,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppPlacesRoute = AppPlacesRouteImport.update({
   id: "/places",
   path: "/places",
-  getParentRoute: () => AppRoute,
-} as any);
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
   getParentRoute: () => AppRoute,
 } as any);
 const PublicLoginRoute = PublicLoginRouteImport.update({
@@ -78,6 +74,16 @@ const AppPlacesSearchRoute = AppPlacesSearchRouteImport.update({
   path: "/search",
   getParentRoute: () => AppPlacesRoute,
 } as any);
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: "/settings/",
+  path: "/settings/",
+  getParentRoute: () => AppRoute,
+} as any);
+const AppSettingsAgentsRoute = AppSettingsAgentsRouteImport.update({
+  id: "/settings/agents",
+  path: "/settings/agents",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppMissionsMissionIdIndexRoute =
   AppMissionsMissionIdIndexRouteImport.update({
     id: "/missions/$missionId/",
@@ -104,13 +110,14 @@ const AppPlacesPlaceIdEditRoute = AppPlacesPlaceIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
   "/places": typeof AppPlacesRouteWithChildren;
-  "/settings": typeof AppSettingsRoute;
   "/login": typeof PublicLoginRoute;
   "/missions/new": typeof AppMissionsNewRoute;
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
+  "/settings/agents": typeof AppSettingsAgentsRoute;
   "/missions/": typeof AppMissionsIndexRoute;
   "/places/": typeof AppPlacesIndexRoute;
+  "/settings/": typeof AppSettingsIndexRoute;
   "/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
   "/missions/$missionId/": typeof AppMissionsMissionIdIndexRoute;
@@ -118,13 +125,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof AppIndexRoute;
-  "/settings": typeof AppSettingsRoute;
   "/login": typeof PublicLoginRoute;
   "/missions/new": typeof AppMissionsNewRoute;
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
+  "/settings/agents": typeof AppSettingsAgentsRoute;
   "/missions": typeof AppMissionsIndexRoute;
   "/places": typeof AppPlacesIndexRoute;
+  "/settings": typeof AppSettingsIndexRoute;
   "/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
   "/missions/$missionId": typeof AppMissionsMissionIdIndexRoute;
@@ -135,14 +143,15 @@ export interface FileRoutesById {
   "/_app": typeof AppRouteWithChildren;
   "/_public": typeof PublicRouteWithChildren;
   "/_app/places": typeof AppPlacesRouteWithChildren;
-  "/_app/settings": typeof AppSettingsRoute;
   "/_public/login": typeof PublicLoginRoute;
   "/_app/": typeof AppIndexRoute;
   "/_app/missions/new": typeof AppMissionsNewRoute;
   "/_app/places/new": typeof AppPlacesNewRoute;
   "/_app/places/search": typeof AppPlacesSearchRoute;
+  "/_app/settings/agents": typeof AppSettingsAgentsRoute;
   "/_app/missions/": typeof AppMissionsIndexRoute;
   "/_app/places/": typeof AppPlacesIndexRoute;
+  "/_app/settings/": typeof AppSettingsIndexRoute;
   "/_app/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/_app/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
   "/_app/missions/$missionId/": typeof AppMissionsMissionIdIndexRoute;
@@ -153,13 +162,14 @@ export interface FileRouteTypes {
   fullPaths:
     | "/"
     | "/places"
-    | "/settings"
     | "/login"
     | "/missions/new"
     | "/places/new"
     | "/places/search"
+    | "/settings/agents"
     | "/missions/"
     | "/places/"
+    | "/settings/"
     | "/missions/$missionId/edit"
     | "/places/$placeId/edit"
     | "/missions/$missionId/"
@@ -167,13 +177,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
-    | "/settings"
     | "/login"
     | "/missions/new"
     | "/places/new"
     | "/places/search"
+    | "/settings/agents"
     | "/missions"
     | "/places"
+    | "/settings"
     | "/missions/$missionId/edit"
     | "/places/$placeId/edit"
     | "/missions/$missionId"
@@ -183,14 +194,15 @@ export interface FileRouteTypes {
     | "/_app"
     | "/_public"
     | "/_app/places"
-    | "/_app/settings"
     | "/_public/login"
     | "/_app/"
     | "/_app/missions/new"
     | "/_app/places/new"
     | "/_app/places/search"
+    | "/_app/settings/agents"
     | "/_app/missions/"
     | "/_app/places/"
+    | "/_app/settings/"
     | "/_app/missions/$missionId/edit"
     | "/_app/places/$placeId/edit"
     | "/_app/missions/$missionId/"
@@ -230,13 +242,6 @@ declare module "@tanstack/react-router" {
       path: "/places";
       fullPath: "/places";
       preLoaderRoute: typeof AppPlacesRouteImport;
-      parentRoute: typeof AppRoute;
-    };
-    "/_app/settings": {
-      id: "/_app/settings";
-      path: "/settings";
-      fullPath: "/settings";
-      preLoaderRoute: typeof AppSettingsRouteImport;
       parentRoute: typeof AppRoute;
     };
     "/_public/login": {
@@ -280,6 +285,20 @@ declare module "@tanstack/react-router" {
       fullPath: "/places/search";
       preLoaderRoute: typeof AppPlacesSearchRouteImport;
       parentRoute: typeof AppPlacesRoute;
+    };
+    "/_app/settings/": {
+      id: "/_app/settings/";
+      path: "/settings";
+      fullPath: "/settings/";
+      preLoaderRoute: typeof AppSettingsIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/settings/agents": {
+      id: "/_app/settings/agents";
+      path: "/settings/agents";
+      fullPath: "/settings/agents";
+      preLoaderRoute: typeof AppSettingsAgentsRouteImport;
+      parentRoute: typeof AppRoute;
     };
     "/_app/missions/$missionId/": {
       id: "/_app/missions/$missionId/";
@@ -334,20 +353,22 @@ const AppPlacesRouteWithChildren = AppPlacesRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppPlacesRoute: typeof AppPlacesRouteWithChildren;
-  AppSettingsRoute: typeof AppSettingsRoute;
   AppIndexRoute: typeof AppIndexRoute;
   AppMissionsNewRoute: typeof AppMissionsNewRoute;
+  AppSettingsAgentsRoute: typeof AppSettingsAgentsRoute;
   AppMissionsIndexRoute: typeof AppMissionsIndexRoute;
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute;
   AppMissionsMissionIdEditRoute: typeof AppMissionsMissionIdEditRoute;
   AppMissionsMissionIdIndexRoute: typeof AppMissionsMissionIdIndexRoute;
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppPlacesRoute: AppPlacesRouteWithChildren,
-  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppMissionsNewRoute: AppMissionsNewRoute,
+  AppSettingsAgentsRoute: AppSettingsAgentsRoute,
   AppMissionsIndexRoute: AppMissionsIndexRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppMissionsMissionIdEditRoute: AppMissionsMissionIdEditRoute,
   AppMissionsMissionIdIndexRoute: AppMissionsMissionIdIndexRoute,
 };

@@ -60,7 +60,7 @@ function enginePlace(mission: WorldMission): EnginePlace | null {
 }
 
 /** The days of the next week on which a repeating mission occurs. */
-function nextDays(mission: WorldMission, today: string): SnapshotDay[] {
+export function nextDays(mission: WorldMission, today: string): SnapshotDay[] {
   if (mission.recurrence.type === "once") return [];
   const days: SnapshotDay[] = [];
   for (let offset = 0; offset < DAYS_AHEAD; offset++) {
@@ -84,7 +84,7 @@ function nextDays(mission: WorldMission, today: string): SnapshotDay[] {
   return days;
 }
 
-function snapshotMission(
+export function snapshotMission(
   mission: WorldMission,
   days: SnapshotDay[],
 ): SnapshotMission {
