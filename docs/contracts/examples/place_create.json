@@ -1,0 +1,30 @@
+{
+  "name": "Spice market",
+  "aliases": [
+    "market",
+    "stall"
+  ],
+  "latitude": 9.95835,
+  "longitude": 76.25918,
+  "arrival_radius_m": 120,
+  "category": "work",
+  "opening_rules": [
+    {
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "open": "08:00",
+      "close": "18:00"
+    }
+  ],
+  "source": "osm",
+  "notes": "",
+  "id": "10000000-0000-4000-8000-000000000002",
+  "created_date": "2026-12-25T04:30:00Z",
+  "modified_date": "2026-12-25T04:30:00Z"
+}

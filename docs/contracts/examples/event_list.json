@@ -1,0 +1,83 @@
+{
+  "count": 6,
+  "results": [
+    {
+      "id": "30000000-0000-4000-8000-000000000006",
+      "verb": "updated",
+      "mission": "20000000-0000-4000-8000-000000000004",
+      "place": null,
+      "occurrence_date": null,
+      "occurred_at": "2026-12-28T00:50:00Z",
+      "source": "text",
+      "command_id": "40000000-0000-4000-8000-000000000006",
+      "batch_id": "50000000-0000-4000-8000-000000000001",
+      "reverts": null,
+      "created_date": "2026-12-28T00:50:00Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "verb": "completed",
+      "mission": "20000000-0000-4000-8000-000000000001",
+      "place": null,
+      "occurrence_date": "2026-12-26",
+      "occurred_at": "2026-12-26T01:35:00Z",
+      "source": "voice",
+      "command_id": "40000000-0000-4000-8000-000000000005",
+      "batch_id": null,
+      "reverts": null,
+      "created_date": "2026-12-26T01:35:00Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "verb": "arrived",
+      "mission": "20000000-0000-4000-8000-000000000001",
+      "place": null,
+      "occurrence_date": "2026-12-26",
+      "occurred_at": "2026-12-26T01:12:00Z",
+      "source": "gps",
+      "command_id": "40000000-0000-4000-8000-000000000004",
+      "batch_id": null,
+      "reverts": null,
+      "created_date": "2026-12-26T01:12:00Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "verb": "started",
+      "mission": "20000000-0000-4000-8000-000000000001",
+      "place": null,
+      "occurrence_date": "2026-12-26",
+      "occurred_at": "2026-12-26T00:55:00Z",
+      "source": "map",
+      "command_id": "40000000-0000-4000-8000-000000000003",
+      "batch_id": null,
+      "reverts": null,
+      "created_date": "2026-12-26T00:55:00Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "verb": "created",
+      "mission": "20000000-0000-4000-8000-000000000001",
+      "place": null,
+      "occurrence_date": null,
+      "occurred_at": "2026-12-25T04:31:00Z",
+      "source": "form",
+      "command_id": "40000000-0000-4000-8000-000000000002",
+      "batch_id": null,
+      "reverts": null,
+      "created_date": "2026-12-25T04:31:00Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "verb": "created",
+      "mission": null,
+      "place": "10000000-0000-4000-8000-000000000001",
+      "occurrence_date": null,
+      "occurred_at": "2026-12-25T04:30:00Z",
+      "source": "form",
+      "command_id": "40000000-0000-4000-8000-000000000001",
+      "batch_id": null,
+      "reverts": null,
+      "created_date": "2026-12-25T04:30:00Z"
+    }
+  ]
+}

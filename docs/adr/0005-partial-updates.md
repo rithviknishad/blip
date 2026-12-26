@@ -9,7 +9,7 @@ Voice and AI commands send one field at a time. Care validates the full update s
 
 ## Decision
 
-Every field on an Update spec is optional, and updates dump with `exclude_unset=True`. Sending `null` clears a nullable field. PUT is not offered. Unknown fields are rejected with 400.
+Every field on an Update spec is optional, and an update saves only the fields that were sent. The code dumps with `include=model_fields_set` and not `exclude_unset=True`, because the latter also drops unsent parts of nested values: `{"type": "daily"}` would be stored without `every`. Sending `null` clears a nullable field. PUT is not offered. Unknown fields are rejected with 400.
 
 ## Options considered
 

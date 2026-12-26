@@ -23,13 +23,15 @@ These files are frozen after Phase 0. Backend, frontend and the AI adapters are 
 - Unknown fields are rejected with 400, so a wrong field name from an AI never passes silently.
 - An expired or missing token returns 401.
 
-**Errors** always look like this, with status 400, 401, 403, 404, 409, 429, 501 or 503:
+**Errors** always look like this, with status 400, 401, 403, 404, 405, 409, 415, 429, 500, 501 or 503:
 
 ```json
 { "errors": [{ "type": "validation_error", "msg": "One plain sentence.", "loc": ["window_end"] }] }
 ```
 
-`loc` is present only for field errors. Types: `validation_error`, `object_not_found`, `permission_denied`, `not_authenticated`, `cycle`, `already_undone`, `spending_limit`, `provider_unavailable`, `rate_limited`, `not_implemented`.
+`loc` is present only for field errors. Types: `validation_error`, `object_not_found`, `permission_denied`, `not_authenticated`, `cycle`, `already_undone`, `spending_limit`, `provider_unavailable`, `rate_limited`, `not_implemented`, `server_error`.
+
+`cycle` and `already_undone` are 409. `rate_limited` and `spending_limit` are 429. `provider_unavailable` is 503, `not_implemented` is 501, `server_error` is 500. A wrong method or content type is a `validation_error` with 405 or 415.
 
 ## Command headers
 
@@ -56,7 +58,8 @@ Every request that changes a place or a mission sends these. The server writes o
 - `kind`: `main`, `chore`, `exploration`. Create needs `title`, `kind`, `starts_on`.
 - `recurrence` is one of `{type: "once"}` (default), `{type: "daily", every}`, `{type: "weekly", every, days[]}`, `{type: "monthly", every, day_of_month}`, `{type: "roster"}`. `every` is 1 to 52, default 1.
 - `overrides[]` is `{date, window_start, window_end, cancelled}`, one per date, sorted. Read only here: change it with `set_days`.
-- `due_on` only with `once`, and not before `starts_on`. `ends_on` only without `once`.
+- `due_on` only with `once`, `ends_on` only without it. Neither may be before `starts_on`.
+- Changing `recurrence` to `once` removes the per-date times. Undo brings them back.
 - `after` is at most 10 mission IDs, same owner, no cycles (409 `cycle`).
 - `estimate_minutes` 1 to 1440 or null.
 
@@ -66,13 +69,13 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (occurred_at) and `verb`, newest first.
 
-`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [the undone events]}`. A batch is undone newest first, all or nothing. Undoing an `undone` event or one already undone returns 409 `already_undone`.
+`POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. A batch is undone newest first, all or nothing. Undoing an `undone` event or one already undone returns 409 `already_undone`.
 
 **User** `GET` and `PATCH user/me/`: `{id, username, timezone}`. Only `timezone` can change.
 
 **Auth** `auth/login/` takes `{username, password}` and returns `{access, refresh}`. `auth/token/refresh/` takes `{refresh}` and returns a new pair. `auth/logout/` ends every session. Access lasts 15 minutes, refresh 90 days and is renewed at each use.
 
-**Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press.
+**Place search** `GET place/search_external/?q=&near=lat,lng` returns `{"results": [{name, address, latitude, longitude, category, osm_id}]}`, at most 8. The frontend calls it on submit, never on each key press. `near` is the centre of the map, rounded to one decimal (about 10 km). It is never the user's position.
 
 **AI**
 
@@ -80,7 +83,7 @@ Every request that changes a place or a mission sends these. The server writes o
 - `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`.
 - `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
 - `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.
-- `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. No vendor names.
+- `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. Money is in US dollars, as numbers. No vendor names.
 
 **Snapshot**, built only by `frontend/src/ai/snapshot.ts`:
 

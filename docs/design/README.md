@@ -31,23 +31,23 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 
 | Mockup | Component in `frontend/src/` | Class |
 |---|---|---|
-| map-hud | `components/hud/ObjectiveTag` | `.objective`, `.obj-tag` |
-| map-hud, brief | `components/hud/Brief` | `.brief` |
-| map-hud | `components/hud/Legend` | `.legend`, `.chip` |
-| map-hud | `components/hud/MapControls` (2D/3D, go to me) | `.side`, `.ib` |
-| map-hud | `components/hud/Notice` (one at a time, with an optional action) | `.toast` |
-| map-hud | `components/hud/CompleteBanner` | `.banner-clip` > `.banner` |
+| map-hud | `components/Hud/ObjectiveTag` | `.objective`, `.obj-tag` |
+| map-hud, brief | `components/Director/Brief` | `.brief` |
+| map-hud | `components/Hud/Legend` | `.legend`, `.chip` |
+| map-hud | `components/Hud/MapControls` (2D/3D, go to me) | `.side`, `.ib` |
+| map-hud | `components/Hud/Notice` (one at a time, with an optional action) | `.toast` |
+| map-hud | `components/Hud/CompleteBanner` | `.banner-clip` > `.banner` |
 | map-hud | `map/Marker`, `map/Waypoint`, `map/EdgeArrow` | `.mk-wrap`, `.wp`, `.edge` |
-| command-bar | `components/director/CommandBar` | `.bar`, `.say`, `.mic` |
-| command-bar | `components/director/Suggestions`, `Question`, `ConfirmCard` | `.tries`, `.card` |
-| mission-card | `components/mission/MissionCard` | `.card`, `.state`, `.acts` |
-| mission-list | `components/mission/MissionList`, in a `Sheet` on phones, in `components/hud/Board` on desktop | `.sheet`, `.board`, `.row`, `.group` |
-| mission-form | `components/mission/MissionForm`, `RosterEditor` | `.sheet` |
-| place-book | `components/place/PlaceList`, `PlaceForm`, `PlaceSearch` | `.sheet`, `.row` |
-| pin-drop | `components/place/PinDrop` | see `screens/screens.css` |
-| voice-overlay | `components/voice/VoiceOverlay` | see `screens/screens.css` |
-| login | `routes/login` | see `screens/screens.css` |
-| settings | `components/settings/SettingsSheet` | `.sheet` |
+| command-bar | `components/Director/CommandBar` | `.bar`, `.say`, `.mic` |
+| command-bar | `components/Director/Suggestions`, `Question`, `ConfirmCard` | `.tries`, `.card` |
+| mission-card | `components/MissionCard/MissionCard` | `.card`, `.state`, `.acts` |
+| mission-list | `components/MissionList/MissionList`, in a `Sheet` on phones, in `components/Desktop/Board` on desktop | `.sheet`, `.board`, `.row`, `.group` |
+| mission-form | `components/MissionForm/MissionForm`, `RosterEditor` | `.sheet` |
+| place-book | `components/Place/PlaceList`, `PlaceForm`, `PlaceSearch` | `.sheet`, `.row` |
+| pin-drop | `components/Place/PinDrop` | see `screens/screens.css` |
+| voice-overlay | `components/Voice/VoiceOverlay` | see `screens/screens.css` |
+| login | `components/Auth/LoginPage` | see `screens/screens.css` |
+| settings | `components/Settings/SettingsSheet` | `.sheet` |
 
 `screens/screens.css` holds form fields, switches, the pin and the voice panel. Those are drawn with the shadcn-style parts in `components/ui/`; match the sizes and colours shown there.
 

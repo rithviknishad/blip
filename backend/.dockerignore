@@ -1,0 +1,9 @@
+.venv
+.env
+.env.*
+.ruff_cache
+**/__pycache__
+**/tests
+Dockerfile
+Makefile
+staticfiles

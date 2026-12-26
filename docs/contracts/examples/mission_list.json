@@ -1,0 +1,221 @@
+{
+  "count": 8,
+  "results": [
+    {
+      "title": "Find the harbour viewpoint",
+      "kind": "exploration",
+      "place": "10000000-0000-4000-8000-000000000007",
+      "starts_on": "2026-12-26",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": null,
+      "window_end": null,
+      "recurrence": {
+        "type": "once"
+      },
+      "after": [],
+      "estimate_minutes": 30,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000008",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "See the new gallery",
+      "kind": "exploration",
+      "place": "10000000-0000-4000-8000-000000000006",
+      "starts_on": "2026-12-26",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": null,
+      "window_end": null,
+      "recurrence": {
+        "type": "once"
+      },
+      "after": [],
+      "estimate_minutes": 60,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000007",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Water the garden plot",
+      "kind": "chore",
+      "place": "10000000-0000-4000-8000-000000000005",
+      "starts_on": "2026-12-23",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": null,
+      "window_end": "19:00",
+      "recurrence": {
+        "type": "daily",
+        "every": 3
+      },
+      "after": [],
+      "estimate_minutes": 20,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000006",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Change the water filter",
+      "kind": "chore",
+      "place": null,
+      "starts_on": "2026-08-31",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": null,
+      "window_end": null,
+      "recurrence": {
+        "type": "monthly",
+        "every": 1,
+        "day_of_month": 31
+      },
+      "after": [],
+      "estimate_minutes": 20,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000005",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Post the parcel",
+      "kind": "chore",
+      "place": "10000000-0000-4000-8000-000000000004",
+      "starts_on": "2026-12-26",
+      "ends_on": null,
+      "due_on": "2026-12-28",
+      "window_start": null,
+      "window_end": null,
+      "recurrence": {
+        "type": "once"
+      },
+      "after": [],
+      "estimate_minutes": 15,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000004",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Night market run",
+      "kind": "main",
+      "place": "10000000-0000-4000-8000-000000000003",
+      "starts_on": "2026-12-25",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": "22:00",
+      "window_end": "01:00",
+      "recurrence": {
+        "type": "weekly",
+        "every": 1,
+        "days": [
+          5,
+          6
+        ]
+      },
+      "after": [],
+      "estimate_minutes": 60,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000003",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Open the market stall",
+      "kind": "main",
+      "place": "10000000-0000-4000-8000-000000000002",
+      "starts_on": "2026-12-21",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": "09:00",
+      "window_end": "13:00",
+      "recurrence": {
+        "type": "weekly",
+        "every": 1,
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "after": [
+        "20000000-0000-4000-8000-000000000001"
+      ],
+      "estimate_minutes": 45,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000002",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "title": "Catch the ferry",
+      "kind": "main",
+      "place": "10000000-0000-4000-8000-000000000001",
+      "starts_on": "2026-12-26",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": null,
+      "window_end": null,
+      "recurrence": {
+        "type": "roster"
+      },
+      "after": [],
+      "estimate_minutes": 30,
+      "notes": "",
+      "id": "20000000-0000-4000-8000-000000000001",
+      "overrides": [
+        {
+          "date": "2026-12-26",
+          "window_start": "06:40",
+          "window_end": "07:10",
+          "cancelled": false
+        },
+        {
+          "date": "2026-12-28",
+          "window_start": "06:40",
+          "window_end": "07:10",
+          "cancelled": false
+        },
+        {
+          "date": "2026-12-29",
+          "window_start": null,
+          "window_end": null,
+          "cancelled": true
+        },
+        {
+          "date": "2026-12-30",
+          "window_start": "14:00",
+          "window_end": "14:30",
+          "cancelled": false
+        },
+        {
+          "date": "2026-12-31",
+          "window_start": "08:15",
+          "window_end": null,
+          "cancelled": false
+        },
+        {
+          "date": "2027-01-01",
+          "window_start": "21:30",
+          "window_end": "00:15",
+          "cancelled": false
+        }
+      ],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    }
+  ]
+}

@@ -115,7 +115,7 @@ Facilities, organizations, roles and permission tables, valuesets, questionnaire
 
 | In Care at that commit | Why it hurts us | Ours |
 |---|---|---|
-| `de_serialize()` dumps with `exclude_defaults=True` | Setting a field back to its default, such as clearing a time, is silently ignored | Updates dump with `exclude_unset=True` |
+| `de_serialize()` dumps with `exclude_defaults=True` | Setting a field back to its default, such as clearing a time, is silently ignored | Updates save only the fields that were sent (ADR 05 has the exact call) |
 | `partial_update` validates the full update spec | Voice sends one field at a time | Every field on an Update spec is optional, and only sent fields change |
 | One large `en.json` | Parallel agents would all edit it | One file per feature: `public/locale/en/<feature>.json` |
 | Two repositories | Contracts would drift between them | One repository with `backend/` and `frontend/` |

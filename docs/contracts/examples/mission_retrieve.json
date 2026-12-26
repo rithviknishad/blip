@@ -1,0 +1,31 @@
+{
+  "title": "Open the market stall",
+  "kind": "main",
+  "place": "10000000-0000-4000-8000-000000000002",
+  "starts_on": "2026-12-21",
+  "ends_on": null,
+  "due_on": null,
+  "window_start": "09:00",
+  "window_end": "13:00",
+  "recurrence": {
+    "type": "weekly",
+    "every": 1,
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "after": [
+    "20000000-0000-4000-8000-000000000001"
+  ],
+  "estimate_minutes": 45,
+  "notes": "",
+  "id": "20000000-0000-4000-8000-000000000002",
+  "overrides": [],
+  "created_date": "2026-12-25T04:30:00Z",
+  "modified_date": "2026-12-25T04:30:00Z"
+}

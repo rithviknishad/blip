@@ -1,0 +1,27 @@
+{
+  "commands": [
+    {
+      "name": "update_mission",
+      "args": {
+        "mission_id": "20000000-0000-4000-8000-000000000004",
+        "window_start": "16:00"
+      }
+    },
+    {
+      "name": "set_days",
+      "args": {
+        "mission_id": "20000000-0000-4000-8000-000000000001",
+        "days": [
+          {
+            "date": "2027-01-01",
+            "window_start": "07:15",
+            "window_end": "07:45",
+            "cancelled": false
+          }
+        ]
+      }
+    }
+  ],
+  "reply": "Parcel after four. Friday's ferry is now at 7:15.",
+  "question": null
+}

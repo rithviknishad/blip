@@ -1,0 +1,202 @@
+[
+  {
+    "operation_id": "ai_brief",
+    "method": "POST",
+    "path": "/api/v1/ai/brief/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "ai_brief.json"
+  },
+  {
+    "operation_id": "ai_command",
+    "method": "POST",
+    "path": "/api/v1/ai/command/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "ai_command.json"
+  },
+  {
+    "operation_id": "ai_status",
+    "method": "GET",
+    "path": "/api/v1/ai/status/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "ai_status.json"
+  },
+  {
+    "operation_id": "auth_login",
+    "method": "POST",
+    "path": "/api/v1/auth/login/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "auth_login.json"
+  },
+  {
+    "operation_id": "auth_logout",
+    "method": "POST",
+    "path": "/api/v1/auth/logout/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
+    "operation_id": "auth_token_refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/token/refresh/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "auth_token_refresh.json"
+  },
+  {
+    "operation_id": "event_list",
+    "method": "GET",
+    "path": "/api/v1/event/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "event_list.json"
+  },
+  {
+    "operation_id": "event_undo",
+    "method": "POST",
+    "path": "/api/v1/event/{id}/undo/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "event_undo.json"
+  },
+  {
+    "operation_id": "mission_list",
+    "method": "GET",
+    "path": "/api/v1/mission/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_list.json"
+  },
+  {
+    "operation_id": "mission_create",
+    "method": "POST",
+    "path": "/api/v1/mission/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_create.json"
+  },
+  {
+    "operation_id": "mission_retrieve",
+    "method": "GET",
+    "path": "/api/v1/mission/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_retrieve.json"
+  },
+  {
+    "operation_id": "mission_partial_update",
+    "method": "PATCH",
+    "path": "/api/v1/mission/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_partial_update.json"
+  },
+  {
+    "operation_id": "mission_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/mission/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
+    "operation_id": "mission_record",
+    "method": "POST",
+    "path": "/api/v1/mission/{id}/record/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_record.json"
+  },
+  {
+    "operation_id": "mission_set_days",
+    "method": "POST",
+    "path": "/api/v1/mission/{id}/set_days/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_set_days.json"
+  },
+  {
+    "operation_id": "place_list",
+    "method": "GET",
+    "path": "/api/v1/place/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "place_list.json"
+  },
+  {
+    "operation_id": "place_create",
+    "method": "POST",
+    "path": "/api/v1/place/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "place_create.json"
+  },
+  {
+    "operation_id": "place_retrieve",
+    "method": "GET",
+    "path": "/api/v1/place/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "place_retrieve.json"
+  },
+  {
+    "operation_id": "place_partial_update",
+    "method": "PATCH",
+    "path": "/api/v1/place/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "place_partial_update.json"
+  },
+  {
+    "operation_id": "place_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/place/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
+    "operation_id": "place_search_external",
+    "method": "GET",
+    "path": "/api/v1/place/search_external/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "place_search_external.json"
+  },
+  {
+    "operation_id": "user_me",
+    "method": "GET",
+    "path": "/api/v1/user/me/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "user_me.json"
+  },
+  {
+    "operation_id": "user_me_update",
+    "method": "PATCH",
+    "path": "/api/v1/user/me/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "user_me_update.json"
+  },
+  {
+    "operation_id": "voice_session",
+    "method": "POST",
+    "path": "/api/v1/voice/session/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "voice_session.json"
+  },
+  {
+    "operation_id": "voice_speak",
+    "method": "POST",
+    "path": "/api/v1/voice/speak/",
+    "status": 200,
+    "content_type": "audio/*",
+    "file": null
+  }
+]

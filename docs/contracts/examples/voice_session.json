@@ -1,0 +1,7 @@
+{
+  "provider": "fake",
+  "token": "example-token",
+  "expires_at": "2026-12-28T00:53:00Z",
+  "max_seconds": 180,
+  "options": {}
+}

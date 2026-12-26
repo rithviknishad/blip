@@ -1,0 +1,13 @@
+{
+  "id": "30000000-0000-4000-8000-000000000008",
+  "verb": "started",
+  "mission": "20000000-0000-4000-8000-000000000001",
+  "place": null,
+  "occurrence_date": "2026-12-28",
+  "occurred_at": "2026-12-28T00:50:00Z",
+  "source": "map",
+  "command_id": "40000000-0000-4000-8000-000000000008",
+  "batch_id": null,
+  "reverts": null,
+  "created_date": "2026-12-28T00:50:00Z"
+}

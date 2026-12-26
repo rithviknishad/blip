@@ -23,7 +23,7 @@ Names and aliases in the place book match first. If nothing matches, the backend
 
 ## Consequences
 
-Works for well-known places, and the place book gets better with use. Harder: the public Photon server is for light use only, and search terms leave our server. Never add the user's position to a search.
+Works for well-known places, and the place book gets better with use. Harder: the public Photon server is for light use only, and search terms leave our server. A search is limited to the area around the centre of the map, rounded to about 10 km. The user's position is never sent.
 
 ## Reopen if
 

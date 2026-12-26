@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "name": "Spice market",
+      "address": "Harbour side, Old town",
+      "latitude": 9.95835,
+      "longitude": 76.25918,
+      "category": "work",
+      "osm_id": "node/1"
+    },
+    {
+      "name": "Promenade night market",
+      "address": "Harbour side, Old town",
+      "latitude": 9.97848,
+      "longitude": 76.27577,
+      "category": "shop",
+      "osm_id": "node/2"
+    }
+  ]
+}

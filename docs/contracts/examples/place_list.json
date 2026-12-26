@@ -1,0 +1,169 @@
+{
+  "count": 7,
+  "results": [
+    {
+      "name": "Fishing nets viewpoint",
+      "aliases": [
+        "viewpoint",
+        "nets"
+      ],
+      "latitude": 9.96819,
+      "longitude": 76.24217,
+      "arrival_radius_m": 120,
+      "category": "outdoors",
+      "opening_rules": [],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000007",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Harbour gallery",
+      "aliases": [
+        "gallery"
+      ],
+      "latitude": 9.96664,
+      "longitude": 76.24303,
+      "arrival_radius_m": 80,
+      "category": "culture",
+      "opening_rules": [
+        {
+          "days": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "open": "10:00",
+          "close": "18:00"
+        }
+      ],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000006",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Community garden",
+      "aliases": [
+        "garden"
+      ],
+      "latitude": 9.9707,
+      "longitude": 76.27969,
+      "arrival_radius_m": 100,
+      "category": "outdoors",
+      "opening_rules": [],
+      "source": "pin",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000005",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Old town post office",
+      "aliases": [
+        "post office"
+      ],
+      "latitude": 9.96564,
+      "longitude": 76.24145,
+      "arrival_radius_m": 80,
+      "category": "service",
+      "opening_rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "10:00",
+          "close": "17:00"
+        }
+      ],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000004",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Promenade night market",
+      "aliases": [
+        "night market"
+      ],
+      "latitude": 9.97848,
+      "longitude": 76.27577,
+      "arrival_radius_m": 150,
+      "category": "shop",
+      "opening_rules": [
+        {
+          "days": [
+            5,
+            6
+          ],
+          "open": "18:00",
+          "close": "02:00"
+        }
+      ],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000003",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Spice market",
+      "aliases": [
+        "market",
+        "stall"
+      ],
+      "latitude": 9.95835,
+      "longitude": 76.25918,
+      "arrival_radius_m": 120,
+      "category": "work",
+      "opening_rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "08:00",
+          "close": "18:00"
+        }
+      ],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000002",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    },
+    {
+      "name": "Harbour ferry jetty",
+      "aliases": [
+        "jetty",
+        "ferry",
+        "boat"
+      ],
+      "latitude": 9.98388,
+      "longitude": 76.27284,
+      "arrival_radius_m": 100,
+      "category": "transport",
+      "opening_rules": [],
+      "source": "osm",
+      "notes": "",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-25T04:30:00Z"
+    }
+  ]
+}

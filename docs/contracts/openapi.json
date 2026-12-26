@@ -1617,7 +1617,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "`latitude,longitude`"
+            "description": "Centre of the map as `latitude,longitude`, one decimal each"
           },
           {
             "in": "query",
@@ -2345,7 +2345,7 @@
             "type": "string"
           },
           "title": {
-            "maxLength": 120,
+            "maxLength": 200,
             "minLength": 1,
             "type": "string"
           },
@@ -2519,7 +2519,7 @@
         "additionalProperties": false,
         "properties": {
           "title": {
-            "maxLength": 120,
+            "maxLength": 200,
             "minLength": 1,
             "type": "string"
           },
@@ -2711,7 +2711,7 @@
         "description": "Times for single days change through `set_days`.",
         "properties": {
           "title": {
-            "maxLength": 120,
+            "maxLength": 200,
             "minLength": 1,
             "type": "string"
           },

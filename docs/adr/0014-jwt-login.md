@@ -9,7 +9,7 @@ One user, on a phone that is often offline, with no sign-up.
 
 ## Decision
 
-`auth/login/` returns an access token for 15 minutes and a refresh token for 90 days, renewed on each use. Every token carries the user's `token_version`; signing out raises it, which ends every session. An expired token returns 401. A network failure never deletes tokens, and the app opens offline with the last data. A management command creates the account. Login is limited to 5 tries a minute.
+`auth/login/` returns an access token for 15 minutes and a refresh token for 90 days, renewed on each use. Every token carries the user's `token_version`; signing out raises it, which ends every session. An expired token returns 401. A network failure never deletes tokens, and the app opens offline with the last data. A management command creates the account. Login is limited to 10 tries a minute.
 
 ## Options considered
 

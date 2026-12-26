@@ -1,0 +1,57 @@
+{
+  "title": "Catch the ferry",
+  "kind": "main",
+  "place": "10000000-0000-4000-8000-000000000001",
+  "starts_on": "2026-12-26",
+  "ends_on": null,
+  "due_on": null,
+  "window_start": null,
+  "window_end": null,
+  "recurrence": {
+    "type": "roster"
+  },
+  "after": [],
+  "estimate_minutes": 30,
+  "notes": "",
+  "id": "20000000-0000-4000-8000-000000000001",
+  "overrides": [
+    {
+      "date": "2026-12-26",
+      "window_start": "06:40",
+      "window_end": "07:10",
+      "cancelled": false
+    },
+    {
+      "date": "2026-12-28",
+      "window_start": "06:40",
+      "window_end": "07:10",
+      "cancelled": false
+    },
+    {
+      "date": "2026-12-29",
+      "window_start": null,
+      "window_end": null,
+      "cancelled": true
+    },
+    {
+      "date": "2026-12-30",
+      "window_start": "14:00",
+      "window_end": "14:30",
+      "cancelled": false
+    },
+    {
+      "date": "2026-12-31",
+      "window_start": "08:15",
+      "window_end": null,
+      "cancelled": false
+    },
+    {
+      "date": "2027-01-01",
+      "window_start": "07:15",
+      "window_end": "07:45",
+      "cancelled": false
+    }
+  ],
+  "created_date": "2026-12-25T04:30:00Z",
+  "modified_date": "2026-12-28T00:50:00Z"
+}
