@@ -161,3 +161,34 @@ make[1]: *** [check-e2e-real] Error 1
 make: *** [check] Error 2
 ```
 <!-- end -->
+
+<!-- run: make check # after merging 1m, again, with the fixed colour check -->
+### `make check # after merging 1m, again, with the fixed colour check`
+
+Exit code **0**, 2026-12-26 16:31, on `24085fb`.
+
+```text
+check-repo: 629 files, no problems
+check-packets: 24 packets, no problems
+All checks passed!
+Ran 255 tests in 19.783s
+OK
+  36 passed (27.3s)
+[...]
+All checks passed in 30.1s
+scripts/check-e2e-real.sh
+ Container blip-blip-3227927078-db-1 Running
+ Container blip-blip-3227927078-redis-1 Running
+ Container blip-blip-3227927078-db-1 Waiting
+ Container blip-blip-3227927078-redis-1 Waiting
+ Container blip-blip-3227927078-db-1 Healthy
+ Container blip-blip-3227927078-redis-1 Healthy
+Created player.
+
+Running 1 test using 1 worker
+
+  ✓  1 [real] › tests/journeys/place.spec.ts:5:1 › a place from its first pin to undo (8.7s)
+
+  1 passed (10.9s)
+```
+<!-- end -->
