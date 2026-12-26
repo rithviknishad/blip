@@ -176,14 +176,14 @@ export function SettingsSheet() {
             <div data-row className={block}>
               <fieldset
                 disabled={!online || !me || saving}
-                className="group m-0 grid min-w-0 gap-2 border-0 p-0"
+                className="group/zone m-0 grid min-w-0 gap-2 border-0 p-0"
               >
                 <p id={ids.timezone} className={name}>
                   {t("timezone")}
                 </p>
                 <Select
                   aria-labelledby={ids.timezone}
-                  className="group-disabled:opacity-50"
+                  className="group-disabled/zone:opacity-50"
                   value={me?.timezone ?? null}
                   onValueChange={(timezone) => void saveTimezone(timezone)}
                   options={zones.map((zone) => ({
