@@ -33,8 +33,14 @@ export interface SpeechToTextHandlers {
 }
 
 export interface SpeechToText {
-  /** Opens the microphone. Must be called from a tap. Throws a VoiceError. */
-  start(session: VoiceSession, handlers: SpeechToTextHandlers): Promise<void>;
+  /**
+   * Opens the microphone. Must be called straight from a tap, so the session may
+   * still be on its way. Throws a VoiceError.
+   */
+  start(
+    session: VoiceSession | Promise<VoiceSession>,
+    handlers: SpeechToTextHandlers,
+  ): Promise<void>;
   /** Closes the microphone and waits for the last `onFinal`. */
   stop(): Promise<void>;
   /** Closes the microphone and drops what was not finished. */
@@ -46,5 +52,7 @@ export interface SpeechPlayer {
   play(audio: Blob): Promise<void>;
   /** Stops at once, for example when the user interrupts. */
   stop(): void;
+  /** Call it from a tap. iOS then allows sound that starts later, without one. */
+  unlock(): void;
   readonly playing: boolean;
 }

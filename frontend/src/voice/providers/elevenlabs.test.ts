@@ -140,6 +140,43 @@ describe("the connection", () => {
     ]);
   });
 
+  it("waits for a session that is on its way, and loses nothing of what is said", async () => {
+    let arrive!: (session: VoiceSession) => void;
+    const coming = new Promise<VoiceSession>((resolve) => (arrive = resolve));
+    const started = speech.start(coming, handlers);
+    expect(microphone.open).toHaveBeenCalledOnce();
+    await settle();
+    talk(1, 2);
+    expect(connections).toHaveLength(0);
+    arrive(sessionWith("first-token"));
+    await started;
+    connections[0].say("session_started");
+    expect(connections[0].got).toHaveLength(2);
+  });
+
+  it("closes the microphone when there is no session", async () => {
+    const refused = Promise.reject(new Error("no more money"));
+    await expect(speech.start(refused, handlers)).rejects.toMatchObject({
+      code: "network",
+    });
+    expect(microphone.close).toHaveBeenCalledOnce();
+    expect(connections).toHaveLength(0);
+  });
+
+  it("stays closed when it was cancelled before the session came", async () => {
+    let arrive!: (session: VoiceSession) => void;
+    const started = speech.start(
+      new Promise<VoiceSession>((resolve) => (arrive = resolve)),
+      handlers,
+    );
+    await settle();
+    speech.cancel();
+    arrive(sessionWith("first-token"));
+    await started;
+    expect(connections).toHaveLength(0);
+    expect(microphone.close).toHaveBeenCalled();
+  });
+
   it("opens after the microphone, which is asked for in the tap itself", async () => {
     const started = speech.start(sessionWith("first-token"), handlers);
     expect(microphone.open).toHaveBeenCalledOnce();

@@ -11,7 +11,10 @@ export class FakeSpeechToText implements SpeechToText {
   /** Ends the sentence of now, with the words said so far. */
   private finish: (() => void) | null = null;
 
-  async start(_session: VoiceSession, handlers: SpeechToTextHandlers) {
+  async start(
+    _session: VoiceSession | Promise<VoiceSession>,
+    handlers: SpeechToTextHandlers,
+  ) {
     this.cancel();
     const sentences = (
       JSON.parse(sessionStorage.getItem(SENTENCES) ?? "[]") as string[]

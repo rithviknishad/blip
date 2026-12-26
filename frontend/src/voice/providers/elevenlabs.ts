@@ -63,13 +63,25 @@ class Listening {
     this.newSession = newSession;
   }
 
-  /** The microphone comes first, because it needs the tap. */
-  async start(session: VoiceSession) {
+  /** The microphone comes first, because it needs the tap. What it hears is kept. */
+  async start(coming: VoiceSession | Promise<VoiceSession>) {
+    // Without a session nobody listens. A refusal is thrown below, not lost here.
+    Promise.resolve(coming).catch(() => undefined);
     const microphone = await openMicrophone(this.hear, (level) =>
       this.handlers.onLevel?.(level),
     );
     if (this.ended) return microphone.close();
     this.microphone = microphone;
+    let session: VoiceSession;
+    try {
+      session = await coming;
+    } catch (error) {
+      const over = this.ended;
+      this.end();
+      if (over) return;
+      throw new VoiceError("network", error);
+    }
+    if (this.ended) return;
     this.timer = setTimeout(() => this.stop(), session.max_seconds * 1_000);
     this.connect(session);
   }
@@ -186,7 +198,10 @@ export class ElevenLabsSpeechToText implements SpeechToText {
     this.newSession = newSession;
   }
 
-  start(session: VoiceSession, handlers: SpeechToTextHandlers) {
+  start(
+    session: VoiceSession | Promise<VoiceSession>,
+    handlers: SpeechToTextHandlers,
+  ) {
     this.cancel();
     this.listening = new Listening(handlers, this.newSession);
     return this.listening.start(session);

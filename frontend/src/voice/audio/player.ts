@@ -1,10 +1,5 @@
 import { VoiceError, type SpeechPlayer } from "@/voice/types";
 
-export interface UnlockablePlayer extends SpeechPlayer {
-  /** Call it from a tap. iOS then allows sound that starts later, without one. */
-  unlock(): void;
-}
-
 /** 50 ms of silence, as a WAV file. */
 function silence() {
   const rate = 8_000;
@@ -32,7 +27,7 @@ function silence() {
  * Plays one sound at a time, always with the same element: iOS unlocks an element,
  * not the page. `play` throws a VoiceError when the sound cannot be played.
  */
-export function createPlayer(): UnlockablePlayer {
+export function createPlayer(): SpeechPlayer {
   const element = new Audio();
   /** Ends the sound of now, if there is one. */
   let end: ((error?: unknown) => void) | null = null;
