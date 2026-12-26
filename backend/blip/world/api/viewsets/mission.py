@@ -21,7 +21,7 @@ from blip.world.resources.mission.spec import (
     MissionUpdateSpec,
     SetDaysSpec,
 )
-from blip.world.undo import waits_for_itself
+from blip.world.undo import set_after, waits_for_itself
 
 
 class MissionViewSet(
@@ -89,15 +89,27 @@ class MissionViewSet(
             raise CycleError(loc=["after"])
         return missions
 
+    def get_object(self, for_update=False):
+        if for_update and "after" in self.request.data:
+            # Every update of `after` takes the locks in the same order, so two of them
+            # cannot wait for each other.
+            list(
+                Mission.objects.select_for_update()
+                .filter(owner=self.request.user)
+                .order_by("id")
+                .values_list("id", flat=True)
+            )
+        return super().get_object(for_update=for_update)
+
     def perform_create(self, instance):
         super().perform_create(instance)
         if self.after is not None:
-            instance.after.set(self.after)
+            set_after(instance, self.after)
 
     def perform_update(self, instance):
         super().perform_update(instance)
         if self.after is not None:
-            instance.after.set(self.after)
+            set_after(instance, self.after)
         # The answer must show the new links, not the ones loaded before the change.
         instance._prefetched_objects_cache = {}  # noqa: SLF001
 

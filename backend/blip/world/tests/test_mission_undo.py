@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import uuid4
 
 from django.urls import reverse
@@ -221,3 +222,54 @@ class MissionUndoTest(BlipAPITestBase):
         self.assertEqual(self.read(first)["after"], [])
         self.assertEqual(self.read(second)["after"], [str(first.external_id)])
         self.assertFalse(Event.objects.filter(verb="undone").exists())
+
+    def test_undo_set_days_after_a_change_to_once_puts_no_days_back(self):
+        mission = self.create_mission(recurrence=DAILY)
+        url = reverse("mission-set-days", kwargs={"id": mission.external_id})
+        self.command("post", url, {"days": [day("2026-12-28")]})
+        self.command("post", url, {"days": [day("2026-12-28", "08:00", "08:30")]})
+        earlier = self.newest()
+        self.command(
+            "patch", self.detail_url(mission), {"recurrence": {"type": "once"}}
+        )
+        response = self.undo(earlier)
+        self.assertEqual(response.status_code, 200, response.data)
+        mission.refresh_from_db()
+        self.assertEqual(mission.recurrence, {"type": "once"})
+        self.assertEqual(mission.overrides, [])
+
+    def test_undo_that_leaves_dates_that_do_not_fit_is_refused(self):
+        mission = self.create_mission(starts_on=date(2026, 12, 26))
+        self.command("patch", self.detail_url(mission), {"recurrence": DAILY})
+        change = self.newest()
+        self.command("patch", self.detail_url(mission), {"ends_on": "2027-01-05"})
+        before = Event.objects.count()
+        response = self.undo(change)
+        self.assert_error(response, 400, "validation_error", ["ends_on"])
+        self.assertEqual(Event.objects.count(), before)
+        mission.refresh_from_db()
+        self.assertEqual(mission.recurrence, DAILY)
+        self.assertEqual(str(mission.ends_on), "2027-01-05")
+
+    def test_undo_a_delete_does_not_bring_back_a_link_that_was_cleared(self):
+        target = self.create_mission()
+        waiting = self.create_mission(after=[target])
+        self.command("delete", self.detail_url(target))
+        deleted = self.newest()
+        self.command("patch", self.detail_url(waiting), {"after": []})
+        response = self.undo(deleted)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(self.read(waiting)["after"], [])
+
+    def test_undo_a_delete_that_would_make_a_cycle_is_refused(self):
+        root = self.create_mission()
+        middle = self.create_mission(after=[root])
+        last = self.create_mission(after=[middle])
+        self.command("delete", self.detail_url(middle))
+        deleted = self.newest()
+        # Waiting for `last` is allowed: the deleted middle does not count.
+        self.command("patch", self.detail_url(root), {"after": [str(last.external_id)]})
+        events = Event.objects.count()
+        self.assert_error(self.undo(deleted), 409, "cycle")
+        self.assertEqual(Event.objects.count(), events)
+        self.assertTrue(Mission.all_objects.get(pk=middle.pk).deleted)

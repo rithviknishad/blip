@@ -133,6 +133,7 @@ class MissionCreateTest(MissionAPITestBase):
             ({"starts_on": "2026-02-30"}, ["starts_on"]),
             ({"window_start": "25:00"}, ["window_start"]),
             ({"notes": None}, ["notes"]),
+            ({"window_end": "7pm"}, ["window_end"]),
             ({"created_date": "2026-12-26T00:00:00Z"}, ["created_date"]),
             ({"overrides": []}, ["overrides"]),
             ({"ends_on": "2027-01-01"}, ["ends_on"]),
@@ -165,6 +166,25 @@ class MissionCreateTest(MissionAPITestBase):
                 )
                 self.assert_error(response, 400, "validation_error", loc)
         self.assertFalse(Mission.objects.exists())
+
+    def test_create_keeps_a_due_date_for_a_once_mission(self):
+        response = self.command(
+            "post", self.list_url, {**self.payload, "due_on": "2027-01-01"}
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["due_on"], "2027-01-01")
+        self.assertEqual(response.data["recurrence"], {"type": "once"})
+        self.assertEqual(Mission.objects.get().due_on, date(2027, 1, 1))
+
+    def test_create_with_its_own_id_in_after_is_a_cycle(self):
+        mission_id = uuid4()
+        response = self.command(
+            "post",
+            self.list_url,
+            {**self.payload, "id": str(mission_id), "after": [str(mission_id)]},
+        )
+        self.assert_error(response, 409, "cycle", ["after"])
+        self.assertFalse(Mission.all_objects.exists())
 
     def test_create_refuses_an_id_that_was_ever_used(self):
         mission = self.create_mission()
@@ -423,6 +443,16 @@ class MissionUpdateTest(MissionAPITestBase):
             self.command("post", self.list_url, self.payload),
             self.command("patch", url, {"title": "Mine now"}),
             self.command("delete", url),
+            self.command(
+                "post",
+                self.action_url(mission, "set_days"),
+                {"days": [day("2026-12-28")]},
+            ),
+            self.command(
+                "post",
+                self.action_url(mission, "record"),
+                {"verb": "completed", "occurrence_date": "2026-12-28"},
+            ),
         ):
             self.assert_error(response, 401, "not_authenticated")
 

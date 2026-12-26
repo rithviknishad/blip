@@ -85,6 +85,18 @@ def waits_for_itself(missions, own_id):
     return False
 
 
+def set_after(mission, missions):
+    """
+    Replaces the links that `mission` waits for. `after.set` looks only at live missions,
+    so it would keep a link to a deleted one, and that link would come back on restore.
+    """
+    through = Mission.after.through
+    through.objects.filter(from_mission=mission).delete()
+    through.objects.bulk_create(
+        through(from_mission=mission, to_mission=other) for other in missions
+    )
+
+
 def restore_mission(event, user):
     # The row may be deleted now, so not `objects`.
     mission = Mission.all_objects.select_for_update().get(pk=event.mission_id)
@@ -129,10 +141,16 @@ def restore_mission_fields(event, mission):
             else:
                 current.pop(date, None)
     mission.overrides = sorted(current.values(), key=lambda entry: entry["date"])
+    if mission.recurrence["type"] == "once":
+        # Days for single days belong to a repeating mission only.
+        mission.overrides = []
+    # Undoing one field must not leave dates that do not fit together. The stored
+    # values are checked with the same rules as an update.
+    MissionUpdateSpec().check_dates(mission)
     mission.save()
     if "after" in changed:
         old_ids = before["after"]
-        mission.after.set(Mission.objects.filter(owner=owner, external_id__in=old_ids))
+        set_after(mission, Mission.objects.filter(owner=owner, external_id__in=old_ids))
 
 
 def changed_fields(event, kind, update_spec):
