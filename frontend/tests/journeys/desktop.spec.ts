@@ -1,0 +1,169 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import {
+  expectAccessible,
+  markers,
+  setSampleTime,
+  settledMap,
+  signIn,
+  standInSampleWorld,
+} from "../helpers/app";
+
+const board = (page: Page) => page.locator("aside.board");
+const today = (page: Page) =>
+  page.getByRole("region", { name: "Today", exact: true });
+const bar = (page: Page) =>
+  page.getByRole("textbox", { name: "Tell me what to do" });
+
+/** The ferry, at 06:40 on the sample Monday. Its card has a Start and a Done. */
+const FERRY = "Catch the ferry";
+
+test("the board shows the day of the clock, with the missions on the track as links", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+
+  await expect(board(page)).toBeVisible();
+  // The page has its own h1 (the app's name), so the board's heading is an h2.
+  await expect(
+    board(page).getByRole("heading", { level: 2, name: "Missions" }),
+  ).toBeVisible();
+  await expect(board(page).getByText("Monday, 6:20 AM")).toBeVisible();
+
+  await expect(today(page).getByRole("link", { name: FERRY })).toBeVisible();
+  // A slot is a link to its mission, and it has the same name as the list's row.
+  await expect(today(page).getByRole("link", { name: FERRY })).toHaveAttribute(
+    "href",
+    /\/missions\//,
+  );
+  await expect(today(page).locator(".now")).toHaveCount(1);
+  await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
+  await expectAccessible(page);
+
+  await page.screenshot({
+    path: info.outputPath("desktop-1440.jpg"),
+    type: "jpeg",
+  });
+});
+
+test("at 1024 px the board is still there, and it passes the same checks", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+  await page.setViewportSize({ width: 1024, height: 768 });
+
+  await expect(board(page)).toBeVisible();
+  await expect(today(page).getByRole("link", { name: FERRY })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.screenshot({
+    path: info.outputPath("desktop-1024.jpg"),
+    type: "jpeg",
+  });
+});
+
+test("below 1024 px the board, the day and the keys are not there", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await signIn(page, info);
+  await page.setViewportSize({ width: 1023, height: 768 });
+
+  await expect(board(page)).toHaveCount(0);
+  await expect(today(page)).toHaveCount(0);
+
+  // The chips of the legend are there on a phone, but no key presses them.
+  const chores = page.getByRole("button", { name: /^Chores, \d+ left$/ });
+  await expect(chores).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("2");
+  await expect(chores).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("/");
+  await expect(bar(page)).not.toBeFocused();
+});
+
+test("the keys press their buttons: / the bar, m the map, l me, 1 2 3 the kinds", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+  await expect.poll(() => markers(page).count()).toBeGreaterThan(0);
+
+  await page.keyboard.press("/");
+  await expect(bar(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(bar(page)).not.toBeFocused();
+
+  await page.keyboard.press("m");
+  await expect(
+    page.getByRole("button", { name: "Switch to 3D" }),
+  ).toBeVisible();
+  await page.keyboard.press("m");
+  await expect(
+    page.getByRole("button", { name: "Switch to 2D" }),
+  ).toBeVisible();
+
+  const before = await settledMap(page);
+  await page.keyboard.press("l");
+  const after = await settledMap(page);
+  // The tap must have done something, or the silence below proves nothing.
+  expect(after.equals(before)).toBe(false);
+
+  // 1, 2 and 3 press the three chips of the legend, one kind each.
+  const chips = [
+    ["1", /^Main, \d+ left$/],
+    ["2", /^Chores, \d+ left$/],
+    ["3", /^Explore, \d+ left$/],
+  ] as const;
+  for (const [key, name] of chips) {
+    const chip = page.getByRole("button", { name });
+    const count = await markers(page).count();
+    await page.keyboard.press(key);
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => markers(page).count()).toBeLessThan(count);
+    await page.keyboard.press(key);
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  }
+  await expectAccessible(page);
+});
+
+test("s starts the open mission, and its slot shows the new status", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+
+  await today(page).getByRole("link", { name: FERRY }).click();
+  await expect(page).toHaveURL(/\/missions\//);
+  await expect(page.locator('[data-key="s"]')).toBeVisible();
+
+  await page.keyboard.press("s");
+  await expect(today(page).getByRole("link", { name: FERRY })).toHaveAttribute(
+    "data-status",
+    "active",
+  );
+  await expect(page.locator('[data-key="s"]')).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("d marks the open mission done, and its slot is marked done", async ({
+  page,
+}, info) => {
+  await setSampleTime(page);
+  await standInSampleWorld(page);
+  await signIn(page, info);
+
+  await today(page).getByRole("link", { name: FERRY }).click();
+  await expect(page.locator('[data-key="d"]')).toBeEnabled();
+  // Done is not the main button while the mission is not started, so no
+  // tap guard waits for the clock.
+  await page.keyboard.press("d");
+  await expect(today(page).getByRole("link", { name: FERRY })).toHaveAttribute(
+    "data-dim",
+  );
+});
