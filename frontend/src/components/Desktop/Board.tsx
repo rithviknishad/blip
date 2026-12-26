@@ -49,7 +49,9 @@ export function Board() {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Heading className="disp">{t("mission:list_title")}</Heading>
+          <Heading className="disp text-[34px] uppercase">
+            {t("mission:list_title")}
+          </Heading>
           <p style={{ color: "var(--ink-soft)" }}>
             {weekday}, {timeText(world.local_now.slice(11), i18n.language)}
           </p>

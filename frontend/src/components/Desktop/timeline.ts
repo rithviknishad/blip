@@ -45,6 +45,13 @@ function daysBetween(from: string, to: string) {
   );
 }
 
+/** Until 02:00 the track still shows the day before, which it ends with. */
+function trackDate(now: string) {
+  const day = new Date(`${now.slice(0, 10)}T00:00Z`);
+  if (minuteOf(now) + 24 * 60 < TRACK_END) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
 /**
  * The missions that occur today with a start on this date, as slots on the
  * track, in the order they start. The later one comes last, so it is on top.
@@ -53,7 +60,7 @@ export function daySlots(
   world: World,
   hiddenKinds: readonly MissionKind[],
 ): Slot[] {
-  const today = world.local_now.slice(0, 10);
+  const today = trackDate(world.local_now);
   const found: { start: number; slot: Slot }[] = [];
 
   for (const mission of world.missions) {

@@ -154,6 +154,33 @@ describe("daySlots", () => {
     expect(daySlots(world, []).map(({ id }) => id)).toEqual(["3"]);
   });
 
+  it("still shows the day before until 02:00, when the track ends", () => {
+    const night = missionOf(
+      "1",
+      "Night run",
+      derivedOf("available", {
+        occurrence_date: TODAY,
+        starts_at: at("22:00"),
+        ends_at: at("01:00", "2026-12-29"),
+      }),
+    );
+    const morning = missionOf(
+      "2",
+      "Ferry",
+      derivedOf("upcoming", {
+        occurrence_date: "2026-12-29",
+        starts_at: at("06:40", "2026-12-29"),
+      }),
+    );
+    const titles = (local_now: string) =>
+      daySlots({ ...worldOf([night, morning]), local_now }, []).map(
+        ({ title }) => title,
+      );
+    expect(titles("2026-12-29T00:30")).toEqual(["Night run"]);
+    expect(titles("2026-12-29T01:59")).toEqual(["Night run"]);
+    expect(titles("2026-12-29T02:00")).toEqual(["Ferry"]);
+  });
+
   it("dims a mission that is done, skipped or missed", () => {
     const world = worldOf([
       missionOf("1", "Done", derivedOf("done", { starts_at: at("08:00") })),

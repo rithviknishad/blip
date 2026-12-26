@@ -28,19 +28,13 @@ export async function signIn(page: Page, info: TestInfo) {
   await expect(page.getByRole("heading", { name: "Blip" })).toBeAttached();
 }
 
-/**
- * From the map to the place book, without a reload. A phone takes the way of
- * the user: missions, settings, places. A wide screen has no button for the
- * settings until the board (1L) is there, so it changes the address.
- */
+/** From the map to the place book, the way a user goes. */
 export async function openPlaces(page: Page) {
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
+  // The board of a wide screen has the way to the settings itself.
+  if ((page.viewportSize()?.width ?? 0) < 1024)
     await page.getByRole("link", { name: "All missions" }).click();
-    await page.getByRole("link", { name: "Settings" }).click();
-    await page.getByRole("link", { name: "Places", exact: true }).click();
-  } else {
-    await page.evaluate(() => window.history.pushState(null, "", "/places"));
-  }
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Places", exact: true }).click();
 }
 
 /**

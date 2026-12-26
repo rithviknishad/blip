@@ -48,7 +48,7 @@ test("the board shows the day of the clock, with the missions on the track as li
   });
 });
 
-test("at 1024 px the board is still there, and it passes the same checks", async ({
+test("at 1024 px the board is there, and the day leaves its room to the objective", async ({
   page,
 }, info) => {
   await setSampleTime(page);
@@ -57,7 +57,10 @@ test("at 1024 px the board is still there, and it passes the same checks", async
   await page.setViewportSize({ width: 1024, height: 768 });
 
   await expect(board(page)).toBeVisible();
+  await expect(today(page)).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(today(page).getByRole("link", { name: FERRY })).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
   await expectAccessible(page);
 
   await page.screenshot({
@@ -131,7 +134,7 @@ test("the keys press their buttons: / the bar, m the map, l me, 1 2 3 the kinds"
   await expectAccessible(page);
 });
 
-test("s starts the open mission, and its slot shows the new status", async ({
+test("s starts the open mission, and the board says so", async ({
   page,
 }, info) => {
   await setSampleTime(page);
@@ -143,10 +146,9 @@ test("s starts the open mission, and its slot shows the new status", async ({
   await expect(page.locator('[data-key="s"]')).toBeVisible();
 
   await page.keyboard.press("s");
-  await expect(today(page).getByRole("link", { name: FERRY })).toHaveAttribute(
-    "data-status",
-    "active",
-  );
+  await expect(
+    board(page).getByRole("link", { name: /Catch the ferry.*On the way/ }),
+  ).toBeVisible();
   await expect(page.locator('[data-key="s"]')).toHaveCount(0);
   await expectAccessible(page);
 });
@@ -163,7 +165,9 @@ test("d marks the open mission done, and its slot is marked done", async ({
   // Done is not the main button while the mission is not started, so no
   // tap guard waits for the clock.
   await page.keyboard.press("d");
-  await expect(today(page).getByRole("link", { name: FERRY })).toHaveAttribute(
-    "data-dim",
+  await expect(today(page).getByRole("link", { name: FERRY })).toHaveClass(
+    /\bdim\b/,
   );
+  // A finished slot is dark, and its words can still be read.
+  await expectAccessible(page);
 });

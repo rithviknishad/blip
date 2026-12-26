@@ -1,14 +1,23 @@
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { timeText } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
 import { daySlots, nowLeft, trackLeft } from "@/components/Desktop/timeline";
 
 /** The hours the track is marked with, as minutes from midnight. */
 const TICKS = [6, 9, 12, 15, 18, 21, 24] as const;
+
+/** "6 AM", which is short enough for a narrow track. */
+const hourText = (hour: number, language: string) =>
+  new Intl.DateTimeFormat(language, {
+    hour: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2026, 0, 1, hour)));
 
 /**
  * Today from left to right, on wide screens. A slot is a mission, and the line
@@ -27,13 +36,10 @@ export function DayTimeline() {
         {TICKS.map((hour) => (
           <span
             key={hour}
-            className="tick"
+            className="tick whitespace-nowrap"
             style={{ left: `${trackLeft(hour * 60)}%` }}
           >
-            {timeText(
-              `${String(hour % 24).padStart(2, "0")}:00`,
-              i18n.language,
-            )}
+            {hourText(hour, i18n.language)}
           </span>
         ))}
         {slots.map((slot) => {
@@ -47,13 +53,14 @@ export function DayTimeline() {
               to="/missions/$missionId"
               params={{ missionId: slot.id }}
               title={`${slot.title}, ${time}`}
-              className="slot"
-              data-dim={slot.dim || undefined}
-              style={{
-                left: `${slot.left}%`,
-                width: `${slot.width}%`,
-                background: `var(--kind-${slot.kind})`,
-              }}
+              className={cn("slot", slot.dim && "dim")}
+              style={
+                {
+                  left: `${slot.left}%`,
+                  width: `${slot.width}%`,
+                  "--slot": `var(--kind-${slot.kind})`,
+                } as CSSProperties
+              }
             >
               {slot.title}
             </Link>
