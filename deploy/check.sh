@@ -190,7 +190,10 @@ else
 fi
 
 # The API's own log: the sign-in from the page's origin was answered 200 on the API.
-if docker logs "$api" 2>&1 | grep -q "POST /api/v1/auth/login/ 200"; then
+# Read whole before searching: grep -q leaves at the first match, and the log that is still
+# being written into the closed pipe would count as a failure.
+api_log=$(docker logs "$api" 2>&1)
+if grep -q "POST /api/v1/auth/login/ 200" <<<"$api_log"; then
   pass "the API answered the page's sign-in on another origin with 200"
 else
   fail "the API log has no 200 for the sign-in"

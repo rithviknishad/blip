@@ -1,7 +1,7 @@
 # Works on a fresh clone with only Docker and uv installed.
 # There is no `types` target: mypy would need django-stubs and djangorestframework-stubs,
 # and Pydantic already checks everything that enters or leaves the API.
-.PHONY: help lint format test migrations-check contracts contracts-check check run
+.PHONY: help owner sample lint format test migrations-check contracts contracts-check check run
 
 # Starts this worktree's own Postgres and Redis, and points the command at them. It never
 # uses a DATABASE_URL that is already set, which could belong to another project.
@@ -18,6 +18,8 @@ help:
 	@echo "contracts         write docs/contracts/openapi.json and examples/"
 	@echo "contracts-check   they are up to date"
 	@echo "run               migrate and serve on PORT (8000)"
+	@echo "owner name=...    make the one account; it asks for the password"
+	@echo "sample name=...   put the sample world into that account, while it is empty"
 
 lint:
 	$(RUFF) check .
@@ -48,3 +50,11 @@ check:
 run:
 	$(SERVICES) export DJANGO_READ_DOT_ENV_FILE=1 && \
 		$(PYTHON) manage.py migrate && $(PYTHON) manage.py runserver $(PORT)
+
+owner:
+	@test -n "$(name)" || { echo "Usage: make -C backend owner name=<username>"; exit 2; }
+	$(SERVICES) $(PYTHON) manage.py migrate --verbosity 0 && $(PYTHON) manage.py create_owner $(name)
+
+sample:
+	@test -n "$(name)" || { echo "Usage: make -C backend sample name=<username>"; exit 2; }
+	$(SERVICES) $(PYTHON) manage.py load_sample_world $(name) --starts $$(date +%Y-%m-%d)
