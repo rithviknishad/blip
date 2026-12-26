@@ -9,7 +9,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { addProtocol, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { PMTiles, Protocol } from "pmtiles";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 // The worker is a file of its own, which the bundler must know about.
@@ -48,6 +48,8 @@ export default function MapStage() {
     tilesUrl ? null : "no_tiles",
   );
   const [attempt, setAttempt] = useState(0);
+  /** MapLibre can change a style in place only after it has loaded. */
+  const styleLoaded = useRef(false);
   const label = t("label");
 
   /** The map lives exactly as long as its element. */
@@ -80,6 +82,9 @@ export default function MapStage() {
       };
       reportCentre();
       instance.on("moveend", reportCentre);
+      instance.on("style.load", () => {
+        styleLoaded.current = true;
+      });
       instance.on("error", (event) => {
         // One missing tile is normal when offline. A missing file is not.
         if ("sourceId" in event && !("tile" in event))
@@ -114,11 +119,10 @@ export default function MapStage() {
       ([style]) => {
         // After a failure the old style is still set, and only a full reload
         // makes MapLibre ask for the tile file again.
-        if (!cancelled)
-          map.setStyle(style, {
-            diff: attempt === 0,
-            transformStyle: keepOwnLayers,
-          });
+        if (cancelled) return;
+        const diff = attempt === 0 && styleLoaded.current;
+        styleLoaded.current = diff;
+        map.setStyle(style, { diff, transformStyle: keepOwnLayers });
       },
     );
     return () => {

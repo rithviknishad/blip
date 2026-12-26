@@ -78,6 +78,13 @@ export async function setServerDown(page: Page, down: boolean) {
 
 /** No known accessibility problem, and nothing wider than the screen. */
 export async function expectAccessible(page: Page) {
+  // The controls fade after 6 seconds without a touch, and a slow machine may
+  // still be measuring then.
+  const awake = await page.evaluate(() => {
+    const touch = () => window.dispatchEvent(new Event("pointerdown"));
+    touch();
+    return window.setInterval(touch, 1000);
+  });
   // Colours are measured wrongly while something fades. A part that was only
   // just added starts to fade a moment later, so the page must stay still for
   // ten frames.
@@ -103,6 +110,7 @@ export async function expectAccessible(page: Page) {
     // focus on at once, so nobody ever hears them.
     .exclude("[data-base-ui-focus-guard]")
     .analyze();
+  await page.evaluate((timer) => window.clearInterval(timer), awake);
   expect(
     violations.map(({ id, nodes }) => ({
       id,

@@ -57,6 +57,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   timeout: slow ? 120_000 : 30_000,
+  expect: { timeout: slow ? 20_000 : 5_000 },
   shard: !api && total ? { current, total } : null,
   use: { baseURL: mockUrl, locale: "en-US", trace: "retain-on-failure" },
   projects: [

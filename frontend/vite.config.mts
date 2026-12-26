@@ -207,5 +207,7 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "tests/lint/**/*.test.ts"],
     setupFiles: ["./src/mocks/vitest.setup.ts"],
     restoreMocks: true,
+    // To end a test that hangs. GitHub's machines are slower than ours.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
   },
 });
