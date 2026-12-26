@@ -4,6 +4,7 @@ import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom } from "@/atoms/position";
 import { openingZoom } from "@/components/Hud/openingZoom";
 import { useIdle } from "@/components/Hud/useIdle";
+import { Arrivals } from "@/location/Arrivals";
 import { frameMap, mapAtom } from "@/map/mapAtom";
 import { MissionMarkers } from "@/map/markers/MissionMarkers";
 import { NavLayer } from "@/map/nav/NavLayer";
@@ -48,6 +49,7 @@ export function WorldLayer() {
         }
       />
       <NavLayer target={target} />
+      <Arrivals />
     </>
   );
 }
