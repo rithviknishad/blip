@@ -1,0 +1,196 @@
+import { askDirector, type Outcome } from "@/ai/director";
+import { mission, world as worldOf } from "@/ai/testWorld";
+import { aiOnAtom } from "@/atoms/settings";
+import { CommandBar } from "@/components/Director/CommandBar";
+import {
+  directorAtom,
+  forgetDirector,
+} from "@/components/Director/useDirector";
+import { server } from "@/mocks/server";
+import { reportOnline } from "@/Utils/request/connectivity";
+import { queryClient } from "@/Utils/request/queryClient";
+import type { World } from "@/world/types";
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { getDefaultStore } from "jotai";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { state } = vi.hoisted(() => ({
+  state: { world: null as World | null },
+}));
+vi.mock("@/world/useWorld", () => ({ useWorld: () => state.world }));
+vi.mock("@/ai/director", () => ({ askDirector: vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to }: { children: unknown; to: string }) => (
+    <a href={to}>{children as string}</a>
+  ),
+  useNavigate: () => vi.fn(),
+}));
+
+const store = getDefaultStore();
+const ask = vi.mocked(askDirector);
+
+const done: Outcome = {
+  type: "done",
+  reply: "",
+  mission_id: null,
+  batch: null,
+};
+
+function renderBar() {
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <CommandBar />
+    </QueryClientProvider>,
+  );
+}
+
+const field = () => screen.getByRole("textbox", { name: "Tell me what to do" });
+
+beforeEach(() => {
+  forgetDirector();
+  queryClient.removeQueries({ queryKey: ["ai-status"] });
+  store.set(aiOnAtom, true);
+  state.world = worldOf({
+    missions: [mission(1, { title: "Catch the ferry" })],
+  });
+  ask.mockResolvedValue(done);
+});
+
+afterEach(() => {
+  reportOnline(true);
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    value: true,
+  });
+});
+
+describe("the bar", () => {
+  it("clears only the words that were sent, when the answer comes", async () => {
+    let finish: (value: Outcome) => void = () => undefined;
+    ask.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    renderBar();
+    fireEvent.change(field(), { target: { value: "Post the parcel" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.change(field(), { target: { value: "Water the garden" } });
+    await act(async () => {
+      finish(done);
+    });
+    expect(field()).toHaveValue("Water the garden");
+  });
+
+  it("keeps the suggestions while focus moves inside the bar", () => {
+    renderBar();
+    fireEvent.focus(field());
+    const suggestion = screen.getByRole("button", {
+      name: "I have an hour free. What now?",
+    });
+    expect(suggestion).toBeInTheDocument();
+    fireEvent.blur(field(), { relatedTarget: suggestion });
+    expect(
+      screen.getByRole("button", { name: "I have an hour free. What now?" }),
+    ).toBeInTheDocument();
+    fireEvent.blur(suggestion, { relatedTarget: document.body });
+    expect(
+      screen.queryByRole("button", { name: "I have an hour free. What now?" }),
+    ).toBeNull();
+  });
+
+  it("after an answer, the focus is in the field", async () => {
+    store.set(directorAtom, {
+      phase: "question",
+      text: "",
+      earlier: [],
+      line: "Where?",
+      answers: [{ label: "Dock", tap: { type: "say", text: "Dock" } }],
+    });
+    renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Dock" }));
+    await waitFor(() => expect(field()).toHaveFocus());
+  });
+
+  it("after X, the focus is in the field", () => {
+    store.set(directorAtom, {
+      phase: "question",
+      text: "",
+      earlier: [],
+      line: "Where?",
+      answers: [{ label: "Dock", tap: { type: "say", text: "Dock" } }],
+    });
+    renderBar();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(field()).toHaveFocus();
+  });
+
+  it("the answers and Send are disabled while Blip thinks", () => {
+    store.set(directorAtom, {
+      phase: "thinking",
+      text: "Dock",
+      earlier: [],
+      line: null,
+      answers: [{ label: "Dock", tap: { type: "say", text: "Dock" } }],
+    });
+    renderBar();
+    expect(screen.getByRole("button", { name: "Dock" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it.each([
+    ["the status says off", "off", "Blip's AI is off. Add missions by form."],
+    [
+      "the status says the limit is reached",
+      "limit_reached",
+      "This month's AI budget is used up. It resets on 1 January.",
+    ],
+  ])("%s: the field is disabled and says why", async (_, status, line) => {
+    server.use(
+      http.get("*/api/v1/ai/status/", () =>
+        HttpResponse.json({
+          text: status,
+          stt: "ready",
+          tts: "ready",
+          spent_this_month: 10,
+          monthly_limit: 10,
+        }),
+      ),
+    );
+    renderBar();
+    expect(await screen.findByText(line, { exact: false })).toBeInTheDocument();
+    expect(field()).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Add by form" })).toHaveAttribute(
+      "href",
+      "/missions/new",
+    );
+  });
+
+  it("offline says so, and the field is disabled", () => {
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+    reportOnline(false);
+    renderBar();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Offline. Changes need a connection.",
+    );
+    expect(field()).toBeDisabled();
+    // The form cannot save either.
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("server unreachable says so, and the field is disabled", () => {
+    reportOnline(false);
+    renderBar();
+    expect(screen.getByRole("status")).toHaveTextContent("Can't reach Blip.");
+    expect(field()).toBeDisabled();
+  });
+});
