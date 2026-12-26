@@ -4,11 +4,16 @@
  *
  * 1. check the arguments against the schema
  * 2. ask for a yes where `policy.ts` says so
- * 3. add the `Blip-*` headers and call the route through the outbox
- * 4. bring the query cache up to date
- * 5. return the result with an `undo` handle
+ * 3. add the `Blip-*` headers and hand each write to the outbox, which sends it
+ *    now or later and brings the query cache up to date
+ * 4. return the result with an `undo` handle
  */
-import type { OutgoingWrite } from "@/commands/outbox/types";
+import {
+  createOutbox,
+  createStore,
+  type OutgoingWrite,
+  type QueueStore,
+} from "@/commands/outbox";
 import { commandsNeedingYes, isAiSource } from "@/commands/policy";
 import { checkRefs, remember, withIds } from "@/commands/refs";
 import { registry, undoEvent } from "@/commands/registry";
@@ -31,8 +36,6 @@ import {
 } from "@/commands/types";
 import { LocationError } from "@/lib/geolocation";
 import type { EventRead, EventSource } from "@/types/event/event";
-import eventApi from "@/types/event/eventApi";
-import query from "@/Utils/request/query";
 import { HTTPError, NetworkError } from "@/Utils/request/types";
 
 /** What a caller may pass. The AI's proposals are checked, not trusted. */
@@ -85,11 +88,6 @@ function toCommandError(error: unknown): CommandError {
   return new CommandError("unknown", { cause: error });
 }
 
-interface SentWrite {
-  command_id: string;
-  occurred_at: string;
-}
-
 /** Hands out the IDs of one command, in a fixed order. */
 interface IdSource {
   next: () => string;
@@ -97,11 +95,18 @@ interface IdSource {
   at: number;
 }
 
-export function createDispatcher(deps: DispatchDeps) {
+export function createDispatcher(
+  given: DispatchDeps,
+  store: QueueStore = createStore(),
+) {
+  // What cannot leave yet waits in front of the way out.
+  const { queryClient, outbox: way } = given;
+  const deps = { ...given, outbox: createOutbox({ way, queryClient, store }) };
+
   /**
-   * Creates that were sent without getting an answer. If the user tries the
-   * same thing again, the same IDs are used, so the server can tell that it is
-   * a repeat and nothing is created twice.
+   * Creates that got no answer, on a device that cannot keep them in the outbox.
+   * If the user tries the same thing again, the same IDs are used, so the server
+   * can tell that it is a repeat and nothing is created twice.
    */
   const unconfirmed = new Map<string, { ids: string[]; at: number }>();
 
@@ -129,12 +134,12 @@ export function createDispatcher(deps: DispatchDeps) {
     return { next, at, remember };
   }
 
-  /** The context of one command. Successful writes are added to `sent`. */
+  /** The context of one command. The IDs of its writes are added to `sent`. */
   function contextFor(
     { next, at }: IdSource,
     batch_id: string,
     source: EventSource,
-    sent: SentWrite[],
+    sent: string[],
   ): CommandContext {
     return {
       deps,
@@ -156,25 +161,15 @@ export function createDispatcher(deps: DispatchDeps) {
             "Blip-Occurred-At": occurred_at,
           },
         });
-        sent.push({ command_id, occurred_at });
+        sent.push(command_id);
         return response;
       },
     };
   }
 
-  /** The answer to a write does not name its event, so it is looked up. */
-  async function findEvent({ command_id, occurred_at }: SentWrite) {
-    // One second earlier, in case `since` leaves out the instant itself.
-    const since = new Date(Date.parse(occurred_at) - 1000).toISOString();
-    const events = await query.all(eventApi.list, { queryParams: { since } })();
-    const event = events.find((item) => item.command_id === command_id);
-    if (!event) throw new CommandError("not_found");
-    return event;
-  }
-
   /** `batch` reverts all commands of the request, `event` only these writes. */
   function undoHandle(
-    sent: readonly SentWrite[],
+    sent: readonly string[],
     scope: "event" | "batch",
     source: EventSource,
   ): UndoHandle | null {
@@ -187,12 +182,12 @@ export function createDispatcher(deps: DispatchDeps) {
       const context = contextFor(ids, batch_id, source, []);
       try {
         const undone: EventRead[] = [];
-        for (const write of scope === "batch"
+        // The outbox finds the event of a command, or the command itself while
+        // it has not been sent.
+        for (const id of scope === "batch"
           ? newestFirst.slice(0, 1)
-          : newestFirst) {
-          const event = await findEvent(write);
-          undone.push(...(await undoEvent(context, event.id, scope)));
-        }
+          : newestFirst)
+          undone.push(...(await undoEvent(context, id, scope)));
         return { ...base, ok: true, data: undone };
       } catch (error) {
         return { ...base, ok: false, error: toCommandError(error) };
@@ -204,11 +199,11 @@ export function createDispatcher(deps: DispatchDeps) {
     command: ValidCommand,
     batch_id: string,
     source: EventSource,
-    batchWrites: SentWrite[],
+    batchWrites: string[],
   ): Promise<CommandResult> {
     const { name } = command;
     const ids = idsFor(command);
-    const sent: SentWrite[] = [];
+    const sent: string[] = [];
     const context = contextFor(ids, batch_id, source, sent);
     // The registry pairs each name with a runner for its own arguments.
     const run = registry[name] as (
@@ -273,7 +268,7 @@ export function createDispatcher(deps: DispatchDeps) {
     if (asking.length > 0 && !(await confirm({ commands: asking, source })))
       return refuse(() => new CommandError("declined"));
 
-    const batchWrites: SentWrite[] = [];
+    const batchWrites: string[] = [];
     const results: CommandResult[] = [];
     const made = new Map<string, string>();
     for (const command of valid) {

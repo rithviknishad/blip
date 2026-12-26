@@ -1,6 +1,6 @@
 /**
- * Every write leaves the app through an Outbox. Frozen: packet 3D adds one
- * that keeps writes made offline and sends them later, once and in order.
+ * Every write leaves the app through an Outbox. `passThroughOutbox` is the way
+ * out. `createOutbox` stands in front of it, and keeps what cannot leave yet.
  */
 
 /**
@@ -12,6 +12,10 @@ export interface OutgoingWrite {
   method: "POST" | "PATCH" | "DELETE";
   /** With `{placeholders}`, as in the API objects. */
   path: string;
+  /**
+   * An undo may name the command that it takes back instead of its event. The
+   * event gets its ID from the server, so the device may not know it.
+   */
   pathParams?: Record<string, string>;
   body?: unknown;
   headers: Record<string, string>;

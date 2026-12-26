@@ -1,9 +1,9 @@
 /**
  * What each command does. Every one is wired to its route here.
  *
- * A runner gets checked arguments, sends its writes with `context.write`, and
- * brings the query cache up to date. It never asks for a yes: the dispatcher
- * has done that already.
+ * A runner gets checked arguments and sends its writes with `context.write`,
+ * which also brings the query cache up to date (`outbox/saved.ts`). It never
+ * asks for a yes: the dispatcher has done that already.
  */
 import type { CommandName } from "@/commands/schemas";
 import {
@@ -14,7 +14,7 @@ import {
 } from "@/commands/types";
 import { dateInTimezone } from "@/lib/dates";
 import { roundCoordinates } from "@/lib/geolocation";
-import type { EventRead, RecordVerb } from "@/types/event/event";
+import type { RecordVerb } from "@/types/event/event";
 import eventApi from "@/types/event/eventApi";
 import type { MissionRead } from "@/types/mission/mission";
 import missionApi from "@/types/mission/missionApi";
@@ -22,44 +22,6 @@ import type { PlaceRead, PlaceSearchResult } from "@/types/place/place";
 import placeApi from "@/types/place/placeApi";
 import { queries } from "@/Utils/request/queries";
 import query from "@/Utils/request/query";
-import type { QueryKey } from "@tanstack/react-query";
-
-/* Cache ----------------------------------------------------------------- */
-
-function saveToList<Item extends { id: string }>(
-  { queryClient }: DispatchDeps,
-  queryKey: QueryKey,
-  item: Item,
-) {
-  queryClient.setQueryData<Item[]>(queryKey, (items) => {
-    if (!items) return items;
-    return items.some(({ id }) => id === item.id)
-      ? items.map((old) => (old.id === item.id ? item : old))
-      : [...items, item];
-  });
-}
-
-function dropFromList(
-  { queryClient }: DispatchDeps,
-  queryKey: QueryKey,
-  id: string,
-) {
-  queryClient.setQueryData<{ id: string }[]>(queryKey, (items) =>
-    items?.filter((item) => item.id !== id),
-  );
-}
-
-/** Loads again. This also replaces a load that began before the change. */
-function refresh(
-  { queryClient }: DispatchDeps,
-  ...kinds: ("places" | "missions" | "events")[]
-) {
-  return Promise.all(
-    kinds.map((kind) =>
-      queryClient.invalidateQueries({ queryKey: queries[kind]().queryKey }),
-    ),
-  );
-}
 
 /* Shared steps ---------------------------------------------------------- */
 
@@ -106,7 +68,7 @@ async function record(
   missionId: string,
   occurrenceDate?: string,
 ) {
-  const event = await write(missionApi.record, {
+  return write(missionApi.record, {
     pathParams: { id: missionId },
     body: {
       verb,
@@ -114,12 +76,6 @@ async function record(
         occurrenceDate ?? (await currentOccurrence(deps, missionId)),
     },
   });
-  deps.queryClient.setQueryData<EventRead[]>(
-    queries.events().queryKey,
-    (events) => events && [event, ...events],
-  );
-  void refresh(deps, "events");
-  return event;
 }
 
 export function directionsUrl({
@@ -146,18 +102,21 @@ function findSearchResult({ queryClient }: DispatchDeps, osmId: string) {
 }
 
 /** The last request that is not undone yet. */
-async function lastChange(deps: DispatchDeps) {
-  const events = await deps.queryClient.fetchQuery({
-    ...queries.events(),
-    staleTime: 0,
-  });
+async function lastChange({ queryClient }: DispatchDeps) {
+  const fresh = { ...queries.events(), staleTime: 0 };
+  await queryClient.fetchQuery(fresh).catch(() => undefined);
+  // From the cache, because that also has the changes that wait to be sent.
+  const events = await queryClient.ensureQueryData(queries.events());
   const undone = new Set(events.map(({ reverts }) => reverts));
   return events.find(({ id, verb }) => verb !== "undone" && !undone.has(id));
 }
 
-/** `batch` also reverts everything else that belonged to the same request. */
+/**
+ * `id` is an event, or a command whose event the device does not know. `batch`
+ * also reverts everything else that belonged to the same request.
+ */
 export async function undoEvent(
-  { deps, write }: CommandContext,
+  { write }: CommandContext,
   id: string,
   scope: "event" | "batch",
 ) {
@@ -165,7 +124,6 @@ export async function undoEvent(
     pathParams: { id },
     body: { scope },
   });
-  await refresh(deps, "places", "missions", "events");
   return events;
 }
 
@@ -185,46 +143,28 @@ export const registry: Registry = {
           starts_on ?? dateInTimezone(deps.now(), await userTimezone(deps)),
       },
     });
-    const { queryKey } = queries.missions();
-    saveToList(deps, queryKey, mission);
-    if (days) {
+    if (days)
       mission = await write(missionApi.setDays, {
         pathParams: { id: mission.id },
         body: { days },
       });
-      saveToList(deps, queryKey, mission);
-    }
-    void refresh(deps, "missions", "events");
     return mission;
   },
 
-  async update_mission({ mission_id, place_id, ...fields }, context) {
-    const { deps, write } = context;
-    const mission = await write(missionApi.update, {
+  update_mission: ({ mission_id, place_id, ...fields }, { write }) =>
+    write(missionApi.update, {
       pathParams: { id: mission_id },
       body: { ...fields, place: place_id },
-    });
-    saveToList(deps, queries.missions().queryKey, mission);
-    void refresh(deps, "missions", "events");
-    return mission;
-  },
+    }),
 
-  async set_days({ mission_id, days }, { deps, write }) {
-    const mission = await write(missionApi.setDays, {
+  set_days: ({ mission_id, days }, { write }) =>
+    write(missionApi.setDays, {
       pathParams: { id: mission_id },
       body: { days },
-    });
-    saveToList(deps, queries.missions().queryKey, mission);
-    void refresh(deps, "missions", "events");
-    return mission;
-  },
+    }),
 
-  async delete_mission({ mission_id }, { deps, write }) {
-    await write(missionApi.delete, { pathParams: { id: mission_id } });
-    dropFromList(deps, queries.missions().queryKey, mission_id);
-    void refresh(deps, "missions", "events");
-    return null;
-  },
+  delete_mission: ({ mission_id }, { write }) =>
+    write(missionApi.delete, { pathParams: { id: mission_id } }),
 
   async save_place(args, context) {
     const { deps, write } = context;
@@ -249,12 +189,12 @@ export const registry: Registry = {
       origin = { ...roundCoordinates(found), source: "osm" };
     }
 
-    const place = place_id
-      ? await write(placeApi.update, {
+    return place_id
+      ? write(placeApi.update, {
           pathParams: { id: place_id },
           body: { ...fields, ...origin },
         })
-      : await write(placeApi.create, {
+      : write(placeApi.create, {
           // The schema allows a new place only with an origin.
           body: {
             ...fields,
@@ -262,25 +202,10 @@ export const registry: Registry = {
             id: context.newId(),
           },
         });
-    saveToList(deps, queries.places().queryKey, place);
-    void refresh(deps, "places", "events");
-    return place;
   },
 
-  async delete_place({ place_id }, { deps, write }) {
-    await write(placeApi.delete, { pathParams: { id: place_id } });
-    dropFromList(deps, queries.places().queryKey, place_id);
-    // The server clears the place on missions that used it.
-    deps.queryClient.setQueryData<MissionRead[]>(
-      queries.missions().queryKey,
-      (missions) =>
-        missions?.map((mission) =>
-          mission.place === place_id ? { ...mission, place: null } : mission,
-        ),
-    );
-    void refresh(deps, "places", "missions", "events");
-    return null;
-  },
+  delete_place: ({ place_id }, { write }) =>
+    write(placeApi.delete, { pathParams: { id: place_id } }),
 
   async start_navigation({ mission_id }, context) {
     const { deps } = context;

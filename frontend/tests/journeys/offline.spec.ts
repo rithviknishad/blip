@@ -13,7 +13,7 @@ import {
 const FERRY = "Catch the ferry";
 const docked = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
-test("offline: the map, the missions and the plain line stay, and writes wait", async ({
+test("offline: the map, the missions and the plain line stay, and changes wait", async ({
   page,
   context,
 }, info) => {
@@ -79,10 +79,10 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
     );
   });
 
-  await test.step("the bar says why it is off, and nothing that writes is enabled", async () => {
+  await test.step("the bar says why it is off, and everything else works", async () => {
     await expect(
       page.getByRole("status").filter({
-        hasText: "Offline. Changes need a connection.",
+        hasText: "Offline. Blip can't answer now.",
       }),
     ).toBeVisible();
     await expect(
@@ -97,22 +97,32 @@ test("offline: the map, the missions and the plain line stay, and writes wait", 
       /\/missions\/20000000-0000-4000-8000-000000000001/,
     );
     const card = page.getByRole("region", { name: FERRY });
-    await expect(card.getByRole("button", { name: /^Start/ })).toBeDisabled();
-    await expect(card.getByRole("button", { name: /^Done/ })).toBeDisabled();
-    await expect(card.getByRole("button", { name: "Skip" })).toBeDisabled();
-    await expect(card.getByRole("button", { name: "Delete" })).toBeDisabled();
+    for (const name of [/^Start/, /^Done/, "Skip", "Delete"])
+      await expect(card.getByRole("button", { name })).toBeEnabled();
     await card.getByRole("link", { name: "Edit" }).click();
     await expect(
-      page.getByRole("button", { name: "Save mission" }),
-    ).toBeDisabled();
-    await page.getByRole("button", { name: "Back" }).click();
+      page.getByText("Offline. Changes are sent later."),
+    ).toBeVisible();
+    await page.getByLabel("Notes").fill("The early one");
+    await page.getByRole("button", { name: "Save mission" }).click();
+    await expect(page.getByText(`${FERRY} saved`)).toBeVisible();
+    await expect(page.getByText("1 change will be sent.")).toBeVisible();
   });
 
-  await test.step("the network returns, and writes work without a reload", async () => {
+  await test.step("the network returns, and the change goes without a reload", async () => {
     await context.setOffline(false);
-    await expect(
-      page.getByText("Offline. Changes need a connection."),
-    ).toBeHidden();
+    await expect(page.getByText("Offline.")).toBeHidden();
+    await expect(page.getByText("1 change will be sent.")).toBeHidden();
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            JSON.parse(sessionStorage.getItem("blip.mock.state") ?? "") as {
+              missions: { notes: string }[];
+            }
+          ).missions.filter(({ notes }) => notes === "The early one").length,
+      ),
+    ).toBe(1);
     const card = page.getByRole("region", { name: FERRY });
     await expect(card.getByRole("button", { name: /^Start/ })).toBeEnabled();
     await card.getByRole("button", { name: /^Start/ }).click();

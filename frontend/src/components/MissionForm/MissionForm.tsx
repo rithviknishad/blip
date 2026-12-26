@@ -33,7 +33,6 @@ import { Select } from "@/components/ui/select";
 import { dateInTimezone } from "@/lib/dates";
 import { toastWithUndo } from "@/lib/undoToast";
 import { MISSION_KINDS, type MissionRead } from "@/types/mission/mission";
-import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import { useWorld } from "@/world/useWorld";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -66,7 +65,6 @@ export function MissionForm({
 }) {
   const { t } = useTranslation(["mission", "place", "hud"]);
   const formId = useId();
-  const online = useOnline();
   const world = useWorld();
   const today = dateInTimezone(new Date(world.now), world.timezone);
   const { data: missions = [] } = useQuery(queries.missions());
@@ -274,7 +272,7 @@ export function MissionForm({
           type="submit"
           form={formId}
           variant="primary"
-          disabled={isSubmitting || !online}
+          disabled={isSubmitting}
         >
           {t(isSubmitting ? "saving" : "save")}
         </Button>
