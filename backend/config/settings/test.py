@@ -11,6 +11,7 @@ BLIP_DEFAULT_TIMEZONE = "UTC"
 BLIP_TEXT_PROVIDER = BLIP_STT_PROVIDER = BLIP_TTS_PROVIDER = "fake"
 BLIP_SEARCH_PROVIDER = "fake"
 BLIP_TEXT_MODEL = BLIP_VOICE = ""
+BLIP_SPEECH_LANGUAGES = ["en", "ml"]
 BLIP_MONTHLY_LIMIT = 10.0
 # Quiet: many tests ask for an error. A real bug still raises in the test client.
 LOGGING["loggers"]["django"]["level"] = "CRITICAL"  # noqa: F405

@@ -139,6 +139,7 @@ BLIP_TTS_PROVIDER = env("BLIP_TTS_PROVIDER", default="fake")
 # Empty means the adapter's own choice. Only an adapter knows what these names mean.
 BLIP_TEXT_MODEL = env("BLIP_TEXT_MODEL", default="")
 BLIP_VOICE = env("BLIP_VOICE", default="")
+BLIP_SPEECH_LANGUAGES = env.list("BLIP_SPEECH_LANGUAGES", default=["en", "ml"])
 # US dollars for all AI together. At the limit, AI routes answer 429 `spending_limit`.
 BLIP_MONTHLY_LIMIT = env.float("BLIP_MONTHLY_LIMIT", default=10)
 BLIP_SEARCH_PROVIDER = env("BLIP_SEARCH_PROVIDER", default="fake")
