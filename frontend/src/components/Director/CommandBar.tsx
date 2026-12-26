@@ -5,18 +5,16 @@
  */
 import type { Answer } from "@/ai/director";
 import { barTextAtom } from "@/atoms/hud";
-import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import {
   firstOfNextMonth,
   useAiMode,
   useDirector,
   usesWords,
 } from "@/components/Director/useDirector";
-import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
-import { useAtomValue, useStore } from "jotai";
+import { useStore } from "jotai";
 import { ArrowUpIcon, MicIcon, XIcon } from "lucide-react";
 import {
   useEffect,
@@ -30,12 +28,14 @@ import { useTranslation } from "react-i18next";
 
 const SUGGESTIONS = 3;
 
-export function CommandBar() {
+interface CommandBarProps {
+  /** A sheet is open. It says itself why nothing can be saved. */
+  inSheet?: boolean;
+}
+
+export function CommandBar({ inSheet = false }: CommandBarProps) {
   const { t } = useTranslation(["director", "hud", "voice", "common"]);
   const world = useWorld();
-  const docked = useIsDocked();
-  const picking = useAtomValue(pickingAtom);
-  const insets = useAtomValue(mapInsetsAtom);
   const store = useStore();
   const { state, ask, answer, reset } = useDirector();
   const { mode, enabled } = useAiMode();
@@ -56,8 +56,6 @@ export function CommandBar() {
       }),
     [store],
   );
-
-  if (picking || (!docked && insets.bottom > 0)) return null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -106,7 +104,7 @@ export function CommandBar() {
     unreachable: t("hud:server_unreachable"),
   } as const;
   // While a sheet is open beside the map, the sheet already says it: one notice, never two.
-  const showOffLine = mode !== "on" && insets.left === 0;
+  const showOffLine = mode !== "on" && !inSheet;
   const reachable = mode !== "offline" && mode !== "unreachable";
 
   // Focus that moves inside the bar keeps the suggestions, so Tab and VoiceOver can reach them.

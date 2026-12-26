@@ -22,3 +22,6 @@ export const barTextAtom = atom<string | null>(null);
 
 /** True while the map is flat. Starts as the setting says. */
 export const flatMapAtom = atom(false);
+
+/** Where the card of a mission stands on a phone: on top of the command bar. */
+export const cardSlotAtom = atom<HTMLElement | null>(null);
