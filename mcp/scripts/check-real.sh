@@ -82,4 +82,4 @@ if grep -E 'blip_[a-z]{8}' "$logs/api" "$logs/mcp"; then
   echo "A key is in a log." >&2
   exit 1
 fi
-echo "ok  no key in the logs of the API and of the MCP server"
+echo "OK  no key in the logs of the API and of the MCP server"

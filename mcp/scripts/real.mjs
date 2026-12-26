@@ -14,7 +14,7 @@ const sample = JSON.parse(
   ),
 );
 const said = [];
-const ok = (text) => console.log(`ok  ${text}`);
+const ok = (text) => console.log(`OK  ${text}`);
 
 /** The API itself, as the app calls it. */
 async function api(method, path, token, body) {

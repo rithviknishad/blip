@@ -318,7 +318,7 @@ const VERBS: Record<EventRead["verb"], string> = {
   undone: "undoing",
 };
 
-/** Such as `finishing "Post the parcel" (06:20, by agent)`. */
+/** Such as `finishing "Post the parcel" (by agent)`. */
 export function eventText(event: EventRead, ...days: Day[]) {
   const rows = days.flatMap(({ missions, places }) => [
     ...missions.map(({ id, title }) => ({ id, name: title })),
