@@ -18,7 +18,7 @@ CHUNK = 4096
 
 
 class FakeSpeechToTextProvider(SpeechToTextProvider):
-    def create_session(self):
+    def create_session(self, words):
         max_seconds = 180
         return SttSession(
             token="fake-token",

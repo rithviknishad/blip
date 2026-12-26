@@ -9,5 +9,8 @@ CORS_ALLOWED_ORIGINS = ["https://web.example"]
 # Fixed, so that a developer's own environment cannot change a test result.
 BLIP_DEFAULT_TIMEZONE = "UTC"
 BLIP_TEXT_PROVIDER = BLIP_STT_PROVIDER = BLIP_TTS_PROVIDER = "fake"
+BLIP_SEARCH_PROVIDER = "fake"
+BLIP_TEXT_MODEL = BLIP_VOICE = ""
+BLIP_MONTHLY_LIMIT = 10.0
 # Quiet: many tests ask for an error. A real bug still raises in the test client.
 LOGGING["loggers"]["django"]["level"] = "CRITICAL"  # noqa: F405

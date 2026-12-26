@@ -1,0 +1,29 @@
+FAIL command/english          1.6s AssertionError: commands ['update_mission'], wanted ['create_mission'] {"commands": [{"name": "update_mission", "args": {"mission_id": "parcel", "title": "Buy stamps at the post office", "starts_on": "2026-12-29", "window_start": "14:00", "place_id": "post"}}], "reply": "Buying stamps at the post office tomorrow after 2 PM. The post office opens at 10 AM tomorrow.", "question": null, "options": [], "mission_id": "parcel"}
+ok   command/three-at-once    1.5s  
+ok   command/roster-week      1.7s  
+FAIL command/unknown-place    1.2s AssertionError: commands [], wanted ['find_place'] {"commands": [], "reply": "", "question": "Where is Sunrise Cycles?", "options": [], "mission_id": null}
+ok   command/missing-time     1.3s  
+ok   command/delete           1.2s  
+ok   command/what-now         1.2s  
+ok   command/hidden-order     1.1s  
+FAIL command/malayalam        1.2s AssertionError: commands ['update_mission'], wanted ['create_mission'] {"commands": [{"name": "update_mission", "args": {"mission_id": "parcel", "starts_on": "2026-12-29", "window_start": "10:00", "notes": "Buy stamps"}}], "reply": "Post office after ten tomorrow, to buy stamps. The parcel is due there too.", "question": null, "options": [], "mission_id": null}
+ok   command/mixed-script     1.5s  
+FAIL command/mixed-latin      1.3s AssertionError: starts_on is '2026-12-28', wanted '2026-12-29' {"commands": [{"name": "create_mission", "args": {"title": "Buy vegetables at night market", "kind": "chore", "place_id": "promenade", "window_start": "18:00", "window_end": "23:00", "starts_on": "2026-12-28", "recurrence": {"type": "once"}}}], "reply": "Vegetables at the Promenade night market, from 6 pm tonight.", "question": null, "options": [], "mission_id": null}
+ok   command/done             1.1s  
+ok   command/take-me          1.2s  
+ok   command/refs             1.4s  
+ok   command/over-midnight    1.4s  
+ok   command/save-here        1.1s  
+ok   command/answer           1.1s  
+ok   command/not-today        1.1s  
+== claude-haiku-5-5 low forced command: 14 of 18 right; median 1.2 s, slowest 1.7 s; tokens in 11859 (cached 8792), out 224; $0.00052 each
+
+ok   brief/ferry-soon       3.0s  
+ok   brief/saturday-3pm     1.4s  
+ok   brief/ferry-active     2.2s  
+ok   brief/stall-unlocked   1.5s  
+ok   brief/all-done         1.2s  
+ok   brief/hidden-order     1.5s  
+== claude-haiku-5-5 low forced brief: 6 of 6 right; median 1.5 s, slowest 3.0 s; tokens in 3523 (cached 1011), out 231; $0.00038 each
+
+spent $0.0116

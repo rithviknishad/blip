@@ -79,8 +79,13 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **AI**
 
-- `POST ai/command/` takes `{text, snapshot, source}` and returns `{commands: [{name, args}], reply, question}`. `question` is set, and `commands` is empty, when it needs one more fact. `text` may be in any language. Everything in the answer is in English: a title, name, note, reply or question with letters outside the Latin script is refused, unless the snapshot holds the same words.
-- `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`.
+- `POST ai/command/` takes `{text, earlier, snapshot, source}` and returns `{commands: [{name, args}], reply, question, options[], mission_id}`.
+  - `text` may be in any language. Everything in the answer is in English.
+  - `question` is set when it needs one more fact. `commands` is then empty, or holds one `find_place`: the app runs it and offers the results as answers, plus "Drop a pin" and "Nowhere special". Otherwise `options` holds up to 4 short answers.
+  - To answer, send the new `text` with `earlier: [{text, question}]`, oldest first, at most 3. Nothing is kept on the server.
+  - `mission_id` is the mission that `reply` is about, as in "what now?". The app opens it.
+  - `reply` is shown only after the commands worked.
+- `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`. The app does not call it when no mission is `active`, `overdue`, `available`, or `upcoming` today. It shows `director.brief_none` instead.
 - `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
 - `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.
 - `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. Money is in US dollars, as numbers. No vendor names.
@@ -96,6 +101,21 @@ Every request that changes a place or a mission sends these. The server writes o
 ```
 
 It never holds coordinates, notes, addresses or anything about past movement. The server rejects a snapshot with an unknown key.
+
+- `next_days` holds the dates of the next 7 days, today included, on which a repeating mission occurs. Empty for `once`.
+- An `ends_at` at midnight is written as 23:59 of the day before, or the AI says "until Tuesday" for something due on Monday.
+- `distance` is from the user, as "about 700 m" (to 100 m) under 950 m, then "about 2 km" (whole). Null without a position or a place.
+- At most 60 missions: first those that occur today or are `overdue`, then by the next date. `done` and `skipped` ones only from today. At most 100 places, nearest first.
+
+**The server checks every AI answer.** After one failed check it asks once more, with the reason. After the second it answers 503 `provider_unavailable`, and the app falls back to its own line or keeps the user's words.
+
+| Answer | Refused when |
+|---|---|
+| Both | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
+| Command | A command acts on a `done` or `skipped` mission (except `undo`). `question` is set together with any command but one `find_place`. Neither `question`, `reply` nor `commands` holds anything |
+| Brief | `next_mission_id` is not `active`, `overdue`, `available` or `upcoming`. `headline` is over 90 characters or `reason` over 140. A clock time is not in the snapshot. A weekday or "tomorrow" is not the day `next_mission_id` starts or ends |
+
+`order` in a brief is repaired, not refused: unknown, repeated and finished missions are dropped, and `next_mission_id` moves to the front.
 
 ## Commands
 

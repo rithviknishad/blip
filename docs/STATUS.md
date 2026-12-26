@@ -23,22 +23,22 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 
 | Date | Files | Change | Why |
 |---|---|---|---|
+| 2026-12-26 | `docs/contracts/`, `backend/blip/ai/spec.py`, `frontend/src/ai/types.ts`, provider base classes, settings, `backend/pyproject.toml` | AI requests take `earlier`; answers gain `options` and `mission_id`; the checks on AI answers are written down; prompts and a copy of the command schema live in `backend/blip/ai/`; new settings; `anthropic`, `jsonschema` and `requests` added | S5, and gaps found while writing packets |
 | 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json` | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only | The user asked. ADR 0018 |
 
 ## Open blockers
 
 | What | Blocks | Needs |
 |---|---|---|
-| S5 text director not run | Exit test of Phase 1 | A key for Claude, OpenAI or both |
-| S2 voice not run | Phase 2 | An ElevenLabs key, with training on data turned off in the account |
+| S2 listening not run | Phase 2, not Phase 1 | The user turns on "Speech to Text" for the ElevenLabs key. Before a real recording, training on data is turned off in the account |
 | S3 phone not run | Nothing yet. ADRs 0003, 0009, 0011 and 0016 have parts that wait for it | The user's iPhone, after the first deployment |
 
 ## Unverified ADRs
 
 | ADR | What is unverified |
 |---|---|
-| 0012 Voice cascade | Everything that needs a key: accuracy, delay, cost |
+| 0012 Voice cascade | Listening: accuracy, delay, cost. Text and speaking have run |
 | 0017 Capacitor | Not looked at yet. Phase 4 |
 | 0021 Roads | Which routing engine, and whether the cluster can carry it. Phase 3 |
 
-Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0019, 0020 and 0023 (a real AI provider).
+Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0023 (the adapters themselves).

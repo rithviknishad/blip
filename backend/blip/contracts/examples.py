@@ -172,12 +172,14 @@ def build_examples():
                         },
                     },
                 ],
-                "reply": "Parcel after four. Friday's ferry is now at 7:15.",
+                "reply": "Parcel after 4 PM. Friday's ferry is at 7:15 AM.",
                 "question": None,
+                "options": [],
+                "mission_id": None,
             }
         ),
         "ai_brief": AIBriefReadSpec(
-            headline="Ferry at 6:40, then the stall unlocks.",
+            headline="Ferry at 6:40 AM, then the stall unlocks.",
             next_mission_id=ferry,
             reason="It leaves in 20 minutes and the stall waits for it.",
             order=[ferry, stall, parcel],

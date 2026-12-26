@@ -5,7 +5,7 @@ from blip.utils.providers import Usage
 class FakeTextProvider(TextProvider):
     """Needs no key or network. The same schema always gives the same small answer."""
 
-    def complete(self, system, messages, schema):
+    def complete(self, system, messages, schema, *, think):
         data = smallest_value(schema, schema.get("$defs", {}))
         words = [system, *(message.content for message in messages)]
         usage = Usage(

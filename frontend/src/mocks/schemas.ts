@@ -112,7 +112,16 @@ export const bodies = {
   login: z.strictObject({ username: z.string(), password: z.string() }),
   refresh: z.strictObject({ refresh: z.string() }),
   aiCommand: z.strictObject({
-    text: z.string().min(1),
+    text: z.string().min(1).max(2000),
+    earlier: z
+      .array(
+        z.strictObject({
+          text: z.string().min(1).max(2000),
+          question: z.string().min(1).max(300),
+        }),
+      )
+      .max(3)
+      .default([]),
     snapshot,
     source: z.enum(["text", "voice"]),
   }),

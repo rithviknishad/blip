@@ -12,7 +12,7 @@ from blip.voice.providers import (
 
 class VoiceProvidersTest(SimpleTestCase):
     def test_speech_to_text_session(self):
-        session = get_speech_to_text_provider().create_session()
+        session = get_speech_to_text_provider().create_session(["Jetty"])
         self.assertGreater(session.expires_at, timezone.now())
         self.assertEqual(session.max_seconds, 180)
         self.assertEqual(session.usage.provider, "fake")

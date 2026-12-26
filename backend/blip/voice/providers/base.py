@@ -29,8 +29,12 @@ class Speech:
 
 class SpeechToTextProvider(ABC):
     @abstractmethod
-    def create_session(self) -> SttSession:
-        """Raises `ProviderUnavailableError` when the provider does not give a token."""
+    def create_session(self, words: list[str]) -> SttSession:
+        """
+        `words` are names the user is likely to say, such as saved places.
+
+        Raises `ProviderUnavailableError` when the provider gives no token.
+        """
 
 
 class TextToSpeechProvider(ABC):

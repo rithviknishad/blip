@@ -15,11 +15,11 @@ The engine builds a snapshot: mission ids, titles, kinds, statuses with reasons,
 
 - **Let the model query the database.** More flexible, harder to test, and it could read more than it needs.
 - **Free text parsed afterwards.** Fails quietly.
-- **Trust the vendor's structured output alone.** It guarantees the shape, not that an id exists.
+- **Trust the vendor's structured output alone.** It guarantees the shape, not that an id exists. The vendor in S5 also refused our command schema as too large for that mode.
 
 ## Evidence
 
-`docs/contracts/README.md` and `commands.schema.json`. The fake provider and its tests run the full path. **Unverified:** real models (S5).
+`docs/contracts/README.md` and `commands.schema.json`. The fake provider and its tests run the full path. S5 ran a real model through it: 54 of 54 requests right, and the server's checks caught the 4 bad briefs in 60 (`docs/evidence/phase-0/S5.md`).
 
 ## Consequences
 

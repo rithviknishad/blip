@@ -77,7 +77,10 @@ class SnapshotTest(SimpleTestCase):
 class TextProviderTest(SimpleTestCase):
     def complete(self, spec):
         return get_text_provider().complete(
-            "Be brief.", [Message("user", "What now?")], spec.model_json_schema()
+            "Be brief.",
+            [Message("user", "What now?")],
+            spec.model_json_schema(),
+            think=False,
         )
 
     def test_the_fake_fits_any_of_our_schemas_and_never_varies(self):

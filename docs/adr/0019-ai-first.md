@@ -19,7 +19,7 @@ AI first is one of the two goals. Adding it on top of finished forms would make 
 
 ## Evidence
 
-The prototype, played from first brief to unlocked mission by typing, with scripted replies. **Unverified:** a real model's accuracy (S5).
+The prototype, played from first brief to unlocked mission by typing, with scripted replies. A real model then got 54 of 54 test requests right (S5).
 
 ## Consequences
 

@@ -65,9 +65,23 @@ export interface CommandProposal {
   args: Record<string, unknown>;
 }
 
+/** What was said and asked before, when the new text answers a question. */
+export interface EarlierTurn {
+  text: string;
+  question: string;
+}
+
 export interface DirectorReply {
   commands: CommandProposal[];
+  /** Shown only after the commands worked. Empty when there is a question. */
   reply: string;
-  /** Set, with `commands` empty, when one more fact is needed. */
+  /**
+   * Set when one more fact is needed. `commands` is then empty, or holds one
+   * `find_place`, whose results are offered as answers.
+   */
   question: string | null;
+  /** Short answers to `question`, ready to send as text. At most 4. */
+  options: string[];
+  /** The mission that `reply` is about. The app opens it. */
+  mission_id: string | null;
 }

@@ -19,7 +19,7 @@ VENDORS = re.compile(
     re.IGNORECASE,
 )
 # Dependencies have to be named where they are installed.
-VENDOR_OK = {"frontend/package.json", "frontend/package-lock.json"}
+VENDOR_OK = {"frontend/package.json", "frontend/package-lock.json", "backend/pyproject.toml"}
 SECRET_FILE = re.compile(r"(^|/)\.env(\.(?!example$)[^/]*)?$|\.local\.json$|\.pem$|\.key$")
 SECRET_TEXT = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk[-_][A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b"

@@ -19,7 +19,7 @@ Three adapters, chosen separately by settings: `BLIP_TEXT_PROVIDER`, `BLIP_STT_P
 
 ## Evidence
 
-`docs/evidence/phase-0/provider-research.md`, section 8. A test fails if a vendor name appears outside `providers/`. **Unverified:** no real adapter has been run.
+`docs/evidence/phase-0/provider-research.md`, section 8. A test fails if a vendor name appears outside `providers/`. S5 and S2 called the real services through throwaway scripts. **Unverified:** the adapters themselves, which packets 1J, 2A and 2E write.
 
 ## Consequences
 

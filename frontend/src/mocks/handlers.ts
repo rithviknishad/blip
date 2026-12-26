@@ -442,6 +442,8 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         ],
         reply: "It's on the map.",
         question: null,
+        options: [],
+        mission_id: null,
       };
       return { body: reply };
     }),

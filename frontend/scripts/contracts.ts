@@ -1,5 +1,6 @@
 /**
- * Writes docs/contracts/commands.schema.json from src/commands/schemas.ts.
+ * Writes docs/contracts/commands.schema.json from src/commands/schemas.ts, and a
+ * copy next to the backend's AI module, which has no docs/ in its image.
  *
  *     npm run contracts          write the file
  *     npm run contracts:check    fail if the file is out of date
@@ -16,10 +17,11 @@ import { join } from "node:path";
 import { format } from "prettier";
 import { z } from "zod";
 
-const file = join(
-  import.meta.dirname,
-  "../../docs/contracts/commands.schema.json",
-);
+const FILES = [
+  "docs/contracts/commands.schema.json",
+  "backend/blip/ai/commands.schema.json",
+];
+const pathOf = (file: string) => join(import.meta.dirname, "../..", file);
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
@@ -70,15 +72,17 @@ const contract = {
 const next = await format(JSON.stringify(contract), { parser: "json" });
 
 if (process.argv.includes("--check")) {
-  let current = "";
-  try {
-    current = readFileSync(file, "utf8");
-  } catch {
-    // Reported below as out of date.
-  }
-  if (current !== next) {
+  const isCurrent = (file: string) => {
+    try {
+      return readFileSync(pathOf(file), "utf8") === next;
+    } catch {
+      return false; // Missing counts as out of date.
+    }
+  };
+  const stale = FILES.filter((file) => !isCurrent(file));
+  if (stale.length) {
     console.error(
-      "docs/contracts/commands.schema.json is out of date. Run `npm run contracts`.",
+      `Out of date: ${stale.join(", ")}. Run \`npm run contracts\`.`,
     );
     process.exit(1);
   }
@@ -86,6 +90,6 @@ if (process.argv.includes("--check")) {
     `commands.schema.json is current: ${COMMAND_NAMES.length} commands`,
   );
 } else {
-  writeFileSync(file, next);
-  console.log(`Wrote ${COMMAND_NAMES.length} commands to ${file}`);
+  for (const file of FILES) writeFileSync(pathOf(file), next);
+  console.log(`Wrote ${COMMAND_NAMES.length} commands to ${FILES.join(", ")}`);
 }

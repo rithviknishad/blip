@@ -1,4 +1,4 @@
-import type { Snapshot } from "@/ai/types";
+import type { EarlierTurn, Snapshot } from "@/ai/types";
 import type { EventSource } from "@/types/event/event";
 
 export type AiPartStatus = "ready" | "off" | "limit_reached";
@@ -15,6 +15,8 @@ export interface AiStatus {
 
 export interface DirectorRequest {
   text: string;
+  /** Oldest first, at most 3. Only when `text` answers a question. */
+  earlier?: EarlierTurn[];
   snapshot: Snapshot;
   source: Extract<EventSource, "text" | "voice">;
 }

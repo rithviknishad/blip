@@ -1939,7 +1939,7 @@
       },
       "AICommandReadSpec": {
         "additionalProperties": false,
-        "description": "When one more fact is needed, `question` is set and `commands` is empty.",
+        "description": "When one more fact is needed, `question` is set, and `commands` is empty or holds one\n`find_place`, whose results the app offers as answers.",
         "properties": {
           "commands": {
             "items": {
@@ -1959,12 +1959,34 @@
                 "type": "null"
               }
             ]
+          },
+          "options": {
+            "description": "Short answers to `question`, ready to send as `text`.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "mission_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The mission that `reply` is about. The app opens it."
           }
         },
         "required": [
           "commands",
           "reply",
-          "question"
+          "question",
+          "options",
+          "mission_id"
         ],
         "type": "object"
       },
@@ -1975,6 +1997,15 @@
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
+          },
+          "earlier": {
+            "default": [],
+            "description": "What was said and asked before, when `text` answers a question.",
+            "items": {
+              "$ref": "#/components/schemas/EarlierTurnSpec"
+            },
+            "maxItems": 3,
+            "type": "array"
           },
           "snapshot": {
             "$ref": "#/components/schemas/SnapshotSpec"
@@ -2150,6 +2181,26 @@
         },
         "required": [
           "date"
+        ],
+        "type": "object"
+      },
+      "EarlierTurnSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "question"
         ],
         "type": "object"
       },

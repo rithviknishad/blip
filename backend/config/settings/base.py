@@ -13,7 +13,7 @@ CONTRACTS_DIR = BASE_DIR.parent / "docs" / "contracts"
 env = environ.Env()
 if env.bool("DJANGO_READ_DOT_ENV_FILE", default=False):
     # Variables that are already set win over the file.
-    env.read_env(str(BASE_DIR / ".env"))
+    env.read_env(str(BASE_DIR.parent / ".env"))
 
 # GENERAL
 # ------------------------------------------------------------------------------
@@ -136,6 +136,12 @@ BLIP_DEFAULT_TIMEZONE = env("BLIP_DEFAULT_TIMEZONE", default="UTC")
 BLIP_TEXT_PROVIDER = env("BLIP_TEXT_PROVIDER", default="fake")
 BLIP_STT_PROVIDER = env("BLIP_STT_PROVIDER", default="fake")
 BLIP_TTS_PROVIDER = env("BLIP_TTS_PROVIDER", default="fake")
+# Empty means the adapter's own choice. Only an adapter knows what these names mean.
+BLIP_TEXT_MODEL = env("BLIP_TEXT_MODEL", default="")
+BLIP_VOICE = env("BLIP_VOICE", default="")
+# US dollars for all AI together. At the limit, AI routes answer 429 `spending_limit`.
+BLIP_MONTHLY_LIMIT = env.float("BLIP_MONTHLY_LIMIT", default=10)
+BLIP_SEARCH_PROVIDER = env("BLIP_SEARCH_PROVIDER", default="fake")
 
 # LOGGING
 # ------------------------------------------------------------------------------

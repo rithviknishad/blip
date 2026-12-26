@@ -22,6 +22,8 @@
       }
     }
   ],
-  "reply": "Parcel after four. Friday's ferry is now at 7:15.",
-  "question": null
+  "reply": "Parcel after 4 PM. Friday's ferry is at 7:15 AM.",
+  "question": null,
+  "options": [],
+  "mission_id": null
 }

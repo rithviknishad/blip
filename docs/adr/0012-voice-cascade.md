@@ -9,7 +9,7 @@ Phase 2 adds live conversation in English, Malayalam and a mix. ElevenLabs was p
 
 ## Decision
 
-Speech becomes text, our own text director decides, and the reply becomes speech. First picks: ElevenLabs Scribe v3 Live for listening (`scribe_v3_live`, from the browser with a 15-minute single-use token) and ElevenLabs v4 Turbo for speaking (`eleven_v4_turbo`, through the backend). The text model is a tie between Claude Haiku 5.5 and GPT-6 Luna, which S5 settles.
+Speech becomes text, our own text director decides, and the reply becomes speech. First picks: ElevenLabs Scribe v3 Live for listening (`scribe_v3_live`, from the browser with a 15-minute single-use token) and ElevenLabs v4 Turbo for speaking (`eleven_v4_turbo`, through the backend). The text model is Claude Haiku 5.5.
 
 ## Options considered
 
@@ -20,9 +20,9 @@ Speech becomes text, our own text director decides, and the reply becomes speech
 
 ## Evidence
 
-`docs/evidence/phase-0/provider-research.md`, prices read on 2026-12-26. Expected cost: about $3.20 to $6.60 a month. **Unverified:** S2 and S5 were not run, because there were no keys. Malayalam accuracy is the main risk: independent tests of an older Scribe version show 16 to 23% word errors.
+`docs/evidence/phase-0/provider-research.md`, prices read on 2026-12-26. Expected cost: about $3.20 to $6.60 a month. S5 passed with Claude Haiku 5.5 (`docs/evidence/phase-0/S5.md`), Malayalam included. S2 ran for speaking only: first sound after about 0.35 s. **Unverified:** listening, because the key lacks that permission. Malayalam accuracy is the main risk: independent tests of an older Scribe version show 16 to 23% word errors.
 
-The research was done by a Claude model and lists a Claude model as a pick. That is a conflict of interest, so S5 runs both.
+The research was done by a Claude model and picked a Claude model. That is a conflict of interest. S5 was meant to run GPT-6 Luna too, but there was no key for it, so the two were not compared.
 
 ## Consequences
 

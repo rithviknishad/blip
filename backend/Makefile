@@ -46,4 +46,5 @@ check:
 	$(SERVICES) $(MAKE) -j4 READY=1 lint migrations-check contracts-check test
 
 run:
-	$(SERVICES) $(PYTHON) manage.py migrate && $(PYTHON) manage.py runserver $(PORT)
+	$(SERVICES) export DJANGO_READ_DOT_ENV_FILE=1 && \
+		$(PYTHON) manage.py migrate && $(PYTHON) manage.py runserver $(PORT)

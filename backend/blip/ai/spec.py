@@ -85,8 +85,18 @@ class SnapshotSpec(Spec):
     places: list[SnapshotPlaceSpec]
 
 
+class EarlierTurnSpec(Spec):
+    text: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1, max_length=300)
+
+
 class AICommandRequestSpec(Spec):
     text: str = Field(min_length=1, max_length=2000)
+    earlier: list[EarlierTurnSpec] = Field(
+        default=[],
+        max_length=3,
+        description="What was said and asked before, when `text` answers a question.",
+    )
     snapshot: SnapshotSpec
     source: CommandSource
 
@@ -112,11 +122,21 @@ class ProposedCommandSpec(Spec):
 
 
 class AICommandReadSpec(Spec):
-    """When one more fact is needed, `question` is set and `commands` is empty."""
+    """
+    When one more fact is needed, `question` is set, and `commands` is empty or holds one
+    `find_place`, whose results the app offers as answers.
+    """
 
     commands: list[ProposedCommandSpec]
     reply: str
     question: str | None
+    options: list[str] = Field(
+        max_length=4,
+        description="Short answers to `question`, ready to send as `text`.",
+    )
+    mission_id: UUID | None = Field(
+        description="The mission that `reply` is about. The app opens it."
+    )
 
 
 class AIBriefRequestSpec(Spec):
