@@ -6,10 +6,10 @@ import { useState, type AnimationEvent } from "react";
 interface MissionMarkerProps {
   mission: WorldMission;
   selected: boolean;
-  /** True on the render where the mission first appears. */
-  landed: boolean;
-  /** True on the render where the mission stops being locked. */
-  unlocked: boolean;
+  /** How many times the mission has landed on the map so far. */
+  landed: number;
+  /** How many times the mission has stopped being locked so far. */
+  unlocked: number;
   onSelect: (missionId: string) => void;
 }
 
@@ -21,14 +21,18 @@ export function MissionMarker({
   unlocked,
   onSelect,
 }: MissionMarkerProps) {
-  const [drop, setDrop] = useState(landed);
-  const [unlock, setUnlock] = useState(unlocked);
-  // A new value from the parent starts the animation again, during this render.
   const [seen, setSeen] = useState({ landed, unlocked });
+  const [drop, setDrop] = useState(landed > 0);
+  const [unlock, setUnlock] = useState(unlocked > 0);
+  // Each time a count goes up, the button is made again, so that the
+  // animation plays even when its class is still there.
+  const [run, setRun] = useState(0);
   if (seen.landed !== landed || seen.unlocked !== unlocked) {
+    const up = landed > seen.landed || unlocked > seen.unlocked;
     setSeen({ landed, unlocked });
-    if (landed) setDrop(true);
-    if (unlocked) setUnlock(true);
+    if (landed > seen.landed) setDrop(true);
+    if (unlocked > seen.unlocked) setUnlock(true);
+    if (up) setRun((n) => n + 1);
   }
 
   // The drop plays on the pin, and its ping on the button after it. The
@@ -42,6 +46,7 @@ export function MissionMarker({
 
   return (
     <button
+      key={run}
       type="button"
       tabIndex={-1}
       onClick={() => onSelect(mission.id)}

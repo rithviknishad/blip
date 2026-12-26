@@ -27,8 +27,8 @@ describe("MissionMarker", () => {
       <MissionMarker
         mission={mission}
         selected={false}
-        landed={false}
-        unlocked={false}
+        landed={0}
+        unlocked={0}
         onSelect={vi.fn()}
       />,
     );
@@ -38,13 +38,16 @@ describe("MissionMarker", () => {
       <MissionMarker
         mission={mission}
         selected={false}
-        landed={false}
-        unlocked
+        landed={0}
+        unlocked={1}
         onSelect={vi.fn()}
       />,
     );
-    expect(button.classList.contains("unlock")).toBe(true);
-    animationEnd(button, "unlock");
-    expect(button.classList.contains("unlock")).toBe(false);
+    // A new count makes the button again, so take it from the page afresh.
+    const current = container.querySelector("button");
+    if (!current) throw new Error("no button");
+    expect(current.classList.contains("unlock")).toBe(true);
+    animationEnd(current, "unlock");
+    expect(current.classList.contains("unlock")).toBe(false);
   });
 });

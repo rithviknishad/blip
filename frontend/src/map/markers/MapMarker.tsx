@@ -9,12 +9,15 @@ export function MapMarker({
   position: { latitude, longitude },
   anchor,
   offset,
+  order = 0,
   children,
 }: {
   map: MapLibreMap;
   position: Coordinates;
   anchor: "center" | "bottom";
   offset: [number, number];
+  /** Stacking order. A higher number is drawn on top of the others. */
+  order?: number;
   children: ReactNode;
 }) {
   const [element] = useState(() => {
@@ -37,6 +40,10 @@ export function MapMarker({
   useEffect(() => {
     marker.setOffset([offsetX, offsetY]);
   }, [marker, offsetX, offsetY]);
+  // MapLibre keeps the order that markers were added in, so this sets it.
+  useEffect(() => {
+    element.style.setProperty("z-index", String(2 + order));
+  }, [element, order]);
   useEffect(() => {
     marker.addTo(map);
     // The list offers the same places to a keyboard and a screen reader, and

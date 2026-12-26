@@ -54,13 +54,33 @@ describe("drawn", () => {
     expect(drawn(missions, null)).toEqual([]);
   });
 
-  it("leaves out a dormant mission", () => {
-    const missions = [mission("ferry", "dormant", "jetty")];
+  it("leaves out a dormant mission that repeats", () => {
+    const missions = [
+      {
+        ...mission("ferry", "dormant", "jetty"),
+        recurrence: { type: "daily", every: 1 },
+      } as WorldMission,
+    ];
     expect(drawn(missions, null)).toEqual([]);
   });
 
-  it("keeps a selected dormant mission", () => {
-    const missions = [mission("ferry", "dormant", "jetty")];
+  it("draws a dormant mission that happens once, since it is still to come", () => {
+    const missions = [
+      {
+        ...mission("ferry", "dormant", "jetty"),
+        recurrence: { type: "once" },
+      } as WorldMission,
+    ];
+    expect(drawn(missions, null).map(({ id }) => id)).toEqual([missions[0].id]);
+  });
+
+  it("keeps a selected repeating dormant mission", () => {
+    const missions = [
+      {
+        ...mission("ferry", "dormant", "jetty"),
+        recurrence: { type: "daily", every: 1 },
+      } as WorldMission,
+    ];
     expect(drawn(missions, missions[0].id).map(({ id }) => id)).toEqual([
       missions[0].id,
     ]);

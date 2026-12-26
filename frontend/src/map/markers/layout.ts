@@ -25,9 +25,10 @@ const UNLOCKED_TO: ReadonlySet<MissionStatus> = new Set([
 ]);
 
 /**
- * The missions that stand on the map, the most important last so that it is
- * on top. Missions without a place are left out, and so are dormant ones,
- * unless one of them is selected.
+ * The missions that stand on the map, the most important last. Missions
+ * without a place are left out. A dormant repeating mission is left out too,
+ * unless it is selected; a dormant mission that happens once is drawn, since
+ * it is still to come.
  */
 export function drawn(
   missions: readonly WorldMission[],
@@ -41,7 +42,9 @@ export function drawn(
     .filter(
       (mission) =>
         mission.place_read !== null &&
-        (mission.derived.status !== "dormant" || mission.id === selectedId),
+        (mission.derived.status !== "dormant" ||
+          mission.recurrence.type === "once" ||
+          mission.id === selectedId),
     )
     .map((mission, index) => ({ mission, index }))
     .sort((a, b) => rank(a.mission) - rank(b.mission) || a.index - b.index)

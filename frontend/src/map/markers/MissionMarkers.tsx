@@ -19,9 +19,20 @@ export interface MissionMarkersProps {
 
 /** Room around missions when the map frames several of them. Pixels. */
 const FRAME_PADDING_PX = 80;
+/** The room used when the map cannot frame the places with the larger one. */
+const FRAME_PADDING_SMALL_PX = 24;
+const FRAME_FLIGHT_MS = 900;
+/** How long a request waits for a mission that is not in the list. */
+const WAIT_FOR_MISSION_MS = 5000;
 
 const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+interface Counts {
+  landed: number;
+  unlocked: number;
+}
+const NONE: Counts = { landed: 0, unlocked: 0 };
 
 /** Every mission with a place, on the live map. Packet 1B. */
 export function MissionMarkers({
@@ -43,38 +54,75 @@ export function MissionMarkers({
   // selecting a dormant mission does not look like something that landed.
   const base = useMemo(() => drawn(missions, null), [missions]);
   const previous = useRef<WorldMission[] | null>(null);
-  const [change, setChange] = useState<{
-    landed: string[];
-    unlocked: string[];
-  }>({ landed: [], unlocked: [] });
+  const [counts, setCounts] = useState<ReadonlyMap<string, Counts>>(
+    () => new Map(),
+  );
   useEffect(() => {
     const found = changes(previous.current, base);
     previous.current = base;
-    if (found.landed.length || found.unlocked.length) setChange(found);
+    if (!found.landed.length && !found.unlocked.length) return;
+    setCounts((before) => {
+      const next = new Map(before);
+      const bump = (id: string, key: keyof Counts) => {
+        const current = next.get(id) ?? NONE;
+        next.set(id, { ...current, [key]: current[key] + 1 });
+      };
+      found.landed.forEach((id) => bump(id, "landed"));
+      found.unlocked.forEach((id) => bump(id, "unlocked"));
+      return next;
+    });
   }, [base]);
 
-  // Fly to the selected mission, once for each selection.
-  const framed = useRef<string | null>(null);
+  // Fly to the selected mission. It is framed again when the insets change,
+  // unless the user has dragged the map since it was selected.
+  const framed = useRef<{ id: string; insets: MapInsets } | null>(null);
+  const dragged = useRef(false);
   useEffect(() => {
-    if (!selectedId) framed.current = null;
-    if (!map || !selectedId || selectedId === framed.current) return;
+    if (!map) return;
+    const onDrag = () => {
+      dragged.current = true;
+    };
+    map.on("dragstart", onDrag);
+    return () => {
+      map.off("dragstart", onDrag);
+    };
+  }, [map]);
+  useEffect(() => {
+    if (!map || !selectedId) {
+      framed.current = null;
+      return;
+    }
     const place = missions.find(({ id }) => id === selectedId)?.place_read;
-    if (!place) return;
-    framed.current = selectedId;
-    frameMap(map, insets, place);
+    if (!place) {
+      // Selecting this again later must fly, so forget the last one.
+      framed.current = null;
+      return;
+    }
+    const last = framed.current;
+    if (last?.id === selectedId && last.insets === insets) return;
+    if (last?.id !== selectedId) dragged.current = false;
+    framed.current = { id: selectedId, insets };
+    if (!dragged.current) frameMap(map, insets, place);
   }, [map, selectedId, missions, insets]);
 
-  // Fly to the missions that were asked for. Those that are not drawn yet
-  // wait in the atom, except missions with no place, which never will be.
+  // Fly to the missions that were asked for, drawn or not. A mission that is
+  // not in the list yet is waited for, for at most WAIT_FOR_MISSION_MS.
+  const [expired, setExpired] = useState<readonly string[] | null>(null);
+  useEffect(() => {
+    if (!showOnMap) return;
+    const timer = window.setTimeout(
+      () => setExpired(showOnMap),
+      WAIT_FOR_MISSION_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [showOnMap]);
   useEffect(() => {
     if (!map || !showOnMap) return;
-    const drawnIds = new Set(visible.map(({ id }) => id));
-    const placeless = new Set(
-      missions.filter(({ place_read }) => !place_read).map(({ id }) => id),
-    );
-    if (showOnMap.some((id) => !drawnIds.has(id) && !placeless.has(id))) return;
+    const known = new Set(missions.map(({ id }) => id));
+    const late = expired === showOnMap;
+    if (!late && showOnMap.some((id) => !known.has(id))) return;
 
-    const places = visible.flatMap((mission) =>
+    const places = missions.flatMap((mission) =>
       showOnMap.includes(mission.id) && mission.place_read
         ? [mission.place_read]
         : [],
@@ -85,14 +133,15 @@ export function MissionMarkers({
       fitTo(map, insets, places);
     }
     setShowOnMap(null);
-  }, [map, showOnMap, visible, missions, insets, setShowOnMap]);
+  }, [map, showOnMap, expired, missions, insets, setShowOnMap]);
 
   if (!map) return null;
   return (
     <>
-      {visible.flatMap((mission) => {
+      {visible.flatMap((mission, order) => {
         const place = mission.place_read;
         if (!place) return [];
+        const count = counts.get(mission.id) ?? NONE;
         return [
           <MapMarker
             key={mission.id}
@@ -100,12 +149,13 @@ export function MissionMarkers({
             position={place}
             anchor="center"
             offset={[offsets.get(mission.id) ?? 0, 0]}
+            order={order}
           >
             <MissionMarker
               mission={mission}
               selected={mission.id === selectedId}
-              landed={change.landed.includes(mission.id)}
-              unlocked={change.unlocked.includes(mission.id)}
+              landed={count.landed}
+              unlocked={count.unlocked}
               onSelect={onSelect}
             />
           </MapMarker>,
@@ -115,7 +165,11 @@ export function MissionMarkers({
   );
 }
 
-/** Frames the given places, with room around them and the panels. */
+/**
+ * Frames the given places. The map's own padding is set to the panels first,
+ * so that the padding of the bounds is added on top of them, not on top of
+ * the padding the map already has.
+ */
 function fitTo(
   map: MapLibreMap,
   insets: MapInsets,
@@ -123,20 +177,18 @@ function fitTo(
 ) {
   const lngs = places.map(({ longitude }) => longitude);
   const lats = places.map(({ latitude }) => latitude);
-  map.fitBounds(
-    [
-      [Math.min(...lngs), Math.min(...lats)],
-      [Math.max(...lngs), Math.max(...lats)],
-    ],
-    {
-      padding: {
-        top: FRAME_PADDING_PX,
-        right: FRAME_PADDING_PX,
-        bottom: insets.bottom + FRAME_PADDING_PX,
-        left: insets.left + FRAME_PADDING_PX,
-      },
-      maxZoom: 16,
-      ...(prefersStill() && { duration: 0 }),
-    },
-  );
+  const bounds: [[number, number], [number, number]] = [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ];
+  map.setPadding({ top: 0, right: 0, ...insets });
+  const fits = map.cameraForBounds(bounds, {
+    padding: FRAME_PADDING_PX,
+    maxZoom: 16,
+  });
+  map.fitBounds(bounds, {
+    padding: fits ? FRAME_PADDING_PX : FRAME_PADDING_SMALL_PX,
+    maxZoom: 16,
+    duration: prefersStill() ? 0 : FRAME_FLIGHT_MS,
+  });
 }
