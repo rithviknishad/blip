@@ -162,8 +162,12 @@ LOGGING = {
         }
     },
     "loggers": {
-        name: {"handlers": ["console"], "level": "INFO", "propagate": False}
-        for name in ("django", "django.server")
+        **{
+            name: {"handlers": ["console"], "level": "INFO", "propagate": False}
+            for name in ("django", "django.server")
+        },
+        # It can log a full address with its query: what was searched for, and near where.
+        "urllib3": {"handlers": [], "level": "CRITICAL", "propagate": False},
     },
     "root": {"level": "INFO", "handlers": ["console"]},
 }

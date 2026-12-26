@@ -8,7 +8,7 @@ None, supporting work. Every marker, list, card and AI answer reads its result.
 ## Read first
 1. `BUILD.md`, only the part "### Mission engine"
 2. `frontend/src/engine/types.ts` (frozen: your input and output)
-3. `docs/contracts/engine-cases.json`: read `note` and the first 3 cases, not all 74
+3. `docs/contracts/engine-cases.json`: read `note` and the first 3 cases, not all of them
 4. `frontend/src/world/types.ts` (frozen)
 5. `frontend/src/Utils/request/queries.ts`
 6. `frontend/src/lib/dates.ts` and `frontend/src/lib/geo.ts`
@@ -51,7 +51,7 @@ Do not open `spikes/engine/` or `docs/design/prototype/engine.mjs`. The value of
    - Memoise with `useMemo`, so the same input returns the same object.
 
 ## Acceptance
-- [ ] All 74 cases in `engine-cases.json` pass in `frontend/src/engine/engine.test.ts`, one `it` for each, named by `rule` and `title`. Build each case the way `note` says. Compare the whole result with `toEqual`
+- [ ] All cases in `engine-cases.json` pass in `frontend/src/engine/engine.test.ts`, one `it` for each, named by `rule` and `title`. Build each case the way `note` says. Compare the whole result with `toEqual`
 - [ ] No file in `frontend/src/engine/` calls `Date.now()`, `new Date()` without an argument, or imports React, jotai or `@/Utils`
 - [ ] `deriveWorld` gives the same result for missions and events in any order (one test that shuffles), and it ends for two missions that wait for each other
 - [ ] `frontend/src/world/world.test.tsx`: `joinWorld` joins places and distances; `useWorld` is not ready at first, then ready, and changes after `dispatch("complete", ...)` on the mock server. Wrap it in `QueryClientProvider` with the shared `queryClient`. Set the clock with `vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T00:50:00Z") })`: only the date is fake, so requests still finish. Undo it with `vi.useRealTimers()` after each test
@@ -59,7 +59,7 @@ Do not open `spikes/engine/` or `docs/design/prototype/engine.mjs`. The value of
 ## Checks
 | Command | Expect |
 |---|---|
-| `make check-fast path=frontend/src/engine` | exit 0, at least 74 tests |
+| `make check-fast path=frontend/src/engine` | exit 0, a test for each case |
 | `make check-fast path=frontend/src/world` | exit 0 |
 | `grep -rnE "Date\.now\(\)|new Date\(\)" frontend/src/engine` | no output |
 | `make check` | exit 0 |

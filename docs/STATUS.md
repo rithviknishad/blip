@@ -7,7 +7,11 @@ The user approved the prototype, mockups and decisions on 2026-12-26, with one c
 | Packet | State | Branch | Evidence | Reviewer result |
 |---|---|---|---|---|
 | Phase 0 skeleton and packets | Done | `p0/foundation` | `docs/evidence/phase-0/` | - |
-| 1A, 1C, 1J, 1N | Building | `p1/<packet>` | `docs/evidence/phase-1/` | |
+| 1C Mission API | Merged | `p1/1c-mission-api` | `docs/evidence/phase-1/1c.md` | 4 edge cases found, fixed |
+| 1A Engine and world | Merged | `p1/1a-engine` | `docs/evidence/phase-1/1a.md` | Shared clock and speed, fixed |
+| 1J AI routes | Merged | `p1/1j-ai-api` | `docs/evidence/phase-1/1j.md` | Lost spending records found, fixed |
+| 1B, 1D, 1N | Fixing what the review found | `p1/<packet>` | | |
+| 1Q | Building | `p1/1q-director-core` | | |
 
 ## Phase 0 checklist
 

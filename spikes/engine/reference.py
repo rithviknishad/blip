@@ -43,7 +43,7 @@ def window(m, d):
     o = None if m["recurrence"]["type"] == "once" else override_for(m, d)
     src = o or m
     s, e = T(src["window_start"]), T(src["window_end"])
-    crosses = bool(s and e and e <= s)
+    crosses = bool(e and e <= (s or time()))  # no start means midnight, so an end at 00:00 is tonight
     start = datetime.combine(d, s or time())
     end = datetime.combine(d + (DAY if crosses else timedelta()), e) if e else None
     return start, end, crosses, bool(s)
