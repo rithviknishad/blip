@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import path from "node:path";
-import type { Connect, Plugin } from "vite";
+import { build, type Connect, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
@@ -87,6 +87,56 @@ function deployedPolicy(): Plugin {
   };
 }
 
+/**
+ * `tests/pages/` has pages for what only a real browser can show, such as the
+ * microphone. The preview builds them when a browser test asks for one, so they run
+ * as the app does, under the same policy, and are never part of its build.
+ */
+function testPages(): Plugin {
+  const folder = "tests/pages";
+  const buildPages = async () => {
+    const result = await build({
+      configFile: false,
+      root: here,
+      logLevel: "warn",
+      resolve: { alias: { "@": path.resolve(here, "src") } },
+      worker: { format: "es" },
+      build: {
+        write: false,
+        target: "es2023",
+        assetsDir: `${folder}/assets`,
+        rolldownOptions: { input: path.join(here, folder, "audio.html") },
+      },
+    });
+    const { output } = result as Extract<typeof result, { output: unknown }>;
+    return new Map(
+      output.map((file) => [
+        `/${file.fileName}`,
+        file.type === "chunk" ? file.code : file.source,
+      ]),
+    );
+  };
+  let pages: ReturnType<typeof buildPages> | undefined;
+  return {
+    name: "blip-test-pages",
+    configurePreviewServer(server) {
+      if (!process.env.BLIP_FIXTURES) return;
+      server.middlewares.use(`/${folder}`, (req, res, next) => {
+        const send = (files: Awaited<ReturnType<typeof buildPages>>) => {
+          const file = files.get(req.originalUrl!);
+          if (file === undefined) return next();
+          const type = req.originalUrl!.endsWith(".html")
+            ? "html"
+            : "javascript";
+          res.setHeader("Content-Type", `text/${type}`);
+          res.end(file);
+        };
+        (pages ??= buildPages()).then(send).catch(next);
+      });
+    },
+  };
+}
+
 /** A map file is read in pieces, with one `Range` for each. */
 function sendPart(
   file: string,
@@ -153,6 +203,7 @@ export default defineConfig({
   plugins: [
     deployedPolicy(),
     localFiles(),
+    testPages(),
     themeColour(),
     tailwindcss(),
     // Must run before react(). Writes src/routeTree.gen.ts.
