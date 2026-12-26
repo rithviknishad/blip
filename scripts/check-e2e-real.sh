@@ -25,6 +25,8 @@ if [ "$BLIP_E2E_LIVE" = live ]; then
   # The server's own date is today, so the sample's Monday is today as well.
   starts=$(TZ=Asia/Kolkata date +%Y-%m-%d)
   export BLIP_TEXT_PROVIDER="${BLIP_TEXT_PROVIDER:-claude}"
+  # The key of the provider. Variables that are set already win over the file.
+  export DJANGO_READ_DOT_ENV_FILE=1
 else
   export BLIP_TEXT_PROVIDER=fake
 fi
