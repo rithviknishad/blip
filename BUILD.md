@@ -533,7 +533,7 @@ Date:
 |---|---|---|---|
 
 ## Output
-The last lines of each command, unedited.
+Written by `scripts/evidence.py`, never by hand.
 
 ## Not run
 What, and why.
