@@ -78,17 +78,18 @@ export function RosterEditor({
         return (
           <div
             key={date}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-hud-line p-3"
+            className="flex flex-wrap items-center gap-2 border-t border-hud-line pt-2"
           >
-            <div className="min-w-16">
+            <div className="w-12 leading-tight">
               <p className="text-sm font-semibold">{day}</p>
               <p className="text-sm text-ink-soft">{dayText(date)}</p>
             </div>
             {row.on ? (
-              <div className="grid min-w-0 basis-full grid-cols-2 gap-2 min-[360px]:flex-1 min-[360px]:basis-auto">
+              <div className="order-last grid min-w-0 basis-full grid-cols-2 gap-2 min-[360px]:order-none min-[360px]:flex-1 min-[360px]:basis-0">
                 <OptionalInput
                   type="time"
-                  optional
+                  // No clear button: there is no room, and the picker has one.
+                  className="px-1 text-center text-[16px] tracking-tight"
                   label={t("roster_from", { day })}
                   aria-label={t("roster_from", { day })}
                   value={row.window_start}
@@ -98,7 +99,8 @@ export function RosterEditor({
                 />
                 <OptionalInput
                   type="time"
-                  optional
+                  // No clear button: there is no room, and the picker has one.
+                  className="px-1 text-center text-[16px] tracking-tight"
                   label={t("roster_to", { day })}
                   aria-label={t("roster_to", { day })}
                   value={row.window_end}
@@ -111,7 +113,7 @@ export function RosterEditor({
               <button
                 type="button"
                 aria-label={`${day}, ${t("roster_day_off")}`}
-                className="min-h-11 basis-full rounded-md border-[1.5px] border-dashed border-hud-line text-sm font-semibold text-ink-soft focus-ring min-[360px]:flex-1 min-[360px]:basis-auto"
+                className="min-h-13 flex-1 rounded-md border-[1.5px] border-dashed border-hud-line text-sm font-semibold text-ink-soft focus-ring"
                 onClick={() =>
                   setDay(date, { on: true, window_start: "", window_end: "" })
                 }
