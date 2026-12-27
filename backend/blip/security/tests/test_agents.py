@@ -1,12 +1,14 @@
 """What an agent with a key gets to see, and what it can change (ADR 0027)."""
 
 import json
+import re
 from io import StringIO
 from unittest.mock import patch
 from uuid import uuid4
 
 from django.core.cache import cache
 from django.core.management import call_command
+from django.http import HttpResponse
 from django.test import override_settings
 from django.urls import get_resolver, reverse
 from django.utils import timezone
@@ -82,8 +84,14 @@ class SampleWorldBase(AccessTokenTestBase):
         numbers |= {
             f"{float(number):.{digits}f}" for number in numbers for digits in (2, 3)
         }
-        for secret in (*numbers, NOTE, CELL, FILE, "arrived", "01:12", *others):
+        for secret in (NOTE, CELL, FILE, "arrived", *others):
             self.assertNotIn(secret, text)
+        for number in numbers:
+            # Not as the end of a longer one: a row made at 19.969 s says nothing.
+            self.assertNotRegex(text, rf"(?<!\d){re.escape(number)}")
+        # The time of the arrival, and not that a row was made at 01:12 today.
+        today = timezone.now().date().isoformat()
+        self.assertNotRegex(text, rf"(?<![\d:])(?<!{today}T)01:12")
 
 
 class SeeingTest(SampleWorldBase):
@@ -111,6 +119,24 @@ class SeeingTest(SampleWorldBase):
             [name for name, door in DOORS.items() if door.public],
             ["place-search-external"],
         )
+
+    def test_a_position_is_found_however_it_is_written(self):
+        """So that the check above can't pass by luck either."""
+        latitude = float(self.place.latitude)
+        for text in (
+            json.dumps({"near": latitude}),
+            json.dumps(f"{latitude:.2f},76"),
+            f"at {latitude:.3f}",
+            f"[{latitude:.4f}]",
+            '"2026-12-28T01:12:34Z"',
+            '"01:12"',
+        ):
+            with self.subTest(text), self.assertRaises(AssertionError):
+                self.assert_nothing_private(HttpResponse(text))
+        today = timezone.now().date().isoformat()
+        for text in (f"{today}T18:08:1{latitude}Z", f"{today}T01:12:19.98Z"):
+            with self.subTest(text):
+                self.assert_nothing_private(HttpResponse(text))
 
     def test_the_app_sees_everything(self):
         """The same answers with a sign-in, so that the test above can't pass by luck."""

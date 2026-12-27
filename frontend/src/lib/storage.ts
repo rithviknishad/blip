@@ -8,4 +8,6 @@ export const STORAGE_KEYS = {
   aiOn: "blip.ai-on",
   queries: "blip.queries",
   keptAreas: "blip.kept-areas",
+  sideMissions: "blip.side-missions",
+  noticing: "blip.offer-side-missions",
 } as const;

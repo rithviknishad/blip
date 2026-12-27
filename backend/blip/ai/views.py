@@ -12,6 +12,7 @@ from blip.ai.checks import OPEN, check_brief, check_command
 from blip.ai.prompting import user_message
 from blip.ai.schemas import BRIEF_SCHEMA, COMMAND_SCHEMA
 from blip.ai.service import ask
+from blip.ai.side_missions import choose
 from blip.ai.spec import (
     AIBriefReadSpec,
     AIBriefRequestSpec,
@@ -19,6 +20,8 @@ from blip.ai.spec import (
     AICommandRequestSpec,
     AIServiceStatus,
     AIStatusReadSpec,
+    AISuggestReadSpec,
+    AISuggestRequestSpec,
 )
 from blip.ai.usage import monthly_limit, spent_this_month
 from blip.utils.exceptions import InvalidFieldError, ProviderUnavailableError
@@ -26,7 +29,7 @@ from blip.utils.exceptions import InvalidFieldError, ProviderUnavailableError
 PROMPTS = Path(__file__).parent / "prompts"
 
 
-def check_real_dates(snapshot):
+def check_real_dates(snapshot, candidates=()):
     """
     A date can match the pattern and still not exist, such as 30 February. Check each
     one here, so that the calendar and the checks never meet it.
@@ -40,6 +43,9 @@ def check_real_dates(snapshot):
             dates.append(
                 (["snapshot", "missions", i, "next_days", j, "date"], day.date)
             )
+    for i, candidate in enumerate(candidates):
+        if candidate.open_until:
+            dates.append((["candidates", i, "open_until"], candidate.open_until))
     for loc, value in dates:
         try:
             date.fromisoformat(str(value)[:10])
@@ -94,6 +100,20 @@ class AIBriefView(APIView):
             think=False,
         )
         return Response(answer.model_dump(mode="json"))
+
+
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
+class AISuggestView(APIView):
+    @extend_schema(request=AISuggestRequestSpec, responses=AISuggestReadSpec)
+    def post(self, request):
+        """Choose side missions for free time, out of the places given. Saves nothing."""
+        spec = AISuggestRequestSpec.model_validate(request.data)
+        check_real_dates(spec.snapshot, spec.candidates)
+        if len({candidate.ref for candidate in spec.candidates}) < len(spec.candidates):
+            raise InvalidFieldError("Use each ref once.", loc=["candidates"])
+        if settings.BLIP_TEXT_PROVIDER == "off":
+            raise ProviderUnavailableError
+        return Response(choose(request.user, spec).model_dump(mode="json"))
 
 
 class AIStatusView(APIView):

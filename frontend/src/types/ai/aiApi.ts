@@ -1,5 +1,11 @@
 import type { Brief, DirectorReply } from "@/ai/types";
-import type { AiStatus, BriefRequest, DirectorRequest } from "@/types/ai/ai";
+import type {
+  AiStatus,
+  BriefRequest,
+  DirectorRequest,
+  SuggestRequest,
+  Suggestion,
+} from "@/types/ai/ai";
 import { Type } from "@/Utils/request/types";
 
 export default {
@@ -15,6 +21,13 @@ export default {
     method: "POST",
     TBody: Type<BriefRequest>(),
     TRes: Type<Brief>(),
+  },
+  /** Offers. A mission is made only when the user accepts one. */
+  suggest: {
+    path: "/api/v1/ai/suggest/",
+    method: "POST",
+    TBody: Type<SuggestRequest>(),
+    TRes: Type<{ suggestions: Suggestion[] }>(),
   },
   status: { path: "/api/v1/ai/status/", method: "GET", TRes: Type<AiStatus>() },
 } as const;

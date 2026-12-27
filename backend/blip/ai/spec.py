@@ -137,6 +137,13 @@ class AICommandReadSpec(Spec):
     mission_id: UUID | None = Field(
         description="The mission that `reply` is about. The app opens it."
     )
+    free_minutes: int | None = Field(
+        default=None,
+        ge=0,
+        le=1440,
+        description="Set when they have time to spare: the minutes they said, or 0 when "
+        "they did not say how long. The app then looks for side missions.",
+    )
 
 
 class AIBriefRequestSpec(Spec):
@@ -148,6 +155,44 @@ class AIBriefReadSpec(Spec):
     next_mission_id: UUID | None = Field(description="Null when nothing is left today.")
     reason: str
     order: list[UUID]
+
+
+MAX_CANDIDATES = 20
+MAX_SUGGESTIONS = 3
+# Made up by the app for one request. An ID of OpenStreetMap would say where somebody is.
+CandidateRef = Annotated[
+    str, StringConstraints(pattern=r"^c\d{1,2}$"), Field(examples=["c1"])
+]
+
+
+class CandidateSpec(Spec):
+    """A place that the app found, and that is open and close enough to go to."""
+
+    ref: CandidateRef
+    name: str = Field(min_length=1, max_length=120)
+    category: PlaceCategory
+    distance: (
+        Annotated[str, StringConstraints(pattern=r"^about \d{1,4} (m|km)$")] | None
+    ) = Field(description="Rough, such as 'about 700 m'. Null without a position.")
+    open_until: LocalMinute | None = Field(description="Null when no hours are known.")
+
+
+class AISuggestRequestSpec(Spec):
+    snapshot: SnapshotSpec
+    free_minutes: int = Field(ge=1, le=1440)
+    candidates: list[CandidateSpec] = Field(min_length=1, max_length=MAX_CANDIDATES)
+
+
+class SuggestionSpec(Spec):
+    ref: CandidateRef
+    title: str = Field(min_length=1, max_length=120)
+    reason: str = Field(min_length=1, max_length=200)
+
+
+class AISuggestReadSpec(Spec):
+    """Offers. Nothing is saved: a mission is made only when they accept one."""
+
+    suggestions: list[SuggestionSpec] = Field(max_length=MAX_SUGGESTIONS)
 
 
 class AIServiceStatus(StrEnum):

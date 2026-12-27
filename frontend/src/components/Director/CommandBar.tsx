@@ -4,6 +4,7 @@
  * layout places and lifts this part (AppLayout). Packet 1K.
  */
 import type { Answer } from "@/ai/director";
+import { AskNearby } from "@/ai/side-missions/AskNearby";
 import { barTextAtom } from "@/atoms/hud";
 import { useConnectionLine } from "@/components/Common/ConnectionNote";
 import {
@@ -30,6 +31,9 @@ import {
 import { useTranslation } from "react-i18next";
 
 const SUGGESTIONS = 3;
+/** As high as any other target, without making the line higher. */
+const INLINE_LINK =
+  "-my-3.5 mr-2 inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring";
 
 interface CommandBarProps {
   /** A sheet is open. It says itself why nothing can be saved. */
@@ -188,13 +192,10 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           {!enabled && (
             <>
               {" "}
-              <Link
-                to="/missions/new"
-                // As high as any other target, without making the line higher.
-                className="-my-3.5 inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring"
-              >
+              <Link to="/missions/new" className={INLINE_LINK}>
                 {t("director:add_by_form")}
-              </Link>
+              </Link>{" "}
+              <AskNearby className={INLINE_LINK} />
             </>
           )}
         </p>

@@ -11,7 +11,7 @@ snapshots come from `snapshots.ts`, which uses the app's own code. Run that firs
   cd frontend && npx tsx ../evals/director/snapshots.ts
 
 Exit codes: 0 passed (or a fake run, which is not scored), 1 under 90 % right, or a brief
-named a mission that is not open, 2 a case file is wrong or the snapshots are missing.
+named a mission that is not open, or an offer a place that is closed or too far, 2 a case file is wrong or the snapshots are missing.
 Secrets are never read here: the provider reads its own key from the environment.
 """
 
@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "backend"))
 
 import grade  # noqa: E402
+import grade_suggest  # noqa: E402
 
 PASS_MARK = 0.90
 PROVIDERS = ("fake", "claude")
@@ -52,6 +53,7 @@ def parse_args(argv):
     p.add_argument("--provider", required=True, choices=PROVIDERS)
     p.add_argument("--repeat", type=int, default=1, help="how many times each case runs")
     p.add_argument("--only", default="", help="comma-separated case IDs")
+    p.add_argument("--group", choices=("all", "requests", "suggest"), default="all", help="requests: without the briefs and the side missions. suggest: only the side missions")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=float, default=0.50, help="stop before the next request once the estimated cost passes this many dollars")
     p.add_argument("--model", default="", help="sets BLIP_TEXT_MODEL for the claude provider")
@@ -94,11 +96,14 @@ class Recorder:
 def load_cases(args):
     requests = load_json(HERE / "cases/requests.json")
     snapshots = load_json(HERE / "cases/snapshots.json")
+    suggest = load_json(HERE / "cases/suggest.json")
+    asks, offers = suggest["asks"], suggest["offers"]
     problems = grade.check_all(requests, snapshots)
+    problems += grade_suggest.check_cases(suggest, [c["id"] for c in requests + snapshots])
     built = HERE / ".build/snapshots.json"
     if not built.exists():
         problems.append("evals/director/.build/snapshots.json is missing: run snapshots.ts first")
-        built_data = {"requests": {}, "snapshots": {}}
+        built_data = {"requests": {}, "snapshots": {}, "suggest": {}}
     else:
         built_data = load_json(built)
     for case in requests:
@@ -106,6 +111,9 @@ def load_cases(args):
             problems.append(f"{case['id']}: no snapshot built")
     for case in snapshots:
         if case["id"] not in built_data["snapshots"]:
+            problems.append(f"{case['id']}: no snapshot built")
+    for case in asks + offers:
+        if case["id"] not in built_data.get("suggest", {}):
             problems.append(f"{case['id']}: no snapshot built")
     if not problems:
         problems = grade.check_choices(requests, snapshots, built_data)
@@ -116,29 +124,35 @@ def load_cases(args):
         raise SystemExit(2)
     if args.only:
         wanted = set(args.only.split(","))
-        known = {c["id"] for c in requests + snapshots}
+        known = {c["id"] for c in requests + snapshots + asks + offers}
         unknown = wanted - known
         if unknown:
             print(f"no case named {sorted(unknown)}", file=sys.stderr)
             raise SystemExit(2)
         requests = [c for c in requests if c["id"] in wanted]
         snapshots = [c for c in snapshots if c["id"] in wanted]
-    return requests, snapshots, built_data
+        asks = [c for c in asks if c["id"] in wanted]
+        offers = [c for c in offers if c["id"] in wanted]
+    if args.group == "suggest":
+        requests = snapshots = []
+    if args.group == "requests":
+        snapshots = asks = offers = []
+    return requests, snapshots, asks, offers, built_data
 
 
 def prompts():
     base = ROOT / "backend/blip/ai/prompts"
-    return (base / "command.md").read_text(encoding="utf-8"), (base / "brief.md").read_text(encoding="utf-8")
+    return tuple((base / f"{name}.md").read_text(encoding="utf-8") for name in ("command", "brief"))
 
 
-def run_request(case, built, user, command_prompt, schemas):
+def ask_command(text, earlier, built, user, command_prompt, schemas):
     from blip.ai.checks import check_command
     from blip.ai.prompting import user_message
     from blip.ai.service import ask
     from blip.ai.spec import AICommandRequestSpec
 
     spec = AICommandRequestSpec.model_validate(
-        {"text": case["text"], "earlier": case["earlier"], "snapshot": built, "source": "text"}
+        {"text": text, "earlier": earlier, "snapshot": built, "source": "text"}
     )
     data = ask(
         user,
@@ -149,29 +163,32 @@ def run_request(case, built, user, command_prompt, schemas):
         lambda d: check_command(d, spec.snapshot, spec.text),
         think=True,
     )
-    answer = data.model_dump(mode="json")
+    return data.model_dump(mode="json")
+
+
+def run_request(case, built, user, command_prompt, schemas):
+    answer = ask_command(case["text"], case["earlier"], built, user, command_prompt, schemas)
     ok, reason = grade.grade_command(answer, case["expect"], case)
     return answer, ok, reason, False
 
 
-def run_brief(case, built, user, brief_prompt, schemas):
-    from blip.ai.checks import check_brief
-    from blip.ai.prompting import user_message
-    from blip.ai.service import ask
-    from blip.ai.spec import SnapshotSpec
+def run_ask(case, built, user, command_prompt, schemas):
+    answer = ask_command(case["text"], [], built, user, command_prompt, schemas)
+    ok, reason = grade_suggest.grade_ask(answer, case)
+    return answer, ok, reason, False
 
-    snapshot = SnapshotSpec.model_validate(built)
-    data = ask(
-        user,
-        "brief",
-        brief_prompt,
-        user_message(snapshot),
-        schemas["brief"],
-        lambda d: check_brief(d, snapshot),
-        think=False,
-    )
-    answer = data.model_dump(mode="json")
-    ok, reason, violation = grade.grade_brief(answer, case["next"], case, built)
+
+def run_offer(case, built, user):
+    from blip.ai.side_missions import choose
+    from blip.ai.spec import AISuggestRequestSpec
+
+    body = {
+        "snapshot": built,
+        "free_minutes": case["free_minutes"],
+        "candidates": grade_suggest.candidates_of(case),
+    }
+    answer = choose(user, AISuggestRequestSpec.model_validate(body)).model_dump(mode="json")
+    ok, reason, violation = grade_suggest.grade_offer(answer, case)
     return answer, ok, reason, violation
 
 
@@ -187,6 +204,10 @@ def run_job(job, ctx):
     try:
         if kind == "command":
             answer, ok, reason, violation = run_request(case, built, ctx["user"], ctx["command_prompt"], ctx["schemas"])
+        elif kind == "ask":
+            answer, ok, reason, violation = run_ask(case, built, ctx["user"], ctx["command_prompt"], ctx["schemas"])
+        elif kind == "offer":
+            answer, ok, reason, violation = run_offer(case, built, ctx["user"])
         else:
             answer, ok, reason, violation = run_brief(case, built, ctx["user"], ctx["brief_prompt"], ctx["schemas"])
     except ProviderUnavailableError:
@@ -202,7 +223,7 @@ def run_job(job, ctx):
     return {
         "id": case["id"],
         "kind": kind,
-        "group": case.get("group", "briefs"),
+        "group": case.get("group") or {"brief": "briefs", "ask": "free-time", "offer": "side-missions"}[kind],
         "run": run,
         "right": ok,
         "reason": reason,
@@ -254,8 +275,7 @@ def report(results, total_jobs, spent, stopped, args):
     print()
     print(f"{'group':<18}{'right':>7}{'total':>7}{'median s':>10}{'slowest s':>11}{'tokens in':>11}{'tokens out':>12}{'cost $':>10}")
     rows = {g: groups[g] for g in grade.GROUPS if g in groups}
-    if "briefs" in groups:
-        rows["briefs"] = groups["briefs"]
+    rows |= {g: groups[g] for g in ("briefs", "free-time", "side-missions") if g in groups}
     for group, items in rows.items():
         seconds = [r["seconds"] for r in items]
         print(
@@ -266,16 +286,16 @@ def report(results, total_jobs, spent, stopped, args):
             f"{sum(r['cost'] for r in items) / len(items):>10.5f}"
         )
     # The mark is for requests alone: briefs are easier and would lift it.
-    asked = [r for r in results if r["kind"] == "command"] or results
-    share = sum(r["right"] for r in asked) / len(asked) if asked else 0
     print()
-    print(f"requests right: {share:.1%}, pass mark {PASS_MARK:.0%}")
-    briefs = [r for r in results if r["kind"] == "brief"]
-    if briefs:
-        brief_share = sum(r["right"] for r in briefs) / len(briefs)
-        print(f"briefs right: {brief_share:.1%}, pass mark {PASS_MARK:.0%}")
-        # Each has to pass by itself. The lower one decides.
-        share = min(share, brief_share)
+    share = 1.0 if results else 0.0
+    for kinds, name in ((("command",), "requests"), (("brief",), "briefs"), (("ask", "offer"), "side missions")):
+        these = [r for r in results if r["kind"] in kinds]
+        if not these:
+            continue
+        kind_share = sum(r["right"] for r in these) / len(these)
+        print(f"{name} right: {kind_share:.1%}, pass mark {PASS_MARK:.0%}")
+        # Each has to pass by itself. The lowest one decides.
+        share = min(share, kind_share)
     print(f"all right: {right} of {total}; spent ${float(spent):.4f} (limit ${args.limit:.2f})")
     return share
 
@@ -284,7 +304,8 @@ def write_results(results, share, spent, args, model):
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
     name = f"{date.today().isoformat()}-{args.provider}-{model}".replace("/", "-").replace(" ", "-")
-    path = out_dir / f"{name}.json"
+    # Not over the results of a run of everything on the same day.
+    path = out_dir / f"{name}{'' if args.group == 'all' else f'-{args.group}'}.json"
     summary = {
         "date": date.today().isoformat(),
         "provider": args.provider,
@@ -304,7 +325,7 @@ def write_results(results, share, spent, args, model):
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     setup_django(args)
-    requests, snapshots, built = load_cases(args)
+    requests, snapshots, asks, offers, built = load_cases(args)
 
     from django.db import connection
 
@@ -316,6 +337,8 @@ def main(argv=None):
     for run in range(1, args.repeat + 1):
         jobs += [("command", c, built["requests"][c["id"]], run) for c in requests]
         jobs += [("brief", c, built["snapshots"][c["id"]], run) for c in snapshots]
+        jobs += [("ask", c, built["suggest"][c["id"]], run) for c in asks]
+        jobs += [("offer", c, built["suggest"][c["id"]], run) for c in offers]
 
     old_name = connection.creation.create_test_db(verbosity=0, autoclobber=True)
     try:
@@ -348,7 +371,7 @@ def main(argv=None):
 
     violations = [r for r in results if r["violation"]]
     if violations:
-        print(f"{len(violations)} brief(s) named a mission that is not open")
+        print(f"{len(violations)} brief(s) named a mission that is not open, or offer(s) a place that is closed or too far")
         return 1
     if args.provider == "fake":
         print("fake provider: the runner works, the score is not judged")

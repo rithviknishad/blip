@@ -548,6 +548,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         question: null,
         options: [],
         mission_id: null,
+        free_minutes: null,
       };
       return { body: reply };
     }),
@@ -563,6 +564,17 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         order,
       };
       return { body: brief };
+    }),
+    route("post", "ai/suggest/", async ({ request }) => {
+      const { candidates } = await read(request, bodies.aiSuggest);
+      const queued = nextQueued("blip.mock.ai.suggest");
+      if (queued) return queued;
+      const suggestions = candidates.slice(0, 3).map(({ ref, name }) => ({
+        ref,
+        title: `Take a walk to ${name}`,
+        reason: "Close enough for a short walk.",
+      }));
+      return { body: { suggestions } };
     }),
     route("get", "ai/status/", () => ({
       body: {

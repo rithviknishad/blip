@@ -24,6 +24,14 @@
     "file": "ai_status.json"
   },
   {
+    "operation_id": "ai_suggest",
+    "method": "POST",
+    "path": "/api/v1/ai/suggest/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "ai_suggest.json"
+  },
+  {
     "operation_id": "area_list",
     "method": "GET",
     "path": "/api/v1/area/",

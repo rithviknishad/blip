@@ -145,5 +145,24 @@ export const bodies = {
     source: z.enum(["text", "voice"]),
   }),
   aiBrief: z.strictObject({ snapshot }),
+  aiSuggest: z.strictObject({
+    snapshot,
+    free_minutes: z.int().min(1).max(1440),
+    candidates: z
+      .array(
+        z.strictObject({
+          ref: z.string().regex(/^c\d{1,2}$/),
+          name,
+          category: placeFields.category,
+          distance: z
+            .string()
+            .regex(/^about \d{1,4} (m|km)$/)
+            .nullable(),
+          open_until: z.string().nullable(),
+        }),
+      )
+      .min(1)
+      .max(20),
+  }),
   speak: z.strictObject({ text: z.string().min(1).max(400) }),
 };

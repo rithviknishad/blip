@@ -15,6 +15,9 @@ const fake = vi.hoisted(() => ({
 vi.mock("@/world/useWorld", () => ({ useWorld: () => fake.world }));
 vi.mock("@/map/markers/MissionMarkers", () => ({ MissionMarkers: () => null }));
 vi.mock("@/map/nav/NavLayer", () => ({ NavLayer: () => null }));
+vi.mock("@/ai/side-missions/SideMissions", () => ({
+  SideMissions: () => null,
+}));
 vi.mock("@/components/Hud/useIdle", () => ({ useIdle: () => undefined }));
 vi.mock("@/map/mapAtom", async () => {
   const { atom } = await import("jotai");

@@ -13,6 +13,7 @@ export const NAMESPACES = [
   "progress",
   "place",
   "director",
+  "suggest",
   "voice",
   "settings",
   "agents",

@@ -21,12 +21,13 @@ Options of `run.py`:
 |---|---|
 | `--provider fake\|claude` | Which text provider the app uses |
 | `--only id,id` | Only these cases |
+| `--group requests\|suggest` | Only the requests, or only the cases about side missions. Its results get a file of their own |
 | `--repeat n` | Each case n times |
 | `--workers n` | Requests at a time (default 6) |
 | `--limit 0.50` | Stops before the next request once the estimated cost passes this many dollars (default 0.50). Cases not run count as wrong |
 | `--model name` | Sets `BLIP_TEXT_MODEL` for the claude provider |
 
-Exit codes: 0 passed, 1 under 90 % right or a brief named a mission that is not open, 2 a case file is wrong.
+Exit codes: 0 passed, 1 under 90 % right, or a brief named a mission that is not open, or an offer a place that is closed or too far, 2 a case file is wrong.
 
 The output prints one `FAIL` line for each wrong answer, then one line for each group with right, total, median and slowest seconds, tokens and cost. Each run writes `results/<date>-<provider>-<model>.json` with every answer. Fake runs are git-ignored.
 
@@ -34,6 +35,10 @@ The output prints one `FAIL` line for each wrong answer, then one line for each 
 
 - `cases/requests.json`: 39 requests in 13 groups (3 each). Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
 - `cases/snapshots.json`: 22 days for the brief. Each has `id`, `now`, `events`, `extra_missions`, `extra_places` and `next`: the missions that are a good choice.
+
+- `cases/suggest.json`, about side missions, graded by `grade_suggest.py`:
+  - `asks`: 14 sentences and the `free_minutes` that the director has to answer with. Three are in Malayalam, and five are not about free time at all.
+  - `offers`: 16 times 1 to 10 candidates. A candidate with `no` (`closed`, `too_far` or `dull`) must not be offered. The app never sends the first two, so they are traps for the server and the AI. A right answer offers something, starts each title with a verb, and makes nothing up.
 
 Everything is the invented sample world in `docs/contracts/sample-world.json`. Invented places are named like those of that world.
 
@@ -64,3 +69,4 @@ Lists match item by item. `question` and `mission_id` take the same forms. Left 
 
 - Fake provider: the runner ran the whole set (61 cases) and exited 0. Its score is not judged. See the section in `docs/evidence/phase-1/1r.md`.
 - `claude` with `claude-haiku-5-5`, 2026-12-26, each case twice: 93.6% of the requests right, 43 of 44 briefs, no brief to a mission that is not open. A request takes 2 to 3 s and costs about $0.0006. See `results/`.
+- Side missions, `claude` with `claude-haiku-5-5`, 2026-12-27: see `docs/evidence/phase-3/3f.md` and `results/*-suggest.json`.

@@ -176,6 +176,66 @@
         }
       }
     },
+    "/api/v1/ai/suggest/": {
+      "post": {
+        "operationId": "ai_suggest",
+        "description": "Choose side missions for free time, out of the places given. Saves nothing.",
+        "tags": [
+          "ai"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AISuggestRequestSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISuggestReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/area/": {
       "get": {
         "operationId": "area_list",
@@ -2471,6 +2531,20 @@
               }
             ],
             "description": "The mission that `reply` is about. The app opens it."
+          },
+          "free_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when they have time to spare: the minutes they said, or 0 when they did not say how long. The app then looks for side missions."
           }
         },
         "required": [
@@ -2478,7 +2552,8 @@
           "reply",
           "question",
           "options",
-          "mission_id"
+          "mission_id",
+          "free_minutes"
         ],
         "type": "object"
       },
@@ -2546,6 +2621,50 @@
           "tts",
           "spent_this_month",
           "monthly_limit"
+        ],
+        "type": "object"
+      },
+      "AISuggestReadSpec": {
+        "additionalProperties": false,
+        "description": "Offers. Nothing is saved: a mission is made only when they accept one.",
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionSpec"
+            },
+            "maxItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "type": "object"
+      },
+      "AISuggestRequestSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotSpec"
+          },
+          "free_minutes": {
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSpec"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "snapshot",
+          "free_minutes",
+          "candidates"
         ],
         "type": "object"
       },
@@ -2830,6 +2949,62 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "CandidateSpec": {
+        "additionalProperties": false,
+        "description": "A place that the app found, and that is open and close enough to go to.",
+        "properties": {
+          "ref": {
+            "examples": [
+              "c1"
+            ],
+            "pattern": "^c\\d{1,2}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/PlaceCategory"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "pattern": "^about \\d{1,4} (m|km)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rough, such as 'about 700 m'. Null without a position."
+          },
+          "open_until": {
+            "anyOf": [
+              {
+                "examples": [
+                  "2026-12-28T06:40"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no hours are known."
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "category",
+          "distance",
+          "open_until"
+        ],
         "type": "object"
       },
       "CommandName": {
@@ -4547,6 +4722,34 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "SuggestionSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "examples": [
+              "c1"
+            ],
+            "pattern": "^c\\d{1,2}$",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "reason"
         ],
         "type": "object"
       },

@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from blip.ai.views import AIBriefView, AICommandView, AIStatusView
+from blip.ai.views import AIBriefView, AICommandView, AIStatusView, AISuggestView
 from blip.area.views import AreaViewSet
 from blip.place_search.views import PlaceSearchView
 from blip.users.views import AccessTokenViewSet, CurrentUserView
@@ -26,6 +26,7 @@ urlpatterns = [
     ),
     path("ai/command/", AICommandView.as_view(), name="ai-command"),
     path("ai/brief/", AIBriefView.as_view(), name="ai-brief"),
+    path("ai/suggest/", AISuggestView.as_view(), name="ai-suggest"),
     path("ai/status/", AIStatusView.as_view(), name="ai-status"),
     path("voice/session/", VoiceSessionView.as_view(), name="voice-session"),
     path("voice/speak/", VoiceSpeakView.as_view(), name="voice-speak"),

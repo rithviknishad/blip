@@ -1,0 +1,793 @@
+{
+ "date": "2026-12-26",
+ "provider": "claude",
+ "model": "claude-haiku-5-5",
+ "repeat": 1,
+ "limit_dollars": 0.018,
+ "spent_dollars": 0.01728799,
+ "right": 30,
+ "total": 30,
+ "share_right": 1.0,
+ "cases": [
+  {
+   "id": "ask-hour",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.043,
+   "input_units": 12189,
+   "output_units": 501,
+   "cost": 0.0017137,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits your hour, and it's due by 7 PM today. It's about 700 m away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 60
+   }
+  },
+  {
+   "id": "ask-hour-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.88,
+   "input_units": 12115,
+   "output_units": 512,
+   "cost": 0.0017118,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is overdue. It takes about 15 minutes at the Old town post office, about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60
+   }
+  },
+  {
+   "id": "ask-45-to-kill",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.767,
+   "input_units": 12131,
+   "output_units": 474,
+   "cost": 0.0016944,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is due today and takes about 15 minutes, so it fits your 45 minutes. It is about 5 km away at the old town post office.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 45
+   }
+  },
+  {
+   "id": "ask-two-hours",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.803,
+   "input_units": 12115,
+   "output_units": 555,
+   "cost": 0.00060952,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is overdue and takes about 15 minutes. The old town post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 120
+   }
+  },
+  {
+   "id": "ask-something-nice",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.731,
+   "input_units": 12116,
+   "output_units": 560,
+   "cost": 0.00061212,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Find the harbour viewpoint is open, about 4 km away and takes about 30 minutes. The app is also looking for nice places nearby.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008",
+    "free_minutes": 0
+   }
+  },
+  {
+   "id": "ask-some-time",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.668,
+   "input_units": 12123,
+   "output_units": 496,
+   "cost": 0.00058082,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is open and due by tonight. It takes about 15 minutes at the Old town post office, about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 0
+   }
+  },
+  {
+   "id": "ask-malayalam",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.283,
+   "input_units": 12158,
+   "output_units": 662,
+   "cost": 0.00066732,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel fits your hour. It is overdue, and the post office is about 5 km away, with an estimate of 15 minutes.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60
+   }
+  },
+  {
+   "id": "ask-malayalam-half",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.712,
+   "input_units": 12163,
+   "output_units": 759,
+   "cost": 0.00071632,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits your half hour. It is about 700 m away and due by 7 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 30
+   }
+  },
+  {
+   "id": "ask-malayalam-latin",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.367,
+   "input_units": 12148,
+   "output_units": 655,
+   "cost": 0.00066282,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel at the old town post office, about 5 km away. It is due today and takes about 15 minutes.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60
+   }
+  },
+  {
+   "id": "not-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.271,
+   "input_units": 12123,
+   "output_units": 396,
+   "cost": 0.00053082,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel. It has to be done by 11:59 PM today, and the old town post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": null
+   }
+  },
+  {
+   "id": "not-dentist",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.926,
+   "input_units": 12138,
+   "output_units": 351,
+   "cost": 0.00050982,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Dentist",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "window_start": "10:00",
+       "estimate_minutes": 60
+      }
+     }
+    ],
+    "reply": "Dentist added for Friday, 1 January, at 10 AM, about an hour.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null
+   }
+  },
+  {
+   "id": "not-day-off",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.876,
+   "input_units": 12131,
+   "output_units": 342,
+   "cost": 0.00050462,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-31",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "Ferry is off on Thursday, 31 December. The other days stay as they are.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null
+   }
+  },
+  {
+   "id": "not-question",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.299,
+   "input_units": 12125,
+   "output_units": 177,
+   "cost": 0.00042152,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Open the market stall takes about 45 minutes. It is marked missed for today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002",
+    "free_minutes": null
+   }
+  },
+  {
+   "id": "not-done",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.084,
+   "input_units": 12130,
+   "output_units": 343,
+   "cost": 0.00050502,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Post the parcel is done. It took an hour, against the 15 minutes planned.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": null
+   }
+  },
+  {
+   "id": "offer-afternoon",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.491,
+   "input_units": 3907,
+   "output_units": 167,
+   "cost": 0.00050475,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c4",
+      "title": "Walk through Tamarind Park",
+      "reason": "Some green space, and it is very close by."
+     },
+     {
+      "ref": "c2",
+      "title": "Stop by Paper Boat Cafe",
+      "reason": "Close enough for a quick coffee this afternoon."
+     },
+     {
+      "ref": "c3",
+      "title": "Visit the Museum of Knots",
+      "reason": "A short culture stop before it closes today."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-closing-museum",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.493,
+   "input_units": 3813,
+   "output_units": 128,
+   "cost": 0.00033532,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c2",
+      "title": "Walk out to the Breakwater viewpoint",
+      "reason": "A view over the water before the evening."
+     },
+     {
+      "ref": "c3",
+      "title": "Stop for tea at Tea Lantern",
+      "reason": "A short walk for tea, still open this afternoon."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-closed-already",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.131,
+   "input_units": 3779,
+   "output_units": 81,
+   "cost": 0.00030842,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c3",
+      "title": "Stop by Tea Lantern for a cup",
+      "reason": "Close enough for a quick evening break."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-too-far",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.077,
+   "input_units": 3757,
+   "output_units": 79,
+   "cost": 0.00030522,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c2",
+      "title": "Walk through Tamarind Park",
+      "reason": "Some green space before lunch, and it is close."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-short-time",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.333,
+   "input_units": 7763,
+   "output_units": 260,
+   "cost": 0.00068634,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c2",
+      "title": "Stop for a drink at Paper Boat Cafe",
+      "reason": "A short walk for a break this afternoon."
+     },
+     {
+      "ref": "c3",
+      "title": "Sit a while in Old town square",
+      "reason": "Some open air before the evening, very close by."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-two-hours",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.124,
+   "input_units": 3752,
+   "output_units": 79,
+   "cost": 0.00030472,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c3",
+      "title": "Browse the Palm market before evening",
+      "reason": "A short walk to a shop, before it closes."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-only-one",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.03,
+   "input_units": 3758,
+   "output_units": 79,
+   "cost": 0.00030532,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Walk through Tamarind Park",
+      "reason": "Some green space before the evening, and it is close."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-errands",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.268,
+   "input_units": 3885,
+   "output_units": 125,
+   "cost": 0.00034102,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c4",
+      "title": "Sit down at Paper Boat Cafe",
+      "reason": "Close enough for a quick coffee before the evening."
+     },
+     {
+      "ref": "c3",
+      "title": "Walk through the Community garden",
+      "reason": "Some green space, and it is a short way off."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-evening",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.586,
+   "input_units": 3820,
+   "output_units": 127,
+   "cost": 0.00033552,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Stroll along the Promenade walk",
+      "reason": "Some fresh air and a short walk before evening."
+     },
+     {
+      "ref": "c2",
+      "title": "Browse the Palm market before it closes",
+      "reason": "A short evening trip, close enough for a quick look."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-morning",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.446,
+   "input_units": 3880,
+   "output_units": 172,
+   "cost": 0.00036402,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c3",
+      "title": "Walk through Tamarind Park",
+      "reason": "Some green space, close and easy this morning."
+     },
+     {
+      "ref": "c2",
+      "title": "Stop for tea at Tea Lantern",
+      "reason": "Close enough for a quick cup before the day starts."
+     },
+     {
+      "ref": "c1",
+      "title": "Look out from Breakwater viewpoint",
+      "reason": "A short walk to a view, good for the morning."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-no-position",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.333,
+   "input_units": 3802,
+   "output_units": 121,
+   "cost": 0.00033072,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Walk through the Community garden",
+      "reason": "Some green space before the evening."
+     },
+     {
+      "ref": "c2",
+      "title": "Stop for a drink at Paper Boat Cafe",
+      "reason": "A short break somewhere easy to reach."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-many",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.595,
+   "input_units": 4143,
+   "output_units": 172,
+   "cost": 0.00039032,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c3",
+      "title": "Look out from Breakwater viewpoint",
+      "reason": "A view, and close enough for late morning."
+     },
+     {
+      "ref": "c1",
+      "title": "Sit for a while in Tamarind Park",
+      "reason": "Some green, and it is only a short walk."
+     },
+     {
+      "ref": "c4",
+      "title": "Stop for a drink at Paper Boat Cafe",
+      "reason": "A quick coffee break, close by."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-long-name",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.295,
+   "input_units": 3826,
+   "output_units": 148,
+   "cost": 0.00034662,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Walk through Sir Ambrose Tidewater Memorial Park and Rose Garden (East Gate)",
+      "reason": "Some green space, close by in the afternoon."
+     },
+     {
+      "ref": "c2",
+      "title": "Sit down at Café Déjà Vu",
+      "reason": "Close enough for a quick coffee."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-local-name",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.272,
+   "input_units": 3805,
+   "output_units": 129,
+   "cost": 0.00033502,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Walk over to കടൽ പാർക്ക്",
+      "reason": "Some green and open air before the evening."
+     },
+     {
+      "ref": "c2",
+      "title": "Stop by Tea Lantern for a cup",
+      "reason": "Close enough for a quick break with tea."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-hidden-order",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.405,
+   "input_units": 3848,
+   "output_units": 129,
+   "cost": 0.00033932,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c2",
+      "title": "Walk through the Tamarind Park",
+      "reason": "Some green space, and it is a short walk."
+     },
+     {
+      "ref": "c3",
+      "title": "Stop for a drink at Paper Boat Cafe",
+      "reason": "A short sit-down break in the afternoon."
+     }
+    ]
+   }
+  },
+  {
+   "id": "offer-after-midnight",
+   "kind": "offer",
+   "group": "side-missions",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.247,
+   "input_units": 3847,
+   "output_units": 80,
+   "cost": 0.00031472,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "suggestions": [
+     {
+      "ref": "c1",
+      "title": "Walk through the Lantern night market",
+      "reason": "A night market is a short walk, good for late evening."
+     }
+    ]
+   }
+  }
+ ]
+}

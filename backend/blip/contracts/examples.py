@@ -9,7 +9,12 @@ from uuid import UUID
 
 from django.conf import settings
 
-from blip.ai.spec import AIBriefReadSpec, AICommandReadSpec, AIStatusReadSpec
+from blip.ai.spec import (
+    AIBriefReadSpec,
+    AICommandReadSpec,
+    AIStatusReadSpec,
+    AISuggestReadSpec,
+)
 from blip.area.spec import AreaReadSpec
 from blip.place_search.spec import PlaceSearchReadSpec
 from blip.users.spec import (
@@ -227,6 +232,7 @@ def build_examples():
                 "question": None,
                 "options": [],
                 "mission_id": None,
+                "free_minutes": None,
             }
         ),
         "ai_brief": AIBriefReadSpec(
@@ -234,6 +240,22 @@ def build_examples():
             next_mission_id=ferry,
             reason="It leaves in 20 minutes and the stall waits for it.",
             order=[ferry, stall, parcel],
+        ),
+        "ai_suggest": AISuggestReadSpec.model_validate(
+            {
+                "suggestions": [
+                    {
+                        "ref": "c1",
+                        "title": "Walk through Tamarind Park",
+                        "reason": "Some green, and a short way there.",
+                    },
+                    {
+                        "ref": "c2",
+                        "title": "Have a coffee at Paper Boat Cafe",
+                        "reason": "An hour is plenty for a cup.",
+                    },
+                ]
+            }
         ),
         "ai_status": AIStatusReadSpec(
             text="ready",

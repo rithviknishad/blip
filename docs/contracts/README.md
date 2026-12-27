@@ -99,13 +99,18 @@ Every request that changes a place or a mission sends these. The server writes o
 
 **AI**
 
-- `POST ai/command/` takes `{text, earlier, snapshot, source}` and returns `{commands: [{name, args}], reply, question, options[], mission_id}`.
+- `POST ai/command/` takes `{text, earlier, snapshot, source}` and returns `{commands: [{name, args}], reply, question, options[], mission_id, free_minutes}`.
   - `text` may be in any language. Everything in the answer is in English.
   - `question` is set when it needs one more fact. `commands` is then empty, or holds one `find_place`: the app runs it and offers the results as answers, plus "Drop a pin" and "Nowhere special". Otherwise `options` holds up to 4 short answers.
   - To answer, send the new `text` with `earlier: [{text, question}]`, oldest first, at most 3. Nothing is kept on the server.
   - `mission_id` is the mission that `reply` is about, as in "what now?". The app opens it.
   - `reply` is shown only after the commands worked.
+  - `free_minutes` is set when they have time to spare, as in "I have an hour free": the minutes they said, or 0 when they did not say how long. The app then looks for side missions. When it finds some, it shows them on the map together with the mission of `mission_id`, instead of opening that one.
 - `POST ai/brief/` takes `{snapshot}` and returns `{headline, next_mission_id, reason, order[]}`. The app does not call it when no mission is `active`, `overdue`, `available`, or `upcoming` today. It shows `director.brief_none` instead.
+- `POST ai/suggest/` takes `{snapshot, free_minutes, candidates: [{ref, name, category, distance, open_until}]}` and returns `{suggestions: [{ref, title, reason}]}`, at most 3, the best first. None is an answer too.
+  - The app finds the candidates, 1 to 20 of them, and leaves out what is closed or too far for the time. The server looks once more, and the AI never sees what can't fit. `ref` is `c1` to `c99`, made up for this request, because an ID of OpenStreetMap would say where the user is.
+  - `distance` is written as in the snapshot. `open_until` is a local minute as in the snapshot, or null when no hours are known.
+  - They are offers. The app makes a mission only when the user accepts one, with the source `suggestion`.
 - `POST voice/session/` returns `{provider, token, expires_at, max_seconds, options}`.
 - `POST voice/speak/` takes `{text}` (at most 400 characters) and returns audio with its content type.
 - `GET ai/status/` returns `{text, stt, tts, spent_this_month, monthly_limit}` where the first three are `ready`, `off` or `limit_reached`. Money is in US dollars, as numbers. No vendor names.
@@ -131,9 +136,10 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 
 | Answer | Refused when |
 |---|---|
-| Both | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
-| Command | A command acts on a `done` or `skipped` mission (except `undo`). `question` is set together with any command but one `find_place`. Neither `question`, `reply` nor `commands` holds anything |
+| All | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
+| Command | A command acts on a `done` or `skipped` mission (except `undo`). `question` is set together with any command but one `find_place`. Neither `question`, `reply`, `commands` nor `free_minutes` holds anything |
 | Brief | `next_mission_id` is not `active`, `overdue`, `available` or `upcoming`. `headline` is over 90 characters or `reason` over 140. A clock time is not in the snapshot. A weekday or "tomorrow" is not the day `next_mission_id` starts or ends |
+| Side missions | A `ref` is not one of the candidates, or is there twice. A title does not hold the name of its candidate. A reason is over 110 characters. A clock time or another number is not in the request. A day is named, or what the place is like, such as "quiet" |
 
 `order` in a brief is repaired, not refused: unknown, repeated and finished missions are dropped, and `next_mission_id` moves to the front.
 
