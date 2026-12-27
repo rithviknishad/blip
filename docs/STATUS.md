@@ -111,6 +111,7 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-27 | `docs/contracts/`: `ai/suggest/`, `free_minutes`, alerts, `area/by_name/`, three commands for areas | Side missions, alerts, unlocking | 3F, 3J, 3K, 4E |
 | 2026-12-27 | `docs/design/`: `hud.css`, README, messages | Notices and suggestions no longer cover the map buttons. The settings have three groups. "Varies" for "Different every day" | The second look at the whole design |
 | 2026-12-27 | `docs/design/` (README, `hud.css`, messages), `commands/` (`dispatch.ts`, `types.ts`, `index.ts`), `atoms/hud.ts`, `lib/storage.ts`, `lib/undoToast.ts`, `ui/sonner.tsx`, `AppLayout.tsx` | "Who comes first": the order of cards, notices and pills. The parts measure where the HUD ends and count no pixels. `onDone`, which the sounds hear | 3E: parts of the screen covered each other |
+| 2026-12-27 | `lib/geolocation.ts`, `ui/hud-sheet.tsx`, `frontend/tests/helpers/app.ts`, `playwright.config.ts` | "I'm here" works after standing still in Chrome. The form keeps the focus after a pin is dropped. A less sharp map at GitHub, where no graphics card draws it | Found by the checks at GitHub, on slow machines |
 
 ## Known limits
 

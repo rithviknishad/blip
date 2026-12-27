@@ -321,7 +321,7 @@ OK
 <!-- run: make check -->
 ### `make check`
 
-Exit code **0**, 2026-12-27 06:06, on `d8ce278` and changes that are not committed.
+Exit code **0**, 2026-12-27 08:06, on `83e43b6`.
 
 ```text
 OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
@@ -332,11 +332,11 @@ OK  an ended key fails at once
 OK  no position in 28 answers
 OK  the plan of alerts has the mission of the agent, at its new time
 OK  no key in the logs of the API and of the MCP server
-  ✓    7 [iphone] › tests/journeys/area.spec.ts:193:1 › a failed area says why, and works on the second try (17.7s)
-  ✓  116 [desktop] › tests/journeys/area.spec.ts:193:1 › a failed area says why, and works on the second try (15.2s)
-  220 passed (3.1m)
-All checks passed in 191.7s
-  3 passed (20.7s)
+  ✓    2 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (17.7s)
+  ✓  115 [desktop] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (14.6s)
+  220 passed (3.0m)
+All checks passed in 185.2s
+  3 passed (20.6s)
 Ran 31 tests in 0.001s
 OK
 [...]
@@ -352,7 +352,7 @@ results: evals/voice/results/2026-12-27-fake.json
 fake provider: the runner works, the score is not judged
 ...........
 ----------------------------------------------------------------------
-Ran 11 tests in 0.123s
+Ran 11 tests in 0.119s
 
 OK
 ```
@@ -361,7 +361,7 @@ OK
 <!-- run: deploy/check.sh -->
 ### `deploy/check.sh`
 
-Exit code **0**, 2026-12-27 05:58, on `d8ce278` and changes that are not committed.
+Exit code **0**, 2026-12-27 08:07, on `83e43b6` and changes that are not committed.
 
 ```text
 [...]
