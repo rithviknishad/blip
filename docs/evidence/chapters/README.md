@@ -81,7 +81,7 @@ Written by `scripts/evidence.py`.
 <!-- run: make check -->
 ### `make check`
 
-Exit code **2**, 2026-12-27 23:37, on `142ec7c`.
+Exit code **0**, 2026-12-27 23:43, on `79b257f`.
 
 ```text
 OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
@@ -92,28 +92,53 @@ OK  an ended key fails at once
 OK  no position in 37 answers
 OK  the plan of alerts has the mission of the agent, at its new time
 OK  no key in the logs of the API and of the MCP server
-  ✓    2 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (17.1s)
+  ✓    4 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (17.5s)
   ✓  123 [desktop] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (14.6s)
   236 passed (3.3m)
-All checks passed in 199.9s
-  4 passed (21.2s)
+All checks passed in 200.6s
+  4 passed (21.0s)
 Ran 31 tests in 0.001s
 OK
 [...]
-TypeError: chapters is not iterable
-    at deriveChapters (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/frontend/src/engine/chapters.ts:50:25)
-    at joinFrame (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/frontend/src/world/joinWorld.ts:43:18)
-    at joinWorld (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/frontend/src/world/joinWorld.ts:102:23)
-    at snapshotOf (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/evals/voice/snapshots.ts:49:17)
-    at <anonymous> (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/evals/voice/snapshots.ts:64:63)
-    at Array.map (<anonymous>)
-    at sample (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/evals/voice/snapshots.ts:64:45)
-    at Object.<anonymous> (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/evals/voice/snapshots.ts:66:88)
-    at Module._compile (node:internal/modules/cjs/loader:1941:14)
-    at Object.transformer (/private/tmp/claude-501/s/229219275173/scratchpad/p5/chapters/frontend/node_modules/tsx/dist/register-DMa41sX9.cjs:22:2292)
+voice eval: provider fake, set clean, 2 recordings of 1 phrases, 4 at a time, 0 s
 
-Node.js v24.24.0
-make[1]: *** [eval-voice] Error 1
-make: *** [check] Error 2
+                                        wrong        text after     command after
+language    right  total                words   median  slowest   median  slowest   cost $
+Mixed           0      2    0.0%         0.0%     0.00     0.00     0.00     0.00   0.0000
+all             0      2    0.0%         0.0%     0.00     0.00     0.00     0.00   0.0000
+cut by a pause, and joined here: 0 of 2
+right: 0.0%, pass mark 90%; spent $0.0000 (limit $0.50)
+results: evals/voice/results/2026-12-27-fake.json
+fake provider: the runner works, the score is not judged
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.122s
+
+OK
+```
+<!-- end -->
+
+<!-- run: deploy/check.sh -->
+### `deploy/check.sh`
+
+Exit code **0**, 2026-12-27 23:45, on `79b257f` and changes that are not committed.
+
+```text
+[...]
+PASS two addresses: the page leaves the sign-in screen
+PASS two addresses: shows the map
+PASS two addresses: no Content-Security-Policy violation
+PASS two addresses: no error in the console
+PASS an API container with a new address is found without a restart
+PASS maps stops when it is told to
+PASS alerts stops when it is told to
+PASS the logs name the path of a search, but not its words or position
+PASS the logs say that an area was cut, but not which
+PASS the logs say that an alert was sent, but not its title, its time or the address
+PASS a backup is made, encrypted, and copied
+PASS the backup restores into an empty database with the same rows in every table
+PASS kubeconform -strict accepts the Kubernetes files (Valid: 20)
+PASS every Kubernetes object is in the namespace blip
+Checks passed: 27. Failed: 0.
 ```
 <!-- end -->
