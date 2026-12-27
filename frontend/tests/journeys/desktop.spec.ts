@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
   expectAccessible,
@@ -64,16 +64,18 @@ test("the board stays away while a spot is picked for a form", async ({
     "Lighthouse",
   );
 
+  // Not `toBeFocused`: that also wants the window to be the active one of the computer.
+  const hasFocus = (target: Locator) =>
+    target.evaluate((element) => element === document.activeElement);
   // The app puts the focus back on the button of the pin. Before that, it would take it
   // from the field again.
-  await expect(
-    page.getByRole("button", { name: /^(Drop a|Move the) pin$/ }),
-  ).toBeFocused();
+  const pin = page.getByRole("button", { name: /^(Drop a|Move the) pin$/ });
+  await expect.poll(() => hasFocus(pin)).toBe(true);
   // Escape leaves the field, and then the form: that one asks first.
   const name = page.getByLabel("Name", { exact: true });
   await name.focus();
   await page.keyboard.press("Escape");
-  await expect(name).not.toBeFocused();
+  await expect.poll(() => hasFocus(name)).toBe(false);
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Discard changes?");

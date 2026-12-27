@@ -152,8 +152,10 @@ export function HudSheet({
           // The on-screen keyboard covers the page, so the sheet stands on it.
           "sheet bottom-(--keyboard) max-h-[min(84%,760px,calc(100%-var(--keyboard)-var(--safe-t)-12px))] lg:bottom-3 lg:max-h-none",
           tall && "h-full lg:h-auto",
-          !offset &&
-            "transition-[translate,opacity,visibility] duration-(--t-mid)",
+          !offset && "transition-[translate,opacity] duration-(--t-mid)",
+          // Only on its way out does it stay visible until the end. Coming back, it can be
+          // seen at once, or it would refuse the focus that it gets in that moment.
+          !offset && minimised && "transition-[translate,opacity,visibility]",
           minimised &&
             "invisible translate-y-full opacity-0 lg:-translate-x-full lg:translate-y-0",
         )}
