@@ -137,6 +137,7 @@ export function PlaceForm({
                 <FormGroupLabel>{t("category")}</FormGroupLabel>
                 <FormControl group>
                   <RadioTiles
+                    compact
                     value={value}
                     onValueChange={onChange}
                     tiles={PLACE_CATEGORIES.map((category) => ({

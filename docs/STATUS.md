@@ -1,8 +1,35 @@
 # Status
 
-Current phase and wave: **Phases 2 to 4 are being built, first wave.** The user asked for everything that is open on 2026-12-26, and dropped the tests on a real iPhone. No phase waits for one any more. They stay named as not run.
+**Phases 0 to 3 are built, and so are the alerts by time of Phase 4.** What is left of Phase 4 is the native iPhone app (alerts near a place), which needs Xcode and a paid Apple account.
 
-The user approved the prototype, mockups and decisions on 2026-12-26, with one change: no interface text in Malayalam (ADR 0018).
+On 2026-12-26 the user approved Phase 0, with one change: no interface text in Malayalam (ADR 0018). The same day they asked for everything that was open, and dropped the tests on a real iPhone. Nothing waits for those. They stay named as not run.
+
+## Phases 2 to 4
+
+| Packet | State | Evidence | Reviewer result |
+|---|---|---|---|
+| 2A Voice routes | Merged | `docs/evidence/phase-2/2a.md` | By the orchestrator |
+| 2B Audio, 2E Speech adapter | Merged | `2b.md`, `2e.md` | By the orchestrator. A late start of the session, fixed |
+| 2C Replan, 2D Overlay | Merged | `2c.md`, `2d.md` | A yes is asked for a whole batch now, not for one part of it |
+| 2F Voice evaluation | Merged | `2f.md` | 100% of the spoken requests right in a quiet room, 74% on a loud street |
+| 2G Join up voice | Merged | `2g.md` | By the orchestrator |
+| The quiet look | Merged | `docs/evidence/phase-2/look/` | ADR 0026 |
+| 3A Arrival | Merged | `docs/evidence/phase-3/3a.md` | By the orchestrator |
+| 3B Where I have been | | `3b.md` | |
+| 3C Progress, 3D Changes without a connection | Merged | `3c.md`, `3d.md` | The queue stood in the way of agents, moved |
+| 3E Join up the game layer | | `3e.md` | |
+| 3F Side missions | | `3f.md` | |
+| 3G The line follows the roads | | `3g.md` | |
+| 3H World map | Merged | `3h.md` | Streets vanished without a network when an area lay on the old city file, fixed |
+| 3I Areas API | Merged | `3i.md` | Areas whose file is lost after a restore, fixed |
+| 3J Unlock an area | | `3j.md` | |
+| 3K Areas ahead of time | | `3k.md` | |
+| 3L Agents over MCP | Merged | `3l.md`, `3l-fixes.md` | 11 findings, 4 of them high, all fixed |
+| 4E Alerts by time | | `docs/evidence/phase-4/4e.md` | |
+
+The full check after each merge is in `docs/evidence/phase-3/merges.md`.
+
+## Phase 1
 
 | Packet                       | State  | Branch                      | Evidence                                      | Reviewer result                                                                                                        |
 | ---------------------------- | ------ | --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -67,17 +94,23 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-26 | `backend/blip/ai/prompts/`, `backend/config/settings/production.py` | "What now?" knows what starts soon. No made-up answers in production | 1R, 1H |
 | 2026-12-26 | `frontend/tests/helpers/`, `frontend/playwright.config.ts` | The colour check waits for a still page. One browser run at a time on one computer | False failures |
 
-## Open blockers
+| 2026-12-26 | `docs/design/`: tokens, `hud.css`, map styles, README | The quiet look (ADR 0026). Panels that need no blur, smaller names on the map, a listening panel of one row | The user asked for clean, sharp and minimal |
+| 2026-12-26 | `docs/contracts/`: areas, tokens of agents, `arrive`, `counted=true` with `kind`, null for what a key may not see | The world map, agents, arrival, progress | ADRs 0025 and 0027, 3A, 3C |
+| 2026-12-26 | `frontend/src/commands/`: `schemas.ts`, `policy.ts`, `registry.ts`, `dispatch.ts`, `types.ts`, `index.ts` | `AiCommandName`, `ONLY_FROM`, `changesToConfirm`, and `withQueue`, which gives the queue to the app and not to agents | 2C, 3A, 3D, 3L |
+| 2026-12-26 | `frontend/src/voice/types.ts`, `backend/config/settings/`, `scripts/check_repo.py` | The listening service may start with its session on the way. New settings. `mcp/` is checked too | 2E, 2A, 3L |
 
-| What                                               | Blocks                                                                  | Needs                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Voice takes about 4 s to answer, ADR 12 asks for 2 | The exit test of Phase 2                                                | An idea in `docs/evidence/phase-0/S2.md` tried before Phase 2 starts |
+## Known limits
+
+| What | Where it is written down |
+|---|---|
+| A spoken answer takes about 3 s, and ADR 0012 asks for 2. The text model alone takes 2 of them | `docs/evidence/phase-2/2g.md`, `2f.md` |
+| On a very loud street, one spoken request in four is misheard | `docs/evidence/phase-2/2f.md` |
+| Nothing was tried on a real iPhone, with a real microphone in a car, or with the user's own voice | Each evidence file, under "Not run" |
 
 ## Unverified ADRs
 
-| ADR            | What is unverified                                                  |
-| -------------- | ------------------------------------------------------------------- |
-| 0017 Capacitor | Not looked at yet. Phase 4                                          |
-| 0021 Roads     | Which routing engine, and whether the cluster can carry it. Phase 3 |
+| ADR | What is unverified |
+|---|---|
+| 0017 Capacitor | Not looked at. It needs Xcode and a paid Apple account |
 
-Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0023 (the adapters themselves), 0012 (the user's own voice, and the delay).
+Accepted, with a part that is unverified: 0003, 0009, 0011 and 0016 (a real iPhone), 0015 (Chrome's permission question for private addresses), 0012 (the user's own voice, and the delay).

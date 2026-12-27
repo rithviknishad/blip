@@ -9,6 +9,7 @@ import { weekdayName } from "@/components/Place/hours";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { MissionRead } from "@/types/mission/mission";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -36,14 +37,12 @@ export function RosterEditor({
   const [weeks, setWeeks] = useState(0);
   const monday = addDays(today, 1 - isoWeekday(today) + weeks * 7);
 
-  const dayText = (date: string) => {
-    const day = new Date(`${date}T00:00:00Z`);
-    return new Intl.DateTimeFormat(i18n.language, {
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    }).format(day);
-  };
+  const dates = new Intl.DateTimeFormat(i18n.language, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  const utc = (date: string) => new Date(`${date}T00:00:00Z`);
 
   const setDay = (date: string, value: DayValue) =>
     setValue(
@@ -54,20 +53,23 @@ export function RosterEditor({
 
   return (
     <div className="grid gap-2">
-      <div className="flex gap-2">
+      <div className="-mx-3 flex items-center justify-between">
         <Button
-          variant="quiet"
-          className="flex-1"
+          variant="icon"
+          aria-label={t("roster_earlier")}
           onClick={() => setWeeks((value) => value - 1)}
         >
-          {t("roster_earlier")}
+          <ChevronLeftIcon aria-hidden />
         </Button>
+        <p aria-live="polite" className="text-sm font-medium tabular-nums">
+          {`${dates.format(utc(monday))} – ${dates.format(utc(addDays(monday, 6)))}`}
+        </p>
         <Button
-          variant="quiet"
-          className="flex-1"
+          variant="icon"
+          aria-label={t("roster_later")}
           onClick={() => setWeeks((value) => value + 1)}
         >
-          {t("roster_later")}
+          <ChevronRightIcon aria-hidden />
         </Button>
       </div>
       {Array.from({ length: 7 }, (_, index) => {
@@ -82,7 +84,7 @@ export function RosterEditor({
           >
             <div className="w-12 leading-tight whitespace-nowrap">
               <p className="text-sm font-medium">{day}</p>
-              <p className="text-sm text-ink-soft">{dayText(date)}</p>
+              <p className="text-sm text-ink-soft">{dates.format(utc(date))}</p>
             </div>
             {row.on ? (
               <div className="order-last grid min-w-0 basis-full grid-cols-2 gap-2 min-[360px]:order-none min-[360px]:flex-1 min-[360px]:basis-0">
@@ -113,7 +115,7 @@ export function RosterEditor({
               <button
                 type="button"
                 aria-label={`${day}, ${t("roster_day_off")}`}
-                className="min-h-12 flex-1 rounded-md border border-dashed border-hud-line text-sm font-medium text-ink-soft focus-ring"
+                className="min-h-12 flex-1 rounded-md text-left text-sm text-ink-soft focus-ring hover:text-ink"
                 onClick={() =>
                   setDay(date, { on: true, window_start: "", window_end: "" })
                 }

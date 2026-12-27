@@ -47,7 +47,7 @@ test("a mission from its first save to a roster edit", async ({
   await test.step("a roster with two days and a day off", async () => {
     await openNewMission(page);
     await field(page, "What").fill("Walk the dog");
-    await page.getByRole("radio", { name: "Different every day" }).click();
+    await page.getByRole("radio", { name: "Varies" }).click();
     await page.getByRole("switch", { name: "Mon, on" }).click();
     await field(page, "Mon, from").fill("06:30");
     await field(page, "Mon, to").fill("07:00");
@@ -193,7 +193,7 @@ test("the smallest phone fits every repeat", async ({ page }, info) => {
   });
 
   await test.step("a roster, with a row for each day", async () => {
-    await page.getByRole("radio", { name: "Different every day" }).click();
+    await page.getByRole("radio", { name: "Varies" }).click();
     await page.getByRole("switch", { name: "Mon, on" }).click();
     await expectFitsSmallPhone(page);
     await expectAccessible(page);

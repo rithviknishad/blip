@@ -134,7 +134,7 @@ export function MissionForm({
   const kinds = MISSION_KINDS.map((kind) => ({
     value: kind,
     label: t(`hud:${KIND_WORDS[kind]}`),
-    icon: <MissionIcon kind={kind} className="size-10" />,
+    icon: <MissionIcon kind={kind} className="-ml-1 size-7!" />,
   }));
   const placeOptions = [
     { value: "", label: t("anywhere") },
@@ -176,6 +176,8 @@ export function MissionForm({
                 <FormGroupLabel>{t("field_kind")}</FormGroupLabel>
                 <FormControl group>
                   <RadioTiles
+                    compact
+                    className="*:flex-1 *:justify-center"
                     value={value}
                     onValueChange={onChange}
                     tiles={kinds}

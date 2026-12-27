@@ -148,6 +148,21 @@ describe("the detail", () => {
     expect(featuresOf(middle, "roads").length).toBeGreaterThan(0);
     await expect(groundOf("nowhere.pmtiles")).rejects.toThrow("404");
   });
+
+  it("comes from the next file with the same ground when one can't be read", async () => {
+    const city = await groundOf("map.pmtiles");
+    const lost = { rect: cellRect("10/728/483"), url: "areas/lost.pmtiles" };
+    const at = tileAt(9.9725, 76.265, 14);
+    setUnlocked([lost, city]);
+    const tile = readTile(await detailTile(...at));
+    expect(featuresOf(tile, "roads").length).toBeGreaterThan(0);
+    // With no other file, MapLibre is told, and asks again later.
+    setUnlocked([lost]);
+    await expect(detailTile(...at)).rejects.toThrow("404");
+    // One that nobody waits for any more is not asked for elsewhere.
+    setUnlocked([lost, city]);
+    await expect(detailTile(...at, AbortSignal.abort())).rejects.toThrow();
+  });
 });
 
 describe("names", () => {
