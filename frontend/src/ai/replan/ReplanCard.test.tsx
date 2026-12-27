@@ -75,7 +75,15 @@ function send(commands: Command[]) {
   });
 }
 
-const card = () => screen.findByRole("region", { name: "Change 2 missions?" });
+/** The card, once it listens. It takes the focus in the same moment. */
+async function card() {
+  const found = await screen.findByRole("region", {
+    name: "Change 2 missions?",
+  });
+  await waitFor(() => expect(found).toContainElement(focused()));
+  return found;
+}
+const focused = () => document.activeElement as HTMLElement;
 
 beforeEach(() =>
   startSession({
