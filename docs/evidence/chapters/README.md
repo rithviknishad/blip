@@ -80,7 +80,7 @@ Written by `scripts/evidence.py`.
 <!-- run: make check -->
 ### `make check`
 
-Exit code **2**, 2026-12-27 23:18, on `2bbd8d1`.
+Exit code **2**, 2026-12-27 23:31, on `be1afd5`.
 
 ```text
 OK  Asked for the map of "Lantern Lending Library" (Library lane, Sample town). It is there in a minute or two. The key saw no cell, and can't ask with one
@@ -93,25 +93,25 @@ OK  an ended key fails at once
 OK  no position in 37 answers
 OK  the plan of alerts has the mission of the agent, at its new time
 OK  no key in the logs of the API and of the MCP server
-FAIL e2e 199.3s
-  ✓    1 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (18.4s)
-  ✘   96 [iphone] › tests/journeys/travel.spec.ts:356:1 › switched off, a ride asks for nothing (2.8s)
-  ✓  123 [desktop] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (14.9s)
-    +   "error: Cache API operation failed: Context is stopped",
+FAIL e2e 198.9s
+  ✓    4 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (18.4s)
+  ✘    9 [iphone] › tests/journeys/area.spec.ts:339:1 › what the browser deleted is noticed, once (10.2s)
+  ✓  123 [desktop] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (14.5s)
+    +   "uncaught: TypeError: Importing a module script failed.",
 [...]
     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/travel-switched-off-a-ride-asks-for-nothing-iphone/trace.zip
+    test-results/area-what-the-browser-deleted-is-noticed-once-iphone/trace.zip
     Usage:
 
-        npx playwright show-trace test-results/travel-switched-off-a-ride-asks-for-nothing-iphone/trace.zip
+        npx playwright show-trace test-results/area-what-the-browser-deleted-is-noticed-once-iphone/trace.zip
 
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   1 failed
-    [iphone] › tests/journeys/travel.spec.ts:356:1 › switched off, a ride asks for nothing ─────────
+    [iphone] › tests/journeys/area.spec.ts:339:1 › what the browser deleted is noticed, once ───────
   235 passed (3.3m)
 
-Checks failed in 201.6s
+Checks failed in 201.0s
 make[1]: *** [check-frontend] Error 1
 make: *** [check] Error 2
 ```
