@@ -1,6 +1,9 @@
 {
   "title": "Settings",
-  "look": "Map look",
+  "group_map": "Map",
+  "group_blip": "Blip",
+  "group_you": "You",
+  "look": "Look",
   "look_auto": "Auto",
   "look_day": "Day",
   "look_sunset": "Sunset",

@@ -4,6 +4,13 @@ import { mapThemeSettingAtom, type MapTheme } from "@/atoms/map";
 import { aiOnAtom, startFlatAtom } from "@/atoms/settings";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import {
+  Group,
+  LinkRow,
+  Row,
+  RowName,
+  SwitchRow,
+} from "@/components/Settings/rows";
+import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
@@ -15,9 +22,7 @@ import { Button } from "@/components/ui/button";
 import { HudSheet, SheetBody, SheetHeader } from "@/components/ui/hud-sheet";
 import { Segments } from "@/components/ui/segments";
 import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { signOut } from "@/lib/router/auth";
-import { cn } from "@/lib/utils";
 import type { UserRead } from "@/types/user/user";
 import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
@@ -25,9 +30,8 @@ import { queries } from "@/Utils/request/queries";
 import { callApi } from "@/Utils/request/query";
 import { useWaiting } from "@/Utils/request/waiting";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
-import { ChevronRightIcon } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -36,11 +40,6 @@ const money = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "USD",
 });
-
-/** One row of the sheet: a line above it, and its controls on one line. */
-const block = "grid gap-2 border-t border-hud-line py-3";
-const inline = "flex min-h-(--tap) items-center justify-between gap-4";
-const name = "font-medium";
 
 /** Every zone of the platform. The user's own is added when it is missing. */
 function zonesWith(saved: string): string[] {
@@ -62,7 +61,7 @@ export function SettingsSheet() {
   const queryClient = useQueryClient();
   const online = useOnline();
   const waiting = useWaiting();
-  const ids = { look: useId(), timezone: useId(), ai: useId() };
+  const ids = { look: useId(), timezone: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
   const [saving, setSaving] = useState(false);
   // Set when the user signs out, so an answer still on its way changes nothing.
@@ -140,12 +139,11 @@ export function SettingsSheet() {
         <SheetBody>
           <ConnectionNote cannot={t("common:connection.no_settings")} />
 
-          <div className="grid pt-1.5">
-            <section data-row aria-labelledby={ids.look} className={block}>
-              <p id={ids.look} className={name}>
-                {t("look")}
-              </p>
+          <Group title={t("group_map")}>
+            <Row className="flex-wrap gap-y-1 pb-3">
+              <RowName id={ids.look} name={t("look")} />
               <Segments
+                className="basis-full"
                 aria-labelledby={ids.look}
                 value={look}
                 onValueChange={(value: MapTheme | "auto") => setLook(value)}
@@ -156,84 +154,59 @@ export function SettingsSheet() {
                   { value: "night", label: t("look_night") },
                 ]}
               />
-            </section>
+            </Row>
+            <SwitchRow
+              name={t("start_flat")}
+              checked={startFlat}
+              onCheckedChange={setStartFlat}
+            />
+            <LinkRow to="/settings/areas" name={t("area:title")} />
+          </Group>
 
-            <div data-row className={block}>
-              <div className={inline}>
-                <span className={name}>{t("start_flat")}</span>
-                <Switch
-                  aria-label={t("start_flat")}
-                  checked={startFlat}
-                  onCheckedChange={setStartFlat}
-                />
-              </div>
-            </div>
+          <Group title={t("group_blip")}>
+            <SwitchRow
+              name={t("ai")}
+              label={t("ai_on")}
+              hint={line}
+              checked={aiOn}
+              onCheckedChange={setAiOn}
+            />
+            {aiOn && (
+              <SwitchRow
+                name={t("suggest:setting")}
+                hint={t("suggest:setting_hint")}
+                checked={noticing}
+                onCheckedChange={setNoticing}
+              />
+            )}
+            <LinkRow
+              to="/settings/alerts"
+              name={t("alerts:title")}
+              hint={
+                device &&
+                (device.state === "on" ? t("alerts:on") : t("alerts:off"))
+              }
+            />
+            <LinkRow
+              to="/settings/agents"
+              name={t("agents:title")}
+              hint={t("agents:hint")}
+            />
+          </Group>
+          <p className="pt-2 text-sm text-ink-soft">{t("privacy")}</p>
 
-            <div data-row className={block}>
-              <Link
-                to="/settings/alerts"
-                className={cn(inline, "rounded-md focus-ring")}
-              >
-                <span className="grid min-w-0 gap-0.5">
-                  <span className={name}>{t("alerts:title")}</span>
-                  {device && (
-                    <span className="text-sm text-ink-soft">
-                      {device.state === "on" ? t("alerts:on") : t("alerts:off")}
-                    </span>
-                  )}
-                </span>
-                <ChevronRightIcon
-                  aria-hidden
-                  className="size-4.5 shrink-0 text-ink-faint"
-                />
-              </Link>
-            </div>
-
-            <section data-row aria-labelledby={ids.ai} className={block}>
-              <div className={inline}>
-                <span className="grid min-w-0 gap-0.5">
-                  <span id={ids.ai} className={name}>
-                    {t("ai")}
-                  </span>
-                  {line && (
-                    <span className="text-sm text-ink-soft">{line}</span>
-                  )}
-                </span>
-                <Switch
-                  aria-label={t("ai_on")}
-                  checked={aiOn}
-                  onCheckedChange={setAiOn}
-                />
-              </div>
-              <p className="text-sm text-ink-soft">{t("privacy")}</p>
-              {aiOn && (
-                <div className={inline}>
-                  <span className="grid min-w-0 gap-0.5">
-                    <span>{t("suggest:setting")}</span>
-                    <span className="text-sm text-ink-soft">
-                      {t("suggest:setting_hint")}
-                    </span>
-                  </span>
-                  <Switch
-                    aria-label={t("suggest:setting")}
-                    checked={noticing}
-                    onCheckedChange={setNoticing}
-                  />
-                </div>
-              )}
-            </section>
-
-            <div data-row className={block}>
+          <Group title={t("group_you")}>
+            <LinkRow to="/places" name={t("places")} />
+            <Row>
+              <RowName id={ids.timezone} name={t("timezone")} />
               <fieldset
                 disabled={!online || !me || saving}
-                className="group/zone m-0 grid min-w-0 gap-2 border-0 p-0"
+                className="group/zone m-0 min-w-0 border-0 p-0"
               >
-                <p id={ids.timezone} className={name}>
-                  {t("timezone")}
-                </p>
                 <Select
                   aria-labelledby={ids.timezone}
-                  className="group-disabled/zone:opacity-50"
+                  // As quiet as the other rows: the word itself opens the list.
+                  className="h-(--tap) border-0 bg-transparent px-0 text-ink-soft group-disabled/zone:opacity-50"
                   value={me?.timezone ?? null}
                   onValueChange={(timezone) => void saveTimezone(timezone)}
                   options={zones.map((zone) => ({
@@ -242,79 +215,24 @@ export function SettingsSheet() {
                   }))}
                 />
               </fieldset>
-            </div>
-
-            <div data-row className={block}>
-              <Link
-                to="/places"
-                className={cn(inline, "rounded-md focus-ring")}
-              >
-                <span className={name}>{t("places")}</span>
-                <ChevronRightIcon
-                  aria-hidden
-                  className="size-4.5 text-ink-faint"
-                />
-              </Link>
-            </div>
-
-            <div data-row className={block}>
-              <Link
-                to="/settings/areas"
-                className={cn(inline, "rounded-md focus-ring")}
-              >
-                <span className={name}>{t("area:title")}</span>
-                <ChevronRightIcon
-                  aria-hidden
-                  className="size-4.5 text-ink-faint"
-                />
-              </Link>
-            </div>
-
-            <div data-row className={block}>
-              <Link
-                to="/settings/agents"
-                className={cn(inline, "rounded-md focus-ring")}
-              >
-                <span className="grid min-w-0 gap-0.5">
-                  <span className={name}>{t("agents:title")}</span>
-                  <span className="text-sm text-ink-soft">
-                    {t("agents:hint")}
-                  </span>
-                </span>
-                <ChevronRightIcon
-                  aria-hidden
-                  className="size-4.5 shrink-0 text-ink-faint"
-                />
-              </Link>
-            </div>
-
-            <div data-row className={block}>
+            </Row>
+            <div data-row>
               <button
                 type="button"
                 disabled={!online}
                 onClick={() => setAskSignOut(true)}
-                className={cn(
-                  inline,
-                  "w-full rounded-md text-left focus-ring disabled:opacity-50",
-                )}
+                className="flex min-h-13 w-full items-center rounded-md text-left font-medium text-danger focus-ring disabled:opacity-50"
               >
-                <span className="grid min-w-0 gap-0.5">
-                  <span className={cn(name, "text-danger")}>
-                    {t("sign_out")}
-                  </span>
-                  <span className="text-sm text-ink-soft">
-                    {t("sign_out_all")}
-                  </span>
-                </span>
+                {t("sign_out")}
               </button>
             </div>
+          </Group>
 
-            <p className="pt-2 text-center text-xs text-ink-soft">
-              {t("version", {
-                version: import.meta.env.VITE_VERSION ?? "dev",
-              })}
-            </p>
-          </div>
+          <p className="pt-3 text-center text-xs text-ink-faint">
+            {t("version", {
+              version: import.meta.env.VITE_VERSION ?? "dev",
+            })}
+          </p>
 
           <AlertDialog open={askSignOut} onOpenChange={setAskSignOut}>
             <AlertDialogContent>

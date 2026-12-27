@@ -23,7 +23,19 @@ test("the look, the AI and signing out", async ({ page }, info) => {
 
   await test.step("every row is at least 48 px high", async () => {
     const rows = page.locator("[data-row]");
-    await expect(rows).toHaveCount(8);
+    for (const name of [
+      "Look",
+      "Open the map in 2D",
+      "Map areas",
+      "Blip's AI",
+      "Offer side missions",
+      "Alerts",
+      "Agents",
+      "Places",
+      "Timezone",
+      "Sign out",
+    ])
+      await expect(rows.filter({ hasText: name })).not.toHaveCount(0);
     for (const row of await rows.all()) {
       const box = await row.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
