@@ -5,6 +5,7 @@ import { MissionIcon } from "@/components/Common/MissionIcon";
 import { distanceText, endText, whenText } from "@/lib/format";
 import { bearingBetween } from "@/lib/geo";
 import { mapAtom } from "@/map/mapAtom";
+import { useDistanceTo } from "@/map/route/wayAtom";
 import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
@@ -98,6 +99,7 @@ function ObjectiveLink({
   const { t } = useTranslation("hud");
   const { derived, place_read: place } = mission;
   const now = world.local_now;
+  const distance = useDistanceTo()(place, mission.distance_m);
 
   let when: string;
   if (derived.status === "active") when = t("now");
@@ -124,9 +126,7 @@ function ObjectiveLink({
         <span className="t">{mission.title}</span>
         <span className="m">
           <b>{when}</b>
-          {mission.distance_m !== null && (
-            <span>{distanceText(mission.distance_m)}</span>
-          )}
+          {distance !== null && <span>{distanceText(distance)}</span>}
           {world.position && place && (
             <Navigation2Icon
               aria-hidden

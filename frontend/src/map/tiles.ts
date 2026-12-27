@@ -147,7 +147,11 @@ export async function worldTile(
   return (await find(file, [z, x, y], { nameless }, signal)) ?? empty();
 }
 
-/** A tile of the detail. Nothing where the ground is locked, and no error. */
+/**
+ * A tile of the detail. Nothing where the ground is locked, and no error. When a
+ * file can't be read, another one with the same ground is good enough: without a
+ * network, the phone may have the old city file and not yet the new area.
+ */
 export async function detailTile(
   z: number,
   x: number,
@@ -157,11 +161,18 @@ export async function detailTile(
   const tile = tileRect(z, x, y);
   const whole = ground.large.some((rect) => contains(rect, tile));
   const keep = whole ? undefined : boxesIn(tile, ground.apart);
+  let problem: unknown;
   for (const { rect, url } of unlocked) {
     if (!overlaps(rect, tile)) continue;
-    const found = await find(fileAt(url), [z, x, y], { keep }, signal);
-    if (found) return found;
+    try {
+      const found = await find(fileAt(url), [z, x, y], { keep }, signal);
+      if (found) return found;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      problem ??= error;
+    }
   }
+  if (problem) throw problem;
   return empty();
 }
 

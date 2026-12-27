@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { distanceText } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useDistanceTo } from "@/map/route/wayAtom";
 import { queries } from "@/Utils/request/queries";
 import type { WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
@@ -91,6 +92,7 @@ function MissionRow({
   selected: boolean;
 }) {
   const { t } = useTranslation("mission");
+  const distance = useDistanceTo()(mission.place_read, mission.distance_m);
   return (
     <Link
       to="/missions/$missionId"
@@ -107,9 +109,7 @@ function MissionRow({
         <span className="n">{mission.title}</span>
         <span className="s">{t(line.key, line.values)}</span>
       </span>
-      {mission.distance_m !== null && (
-        <span className="d">{distanceText(mission.distance_m)}</span>
-      )}
+      {distance !== null && <span className="d">{distanceText(distance)}</span>}
     </Link>
   );
 }

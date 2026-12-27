@@ -100,14 +100,19 @@ export function keepOwnLayers(
     ([id]) => id.startsWith(OWN_PREFIX) && !(id in next.sources),
   );
   const known = new Set(next.layers.map(({ id }) => id));
+  const kept = previous.layers.filter(
+    ({ id }) => id.startsWith(OWN_PREFIX) && !known.has(id),
+  );
+  // They stay where they were: over the ground, and under the names.
+  const names = next.layers.findIndex(isName);
+  const under = names < 0 ? next.layers.length : names;
   return {
     ...next,
     sources: { ...next.sources, ...Object.fromEntries(own) },
     layers: [
-      ...next.layers,
-      ...previous.layers.filter(
-        ({ id }) => id.startsWith(OWN_PREFIX) && !known.has(id),
-      ),
+      ...next.layers.slice(0, under),
+      ...kept,
+      ...next.layers.slice(under),
     ],
   };
 }

@@ -3,7 +3,10 @@ import vendors from "@/voice/providers/vendors.json";
 import { ESLint } from "eslint";
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// ESLint takes seconds to start, and longer on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 const root = join(import.meta.dirname, "../..");
 const eslint = new ESLint({ cwd: root });

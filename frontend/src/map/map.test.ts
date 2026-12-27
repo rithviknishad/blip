@@ -101,6 +101,24 @@ describe("keepOwnLayers", () => {
     expect(layers.map(({ id }) => id)).toEqual(["land", "blip-line"]);
   });
 
+  it("keeps it under the names of the new style", () => {
+    const named = {
+      ...next,
+      layers: [
+        ...next.layers,
+        { id: "names", type: "symbol", source: "base" },
+        { id: "more-names", type: "symbol", source: "base" },
+      ],
+    } as StyleSpecification;
+    const { layers } = keepOwnLayers(previous, named);
+    expect(layers.map(({ id }) => id)).toEqual([
+      "land",
+      "blip-line",
+      "names",
+      "more-names",
+    ]);
+  });
+
   it("takes the world from the new style, with its new colours", () => {
     const world = (colour: string) =>
       ({

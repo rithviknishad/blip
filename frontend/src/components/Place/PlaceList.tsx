@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { distanceText } from "@/lib/format";
 import { metresBetween } from "@/lib/geo";
 import { cn } from "@/lib/utils";
+import { useDistanceTo } from "@/map/route/wayAtom";
 import type { PlaceRead } from "@/types/place/place";
 import { queries } from "@/Utils/request/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ export function PlaceList() {
   const { t, i18n } = useTranslation("place");
   const { data, error, refetch, isFetching } = useQuery(queries.places());
   const position = useAtomValue(positionAtom);
+  const distanceTo = useDistanceTo();
   // The nearest first. The order is that of the first position, or the rows
   // would change places under the finger of someone who walks.
   const [origin, setOrigin] = useState(position);
@@ -59,7 +61,10 @@ export function PlaceList() {
               <li key={place.id}>
                 <PlaceRow
                   place={place}
-                  distance={position && metresBetween(position, place)}
+                  distance={distanceTo(
+                    place,
+                    position && metresBetween(position, place),
+                  )}
                 />
               </li>
             ))}

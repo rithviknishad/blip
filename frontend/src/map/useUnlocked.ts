@@ -2,6 +2,7 @@ import { getConfig } from "@/config";
 import { useSignedIn } from "@/hooks/useSignedIn";
 import { cellRect } from "@/map/areas";
 import type { LockedLayer } from "@/map/locked/LockedLayer";
+import { groundAtom } from "@/map/mapAtom";
 import {
   absolute,
   addressOf,
@@ -15,6 +16,7 @@ import {
 import type { AreaRead } from "@/types/area/area";
 import { queries } from "@/Utils/request/queries";
 import { useQuery } from "@tanstack/react-query";
+import { useSetAtom } from "jotai";
 import type { Map as MapLibreMap, VectorTileSource } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
@@ -82,13 +84,16 @@ export function useUnlocked(
 ) {
   const { tiles_base: base } = getConfig();
   const signedIn = useSignedIn();
-  const { data } = useQuery({
+  const { data, failureCount, isPaused } = useQuery({
     ...queries.areas(),
     enabled: signedIn,
     refetchInterval: ({ state }) =>
       state.data?.some(isOnItsWay) ? ASK_AGAIN_MS : false,
   });
   const areas = signedIn ? data : undefined;
+  // Without an answer, the ground stays as it is for now.
+  const known = !!areas || failureCount > 0 || isPaused;
+  const setGround = useSetAtom(groundAtom);
   /** What the tiles are cut for. The list changes more often than the ground. */
   const shown = useRef(NOTHING);
   const stopWaiting = useRef(() => {});
@@ -129,4 +134,10 @@ export function useUnlocked(
     stopWaiting.current();
     stopWaiting.current = whenDetailed(map, () => locked.setOpen(large));
   }, [stage, areas, city, base]);
+
+  // After the effect above, so that the tiles are those of this ground already.
+  useEffect(() => {
+    if (stage && known) setGround({});
+    return () => setGround(null);
+  }, [stage, known, areas, city, setGround]);
 }

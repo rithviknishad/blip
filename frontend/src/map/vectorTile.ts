@@ -19,7 +19,7 @@ const BUFFER = 128;
 /** Left, top, right, bottom, where 0 to 1 is the tile. */
 export type Box = readonly [number, number, number, number];
 
-interface Feature {
+export interface Feature {
   /** Pairs of places in the keys and the values. */
   tags: number[];
   type: number;
@@ -30,7 +30,7 @@ interface Feature {
   box: Box;
 }
 
-interface Layer {
+export interface Layer {
   name: Uint8Array;
   version: number;
   extent: number;
@@ -168,14 +168,42 @@ function readLayer(bytes: Uint8Array): Layer {
   return layer;
 }
 
-export function readTile(data: ArrayBuffer): VectorTile {
+const words = new TextDecoder();
+
+/** The name of a layer, without reading what is in it. */
+function nameOf(layer: Uint8Array) {
+  let name = "";
+  fields(layer, (field, reader) => {
+    if (field !== 1) return false;
+    name = words.decode(reader.part());
+    return true;
+  });
+  return name;
+}
+
+/** A tile, or only its layer with this name, which is much less work. */
+export function readTile(data: ArrayBuffer, only?: string): VectorTile {
   const layers: Layer[] = [];
   fields(new Uint8Array(data), (field, reader) => {
     if (field !== 3) return false;
-    layers.push(readLayer(reader.part()));
+    const layer = reader.part();
+    if (only === undefined || nameOf(layer) === only)
+      layers.push(readLayer(layer));
     return true;
   });
   return layers;
+}
+
+/** One of the values of a layer: "yes", or "true". A number has no text. */
+export function textOf(value: Uint8Array) {
+  let text = "";
+  fields(value, (field, reader) => {
+    if (field === 1) text = words.decode(reader.part());
+    else if (field === 7) text = String(reader.number() === 1);
+    else return false;
+    return true;
+  });
+  return text;
 }
 
 /* ---------- cutting ---------- */

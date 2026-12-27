@@ -36,3 +36,8 @@ class ProviderRegistry:
             msg = f"{self.setting} is {name!r}. Choose one of: {choices}"
             raise ImproperlyConfigured(msg)
         return import_string(self.classes[name])()
+
+    def preload(self):
+        """Imports the class before anybody asks for it. Does nothing when it is off."""
+        if path := self.classes.get(getattr(settings, self.setting)):
+            import_string(path)
