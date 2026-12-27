@@ -161,6 +161,9 @@ export function quietConsole(page: Page, allowed: RegExp[] = []) {
     // Chrome reads its own picture of the map back when there is no graphics card, as
     // at GitHub, and then its driver says this. Neither the app nor MapLibre does.
     /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/,
+    // Safari's engine, when a page is left or loaded again while it keeps a file. Only a
+    // page that is gone has a context that is stopped.
+    /Cache API operation failed: Context is stopped/,
   ];
   page.on("console", (message) => {
     const text = `${message.type()}: ${message.text()}`;

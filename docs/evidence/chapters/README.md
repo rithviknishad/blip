@@ -55,3 +55,47 @@ Chromium, with the mock server and the sample chapter "Lantern festival". The na
 
 - A real iPhone, and a real notification on a lock screen.
 - Chapters by voice with a real microphone. The text of a spoken request goes the same way as a typed one, and those were run.
+
+## Output
+
+Written by `scripts/evidence.py`.
+
+<!-- run: make check -->
+### `make check`
+
+Exit code **2**, 2026-12-27 23:18, on `2bbd8d1`.
+
+```text
+OK  Asked for the map of "Lantern Lending Library" (Library lane, Sample town). It is there in a minute or two. The key saw no cell, and can't ask with one
+OK  without confirm: Nothing was deleted. Ask the person whether to delete "Noodles", and after a clear yes send confirm: true.
+OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
+OK  ask_blip: Blip's own AI is off on this installation. Work out the changes yourself and use the other tools, such as add_missions and set_days.
+OK  a key that is read only: This key may only read. The person can make one that may change things in Blip, under Settings, Agents.
+OK  a key can't make, see or end keys, sign in or sign out (403)
+OK  an ended key fails at once
+OK  no position in 37 answers
+OK  the plan of alerts has the mission of the agent, at its new time
+OK  no key in the logs of the API and of the MCP server
+FAIL e2e 199.3s
+  ✓    1 [iphone] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (18.4s)
+  ✘   96 [iphone] › tests/journeys/travel.spec.ts:356:1 › switched off, a ride asks for nothing (2.8s)
+  ✓  123 [desktop] › tests/journeys/area.spec.ts:204:1 › a failed area says why, and works on the second try (14.9s)
+    +   "error: Cache API operation failed: Context is stopped",
+[...]
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/travel-switched-off-a-ride-asks-for-nothing-iphone/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/travel-switched-off-a-ride-asks-for-nothing-iphone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [iphone] › tests/journeys/travel.spec.ts:356:1 › switched off, a ride asks for nothing ─────────
+  235 passed (3.3m)
+
+Checks failed in 201.6s
+make[1]: *** [check-frontend] Error 1
+make: *** [check] Error 2
+```
+<!-- end -->
