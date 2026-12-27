@@ -11,7 +11,7 @@ const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 const title = (page: Page) => page.locator(".chapter-title");
 const missionPath = (n: number) =>
   `/missions/20000000-0000-4000-8000-0000000000${n}`;
-const [STRING, JETTY, SHOW, NETS] = [21, 22, 23, 24];
+const [STRING, JETTY] = [21, 22];
 const FESTIVAL = "/chapters/a0000000-0000-4000-8000-000000000001";
 
 /** Signs in to the sample world, on the morning on which its chapter begins. */
@@ -20,7 +20,7 @@ async function openFestival(page: Page, info: TestInfo, local?: string) {
   await page.addInitScript(() =>
     sessionStorage.setItem("blip.mock.chapter", "1"),
   );
-  await signIn(page, info);
+  await signIn(page, info, "chapter");
 }
 
 /** A tap ends the title, wherever it lands. */
@@ -32,9 +32,10 @@ async function skipTitle(page: Page) {
 
 /** From the map to the list of chapters, the way a user goes. */
 async function openChapters(page: Page) {
-  if (isPhone(page))
+  const chapters = page.getByRole("link", { name: "Chapters", exact: true });
+  if (isPhone(page) && !(await chapters.isVisible()))
     await page.getByRole("link", { name: "All missions" }).click();
-  await page.getByRole("link", { name: "Chapters", exact: true }).click();
+  await chapters.click();
   await expect(
     page.getByRole("heading", { name: "Chapters", exact: true }),
   ).toBeVisible();
@@ -130,24 +131,35 @@ test("a list is ticked, grows, and reminds at the start @mock", async ({
   await expectAccessible(page);
 });
 
-test("a chapter ends with what it came to @mock", async ({ page }, info) => {
+test("a chapter ends with what it came to", async ({ page }, info) => {
   await openFestival(page, info, "2026-12-28T16:20");
   await skipTitle(page);
-  const finish = async (n: number) => {
-    await page.goto(missionPath(n));
-    await page.getByRole("button", { name: "Done" }).click();
+  const sheet = page.locator("[data-slot=hud-sheet]");
+  /** From the list of a phone, or from the board of a wide screen. */
+  const open = async (mission: string) => {
+    await page.goto(isPhone(page) ? "/missions" : "/");
+    await page
+      .getByRole("listitem")
+      .getByRole("link", { name: new RegExp(`^${mission}`) })
+      .click();
+    return page.getByRole("region", { name: mission });
+  };
+  const finish = async (mission: string) => {
+    const card = await open(mission);
+    await card.getByRole("button", { name: "Done" }).click();
     await expect(page.locator(".banner")).toBeVisible();
     await expect(page.locator(".banner")).toHaveCount(0);
   };
-  for (const n of [STRING, JETTY]) await finish(n);
+  await finish("Buy string for the lanterns");
+  await finish("Hang lanterns at the jetty");
   // An optional one may be left out.
-  await page.goto(missionPath(NETS));
-  await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByRole("status")).toContainText("Skipped");
+  const nets = await open("Sketch the fishing nets");
+  await nets.getByRole("button", { name: "Skip" }).click();
+  await expect(nets.getByRole("status")).toContainText("Skipped");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await setSampleTime(page, "2026-12-30T19:20");
-  await finish(SHOW);
+  await finish("Watch the light show");
   const summary = page.getByRole("dialog", { name: "Lantern festival" });
   await expect(summary).toContainText("Chapter complete");
   await expect(summary).toContainText("3 of 3");
@@ -171,9 +183,10 @@ test("a chapter ends with what it came to @mock", async ({ page }, info) => {
   await expect(summary).toHaveCount(0);
 
   // It stays, with its summary, and the rest of the day has the map again.
+  await page.goto(isPhone(page) ? "/missions" : "/");
   await openChapters(page);
   await expect(page.getByRole("heading", { name: "Finished" })).toBeVisible();
-  await page.getByRole("link", { name: /Lantern festival/ }).click();
+  await sheet.getByRole("link", { name: /Lantern festival/ }).click();
   await expect(page.getByText("Missions done")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
@@ -276,7 +289,8 @@ test("a tick without a network is sent later @mock", async ({ page }, info) => {
   const jacket = page.getByRole("checkbox", { name: "Warm jacket" });
   await expect(jacket).toBeVisible();
   await page.context().setOffline(true);
-  await jacket.click();
+  // The whole row is the target, not only its box.
+  await page.getByText("Warm jacket", { exact: true }).click();
   await expect(jacket).toBeChecked();
   await expect(page.getByText("1 change will be sent.")).toBeVisible();
   await page.context().setOffline(false);

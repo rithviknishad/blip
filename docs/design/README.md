@@ -19,11 +19,11 @@ Read this with the mockup for your screen open. If a packet and this file disagr
 
 1. **The map is the screen.** Panels float over it with a gap, or slide up from the bottom. Nothing replaces it except login.
 2. **The HUD stays dark at every hour.** Only the map changes between day, sunset and night. Text contrast is then the same at noon and midnight.
-3. **Quiet panels, one white button.** Neutral surfaces, hairlines, corners of 6, 10 and 14 px. The single main action is white. The orange gradient (`--sun`) is only for the mic and the mission-complete banner (ADR 0026).
+3. **Quiet panels, one white button.** Neutral surfaces, hairlines, corners of 6, 10 and 14 px. The single main action is white. The orange gradient (`--sun`) is only for the mic, the mission-complete banner and the short line in the title of a chapter (ADR 0026).
 4. **Say it once.** No box repeats what another one says. If a panel can be a line in its neighbour, it is a line.
 5. **Shape says kind, badge says state.** Never colour alone.
 
-Everything is Figtree, in sentence case. `.disp` is a title: the same face, a little heavier. Barlow Condensed is for the map, markers and the mission-complete banner. Any other script falls back to the system font.
+Everything is Figtree, in sentence case. `.disp` is a title: the same face, a little heavier. Barlow Condensed is for the map, markers, the mission-complete banner, and the title and the summary of a chapter. Any other script falls back to the system font.
 
 ## Screens and components
 
@@ -48,6 +48,9 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | voice-overlay (the states only; for the look see `docs/evidence/phase-2/2d/`) | `components/Voice/VoiceOverlay` | `components/Voice/voice.css` |
 | login | `components/Auth/LoginPage` | see `screens/screens.css` |
 | settings | `components/Settings/SettingsSheet` | `.sheet` |
+| chapters (no mockup; for the look see `docs/evidence/chapters/`) | `components/Chapter/ChapterList`, `ChapterSheet`, `ChapterForm` | `.sheet`, `.row` |
+| the title and the summary of a chapter | `components/Chapter/ChapterMoments` | `.chapter-title`, a dialog |
+| a checklist | `components/Checklist/Checklist`, `ChecklistField` in forms | `.row` |
 
 `screens/screens.css` holds form fields, switches, the pin and the voice panel. Those are drawn with the shadcn-style parts in `components/ui/`; match the sizes and colours shown there.
 
@@ -67,6 +70,16 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | Missions unlock | The new marker loses its lock and bounces once, and a notice says "Unlocked: ..." with Undo |
 | A legend that filters | One strip with the count left for each kind. A tap hides that kind on the map and in lists, and the chip dims and its text is struck through |
 | A mission-complete moment | A slanted sun banner across the map for 1.8 s, `pointer-events: none`, announced with `role="status"` |
+
+### Chapters (ADR 0029)
+
+| Moment | How |
+|---|---|
+| It begins | Its title over the darker map for 3.2 s: "Chapter 2", the name, its days. Once on a device. Then the map flies to its missions, and their areas unlock as for any mission |
+| It is in focus | What is left of it stands first in the list, under its name and its progress. On the map all others step back: smaller and paler, and under the rest. Never one that is under way, begins today, is overdue or runs out today |
+| An optional mission | "Optional" before its status. 10 points more |
+| Packing | One tap for each item. The list says "2 left". A start says "Not ticked: ..." and starts all the same. So does the alert before it |
+| It is over | A summary: missions, optional ones, places, the distance between them, points, and what was skipped or is still open. The page of the chapter keeps it |
 
 ### AI first
 
@@ -107,13 +120,15 @@ Several parts can have something to say in the same moment. No part covers anoth
 | 3 | A sheet | A card, the bar and a conversation. On a wide screen only the card and the board |
 | 4 | The voice panel | The bar, the filter and the pill. On a phone also a card, until an answer opens one |
 | 5 | The card of a mission or of a "?" | The other card, the filter and the pill |
-| 6 | A notice | The pill. The map buttons step up. Above a high sheet or card also the objective |
-| 7 | Answers and ideas above the bar | The pill, and on a phone the map buttons |
-| 8 | The pill about areas | Nothing. It is there when nobody else needs the place |
+| 6 | The summary of a chapter | The card of the mission that ended it. It waits for all of the above, and for the banner. The notice stays under it, because it has the way back |
+| 7 | A notice | The pill. The map buttons step up. Above a high sheet or card also the objective |
+| 8 | Answers and ideas above the bar | The pill, and on a phone the map buttons |
+| 9 | The pill about areas | Nothing. It is there when nobody else needs the place |
 
 - Of several notices the newest is seen. The others wait behind it, as long as their time runs. One that comes by itself and has no button, such as "Discovered", waits until there is no other.
 - Blip offers a "?" by itself only when none of the first five is open, and no question of Blip.
 - The mission-complete banner goes over all of it for 1.8 s and takes no tap.
+- The title of a chapter goes over all of it too, and takes no tap: a tap goes to what is under it, and ends the title. It waits while a question, a plan, the voice, the banner or a form is open, and until somebody looks at the screen.
 - Of the five sounds the newest is heard. Nothing is heard while Blip listens or talks.
 
 `reachAtom` in `frontend/src/atoms/hud.ts` says how far the parts at the top and at the bottom come into the screen. Whatever stands on them asks there, and never counts pixels itself.
@@ -127,6 +142,7 @@ Several parts can have something to say in the same moment. No part covers anoth
 | The camera moves | One flight, 700 to 1200 ms. A touch stops it | Jumps |
 | Active ring | Slow pulse | Still ring |
 | Banner | Sweeps in and out, 1.8 s in all | Holds, then disappears |
+| Title of a chapter | Rises and fades, 3.2 s in all, and its line draws itself | Holds, then disappears |
 
 Nothing else moves. No motion may delay a tap.
 
@@ -149,7 +165,7 @@ Use the text in `messages.en.json` as it is. New text follows the same style:
 - Sentence case, short, no exclamation marks. A button says what it does: "Save mission", not "Submit".
 - The same action keeps its name: "Skip" leads to "Skipped".
 - Errors never blame and never say sorry. They say what to do.
-- Say "mission", "objective" and "locked". Never "task", "to-do" or "item". No crime jokes.
+- Say "mission", "objective" and "locked". Never "task" or "to-do". What stands on a checklist is an "item". No crime jokes.
 - Times are "6:40 AM" or "tomorrow, 10:00 AM". Distances are "700 m", then "1.2 km".
 
 ## Known limits

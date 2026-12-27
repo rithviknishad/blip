@@ -33,7 +33,7 @@ The output prints one `FAIL` line for each wrong answer, then one line for each 
 
 ## The cases
 
-- `cases/requests.json`: 56 requests in 14 groups. Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
+- `cases/requests.json`: 68 requests in 15 groups. A case with `"chapter": true` also has the chapter of `docs/contracts/sample-chapter.json` in its world. Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
 - `cases/snapshots.json`: 22 days for the brief. Each has `id`, `now`, `events`, `extra_missions`, `extra_places` and `next`: the missions that are a good choice.
 
 - `cases/suggest.json`, about side missions, graded by `grade_suggest.py`:
@@ -53,7 +53,8 @@ Everything is the invented sample world in `docs/contracts/sample-world.json`. I
 | `{"contains": "text"}` | a string that has the text, ignoring case |
 | `{"absent": true}` | null, empty, or missing |
 | `{"mission": "ferry"}` or `{"place": "post"}` | the ID of that key in the sample world or the case's own extras |
-| `{"ref_of": 0}` | the `ref` that command 0 of the same answer gave a new mission or place |
+| `{"chapter": "festival"}` | the ID of the sample chapter |
+| `{"ref_of": 0}` | the `ref` that command 0 of the same answer gave a new mission, place or chapter |
 
 Lists match item by item. `question` and `mission_id` take the same forms. Left out, `question` must be absent, and `mission_id` may only be the mission of one of the commands. A default of the contract that is said out loud, such as `recurrence` once, counts like one that is left out.
 
@@ -71,3 +72,4 @@ Lists match item by item. `question` and `mission_id` take the same forms. Left 
 - `claude` with `claude-haiku-5-5`, 2026-12-26, each case twice: 93.6% of the requests right, 43 of 44 briefs, no brief to a mission that is not open. A request takes 2 to 3 s and costs about $0.0006. See `results/`.
 - Side missions, `claude` with `claude-haiku-5-5`, 2026-12-27: see `docs/evidence/phase-3/3f.md` and `results/*-suggest.json`.
 - Travel, a new prompt for the director, `claude` with `claude-haiku-5-5`, 2026-12-27: 94.6% of the 56 requests right, and all 12 about travel. See `docs/evidence/phase-3/3k.md` and `results/*-travel.json`. Three of the older cases come out right only about half of the time, with the old prompt too: `mixed-bike-service`, `latin-ferry-cancel` and `answer-find-place`.
+- Chapters and checklists, a longer prompt for the director, `claude` with `claude-haiku-5-5`, 2026-12-27: 95.6% of the 68 requests right, and all 12 about chapters. The three that failed are the three named above. A request still costs about $0.0006. See `results/*-chapters.json`.

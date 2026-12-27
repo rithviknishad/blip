@@ -8,12 +8,13 @@ import {
 
 import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
 
-/** `sample` and `together` have the sample world, for one journey each. */
-type Account = "empty" | "sample" | "together";
+/** All but `empty` have the sample world, for one journey each. */
+type Account = "empty" | "sample" | "together" | "chapter";
 const USERNAMES = {
   empty: "BLIP_E2E_USERNAME",
   sample: "BLIP_E2E_SAMPLE_USERNAME",
   together: "BLIP_E2E_TOGETHER_USERNAME",
+  chapter: "BLIP_E2E_CHAPTER_USERNAME",
 } as const;
 
 /**

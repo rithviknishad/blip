@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import {
   FormControl,
   FormField,
-  FormGroupLabel,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { XIcon } from "lucide-react";
@@ -22,7 +22,7 @@ export function ChecklistField() {
       name="checklist"
       render={({ field: { value, onChange } }) => (
         <FormItem>
-          <FormGroupLabel>{t("checklist")}</FormGroupLabel>
+          <FormLabel>{t("checklist")}</FormLabel>
           {value.length > 0 && (
             <ul className="grid gap-2">
               {value.map((text, index) => (
@@ -45,7 +45,7 @@ export function ChecklistField() {
               ))}
             </ul>
           )}
-          <FormControl group>
+          <FormControl>
             <ItemInput
               keepOnBlur
               onAdd={(text) => {

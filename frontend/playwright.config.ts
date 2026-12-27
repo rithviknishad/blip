@@ -29,7 +29,7 @@ const real: Project = {
   // The live journey asks the real AI, so it runs only by name.
   testMatch: process.env.BLIP_E2E_LIVE
     ? ["live.spec.ts"]
-    : ["place.spec.ts", "day.spec.ts", "together.spec.ts"],
+    : ["place.spec.ts", "day.spec.ts", "together.spec.ts", "chapter.spec.ts"],
   grepInvert: /@mock/,
   use: { ...iphone, baseURL: realUrl },
 };

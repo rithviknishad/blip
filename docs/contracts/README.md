@@ -113,6 +113,7 @@ Every request that changes a place, a mission or a chapter sends these. The serv
   - `kind` is `starts` (a main mission with a time), `opens` (one that waited for another, with under 2 hours left) or `overdue` (a main mission).
   - `at` is the instant to send it. `about` is what it tells, on the user's clock, as `2026-12-28T06:40`: when it starts, when it closes again, or when it was due.
   - One for each mission, kind and day of `about`. One that was sent is not sent again on that day. A mission that is gone is left out without an error.
+- The message is in `alert-message.json`. Before a start or an opening, it also has the first three items that are not ticked, of the mission and of its chapter, and how many there are.
 - The program `send_alerts` sends each one at its minute and never more than 10 minutes late, and not after the moment in `about` when it starts or closes. It drops one whose mission was changed, started, finished, skipped or deleted after the plan came.
 - `POST alert/subscription/` takes what `PushSubscription.toJSON()` gives, and returns `{id, created_date}`. The same browser again is the same row. Only the push services in `BLIP_PUSH_SERVICES` are taken. The address is never returned or logged. `DELETE alert/subscription/{id}/` ends it. Signing out ends the alerts on every device, until the app is signed in there again.
 - `POST alert/subscription/{id}/test/` takes `{mission_id}`, or nothing, and sends one alert to that browser.

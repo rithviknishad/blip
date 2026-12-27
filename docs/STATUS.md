@@ -29,6 +29,12 @@ On 2026-12-26 the user approved Phase 0, with one change: no interface text in M
 
 The full check after each merge is in `docs/evidence/phase-3/merges.md`.
 
+## After the plan
+
+| What | State | Evidence | Decision |
+|---|---|---|---|
+| Chapters, optional missions and checklists. The user asked for them on 2026-12-27 | Built | `docs/evidence/chapters/README.md` | ADR 0029 |
+
 ## Phase 1
 
 | Packet                       | State  | Branch                      | Evidence                                      | Reviewer result                                                                                                        |
@@ -112,11 +118,13 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-27 | `docs/design/`: `hud.css`, README, messages | Notices and suggestions no longer cover the map buttons. The settings have three groups. "Varies" for "Different every day" | The second look at the whole design |
 | 2026-12-27 | `docs/design/` (README, `hud.css`, messages), `commands/` (`dispatch.ts`, `types.ts`, `index.ts`), `atoms/hud.ts`, `lib/storage.ts`, `lib/undoToast.ts`, `ui/sonner.tsx`, `AppLayout.tsx` | "Who comes first": the order of cards, notices and pills. The parts measure where the HUD ends and count no pixels. `onDone`, which the sounds hear | 3E: parts of the screen covered each other |
 | 2026-12-27 | `lib/geolocation.ts`, `ui/hud-sheet.tsx`, `frontend/tests/helpers/app.ts`, `playwright.config.ts` | "I'm here" works after standing still in Chrome. The form keeps the focus after a pin is dropped. A less sharp map at GitHub, where no graphics card draws it | Found by the checks at GitHub, on slow machines |
+| 2026-12-27 | `docs/contracts/` (chapters, ticks, the message of an alert, five commands, `sample-chapter.json`), `docs/design/` (README, `hud.css`, messages), `commands/`, `world/types.ts`, `AppLayout.tsx`, `lib/storage.ts`, `lib/format.ts`, `ui/hud-sheet.tsx`, the prompts | Chapters, optional missions and checklists. Two buttons in the title of a sheet | ADR 0029 |
 
 ## Known limits
 
 | What | Where it is written down |
 |---|---|
+| Whether an open checklist should hold a mission back is not decided. It only reminds | ADR 0029 |
 | A spoken answer takes about 3 s, and ADR 0012 asks for 2. The text model alone takes 2 of them | `docs/evidence/phase-2/2g.md`, `2f.md` |
 | On a very loud street, one spoken request in four is misheard | `docs/evidence/phase-2/2f.md` |
 | Nothing was tried on a real iPhone, with a real microphone in a car, or with the user's own voice | Each evidence file, under "Not run" |

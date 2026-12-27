@@ -8,6 +8,7 @@ A map that makes real life feel like a game. Real tasks appear as missions where
 
 - **Say it or type it.** "Drop the parcel after four, then buy stamps" becomes two missions on the map. Talk in English, Malayalam or a mix.
 - **One next thing.** Missions open, wait for each other and close with real opening hours. Blip says which one comes first, and why.
+- **Chapters.** A trip, a move, a month of exams: a title when it begins, its missions first, a packing list, and a summary when it is over.
 - **A world to unlock.** The whole Earth is there under a mist. Unlock a city and its streets light up, also offline.
 - **The way there.** A line along real streets, worked out on your phone.
 - **Side missions.** With an hour free, Blip shows a few nice places nearby. Nothing is added without a tap.

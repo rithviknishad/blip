@@ -15,7 +15,9 @@ import { mockAlerts, withoutPushService } from "../helpers/push";
 test.use({ browserName: "chromium", channel: "chromium" });
 
 const FERRY = "20000000-0000-4000-8000-000000000001";
-const [STARTS, , , TEST] = contract.cases;
+const [STARTS, TEST] = ["starts", "test"].map((kind) =>
+  contract.cases.find(({ message }) => message.kind === kind),
+);
 
 /** What the push service of the browser does when a message of the server comes. */
 async function deliver(page: Page, message: object) {

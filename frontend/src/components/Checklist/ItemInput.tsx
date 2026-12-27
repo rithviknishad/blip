@@ -33,7 +33,8 @@ export function ItemInput({
         {...props}
         value={text}
         placeholder={t("checklist_add")}
-        aria-label={props["aria-labelledby"] ? undefined : t("checklist_add")}
+        // In a form it has a label, which finds it by its ID.
+        aria-label={props.id ? undefined : t("checklist_add")}
         autoComplete="off"
         enterKeyHint="done"
         onChange={(event) => setText(event.target.value)}

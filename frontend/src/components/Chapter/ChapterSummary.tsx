@@ -21,7 +21,7 @@ export function ChapterSummary({
 
   return (
     <div className="grid gap-3">
-      <dl className="grid grid-cols-2 gap-x-4 border-y border-hud-line">
+      <dl className="grid grid-cols-2 gap-x-4 border-t border-hud-line">
         <Figure name={t("summary_done")}>
           {t("of", { count: must.done, total: must.total })}
         </Figure>
@@ -38,15 +38,15 @@ export function ChapterSummary({
         )}
         <Figure name={t("summary_points")}>{points}</Figure>
       </dl>
-      {skipped.length > 0 && (
-        <p className="text-sm wrap-anywhere text-ink-soft">
-          {t("summary_skipped", { titles: skipped.join(", ") })}
-        </p>
-      )}
-      {open.length > 0 && (
-        <p className="text-sm wrap-anywhere text-ink-soft">
-          {t("summary_open", { titles: open.join(", ") })}
-        </p>
+      {skipped.length + open.length > 0 && (
+        <div className="grid gap-1 border-t border-hud-line pt-3 text-sm wrap-anywhere text-ink-soft">
+          {skipped.length > 0 && (
+            <p>{t("summary_skipped", { titles: skipped.join(", ") })}</p>
+          )}
+          {open.length > 0 && (
+            <p>{t("summary_open", { titles: open.join(", ") })}</p>
+          )}
+        </div>
       )}
     </div>
   );

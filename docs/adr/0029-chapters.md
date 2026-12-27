@@ -14,9 +14,10 @@ Some missions belong together for a while: a trip, a move, a month of exams. The
 - **What a chapter is now is never stored**, as with missions (ADR 0007). The engine says `coming`, `running` or `finished`. It is finished when all that must be done is settled, when its last day is over, or when the user ends it (`ended_at`). So a mission that is added later opens it again.
 - **Focus moves by itself.** Of the running chapters, the one that started last or was chosen last (`focused_at`) is in focus. A trip takes over from a house move, and gives the focus back when it is over.
 - **Focus changes what comes first, never what is there.** Missions of the focused chapter come first. Another one steps back on the map only when nothing about it runs out today.
-- **A checklist belongs to a mission or to a chapter.** An item is a text and the date that it was ticked for. On a repeating mission a tick counts for that date only, so tomorrow's list is empty again. **A list only reminds.** It never locks a mission.
+- **A checklist belongs to a mission or to a chapter.** An item is a text and the date that it was ticked for. On a repeating mission a tick counts for that date only, so tomorrow's list is empty again. **A list only reminds**: on the card, in the notice when a mission starts, and in the alert before it. It never locks a mission.
 - **Moving a chapter is one request** (`POST chapter/{id}/move/`): the days of the chapter and of the missions that the app names, which are those that are not finished. The server can't name them, because it has no engine. One undo takes it back.
 - **Agents and the AI read checklists.** An item is like a title. Notes stay private, and the settings say so.
+- **A device shows each beginning and each end once**, and remembers that itself. An old chapter on a new phone ends without a word.
 - **The distance in the summary is between places**, in the order in which missions were finished there. The device works it out. So it needs no record of where the user went (ADR 0013), and is the same on every device.
 
 ## Options considered

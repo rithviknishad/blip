@@ -34,6 +34,7 @@ A map app that makes real life feel like opening the map in GTA 6, run by AI. On
 - A write needs the command headers. Go through `frontend/src/commands/`, never `fetch`.
 - Times of day have no zone. They are local to `user.timezone`.
 - A window that ends before it starts ends on the next day.
+- Which chapter is in focus, and what steps back for it, is decided only in `frontend/src/engine/chapters.ts`.
 - The AI never sees coordinates. Neither do logs.
 - Text goes in `frontend/public/locale/en/<feature>.json`, using the wording in `docs/design/messages.en.json`.
 - Everything on screen is in English, even when I speak Malayalam (ADR 0018).
