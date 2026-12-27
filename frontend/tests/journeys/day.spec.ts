@@ -23,8 +23,8 @@ const BRIEF_PATH = "/api/v1/ai/brief/";
 /** `--route` in tokens.css, and the water in map-day.json. */
 const ROUTE = "#ff6b5e";
 const WATER_BY_DAY = "#3fbfc6";
-/** The line has at least this many pixels, on a wide screen and on a phone. */
-const LINE = 1000;
+/** The line has at least this many pixels, on every screen. Without it there are none. */
+const LINE = 300;
 const WHAT_NOW = "I have an hour free. What now?";
 
 const bar = (page: Page) =>

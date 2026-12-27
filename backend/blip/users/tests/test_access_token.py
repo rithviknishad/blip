@@ -59,7 +59,8 @@ class KeysTest(AccessTokenTestBase):
         self.assertEqual(listed, {"count": 1, "results": [made]})
         row = AccessToken.objects.values().get()
         self.assertEqual(row["digest"], digest_of(key))
-        self.assertNotIn(key.rsplit("_", 1)[-1], str(row))
+        # The secret itself can have a "_" too.
+        self.assertNotIn(key.split("_", 2)[2], str(row))
 
     def test_wrong_requests(self):
         for body, loc in (

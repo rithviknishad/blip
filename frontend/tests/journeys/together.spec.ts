@@ -38,9 +38,9 @@ const POST_OFFICE = "10000000-0000-4000-8000-000000000004";
 const JETTY = { latitude: 9.98388, longitude: 76.27284 };
 /** Locked ground with a map file for the tests: a valley, and nobody's mission. */
 const VALLEY: [number, number] = [10.72, 46.68];
-/** `--route` in tokens.css. The line has at least so many pixels. */
+/** `--route` in tokens.css. The line has at least so many pixels. Without it there are none. */
 const ROUTE = "#ff6b5e";
-const LINE = 1000;
+const LINE = 300;
 
 /* What is heard ---------------------------------------------------------- */
 

@@ -237,9 +237,9 @@ export async function shareChanged(page: Page, before: Buffer, after: Buffer) {
 }
 
 /**
- * How many pixels of the map itself have about this colour. What is drawn inside
- * the map, such as the line to a mission, has no element of its own. Everything
- * that lies over the map is left out.
+ * How much of the map itself has about this colour, in pixels of a screen of normal
+ * sharpness. What is drawn inside the map, such as the line to a mission, has no
+ * element of its own. Everything that lies over the map is left out.
  */
 export async function mapPixels(page: Page, colour: string) {
   const picture = await page.screenshot({
@@ -259,7 +259,7 @@ export async function mapPixels(page: Page, colour: string) {
       for (let i = 0; i < data.length; i += 4)
         if (want.every((value, c) => Math.abs(data[i + c]! - value) < 25))
           found++;
-      return found;
+      return found / devicePixelRatio ** 2;
     },
     [picture.toString("base64"), colour] as const,
   );
