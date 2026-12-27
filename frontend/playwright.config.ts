@@ -13,9 +13,15 @@ const api = process.env.BLIP_E2E_API;
 const mockUrl = `http://localhost:${worktreePort(1)}`;
 const realUrl = `http://localhost:${worktreePort(2)}`;
 
+// GitHub's machines have no graphics card, so the processor paints each pixel of the map,
+// and a frame took a second. There, the pictures are less sharp, which makes it three to
+// five times as fast. The size of everything on the screen stays the same.
+const slow = !!process.env.CI;
+
 const iphone = {
   ...devices["iPhone 14"],
   viewport: { width: 390, height: 844 },
+  ...(slow && { deviceScaleFactor: 1 }),
 };
 
 const real: Project = {
@@ -44,9 +50,6 @@ const preview = (
   reuseExistingServer: false,
 });
 
-// GitHub's machines have no graphics card, so they draw the map slowly. The limit is there
-// to end a test that hangs, not to measure speed.
-const slow = !!process.env.CI;
 // Such as 1/8: an eighth of the tests, so that eight machines share them.
 const [current, total] = (process.env.BLIP_SHARD ?? "").split("/").map(Number);
 
@@ -59,6 +62,7 @@ export default defineConfig({
   workers: slow ? 1 : undefined,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
+  // The longer limits end a test that hangs. They don't measure speed.
   timeout: slow ? 120_000 : 30_000,
   expect: { timeout: slow ? 20_000 : 5_000 },
   shard: !api && total ? { current, total } : null,
@@ -78,6 +82,10 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         channel: "chromium",
         viewport: { width: 1440, height: 900 },
+        ...(slow && {
+          deviceScaleFactor: 0.5,
+          launchOptions: { args: ["--webgl-antialiasing-mode=none"] },
+        }),
       },
     },
     ...(api ? [real] : []),

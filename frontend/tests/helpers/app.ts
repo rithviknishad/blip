@@ -129,6 +129,9 @@ export async function expectAccessible(page: Page) {
     // purpose, or VoiceOver would walk out of an open dialog. They pass the
     // focus on at once, so nobody ever hears them.
     .exclude("[data-base-ui-focus-guard]")
+    // Otherwise it opens a page of its own for a moment, and ours is in the background,
+    // where notices stop their clock. That page is only for frames of other origins.
+    .setLegacyMode()
     .analyze();
   await page.evaluate((timer) => window.clearInterval(timer), awake);
   expect(

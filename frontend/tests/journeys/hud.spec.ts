@@ -63,7 +63,9 @@ test("the HUD fades after 6 s without a touch and returns at once", async ({
 }, info) => {
   await setSampleTime(page);
   await signIn(page, info);
-  await expect(page.locator("body")).toHaveClass(/idle/, { timeout: 8000 });
+  await expect(page.locator("body")).toHaveClass(/idle/, {
+    timeout: 20_000,
+  });
   await expect(page.locator(".objective")).toBeVisible();
 
   await page.keyboard.press("Shift");

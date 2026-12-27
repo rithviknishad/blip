@@ -167,6 +167,8 @@ test("a walk past three places: two arrivals, and Done", async ({
   });
 
   await test.step("a jump and a tunnel later, the viewpoint has a notice and no card", async () => {
+    // A phone has no pointer. This one would rest on the notice, whose time then stops.
+    await page.mouse.move(0, 0);
     const there = () => notice(page, AT_VIEWPOINT).isVisible();
     expect(await walkOn(page, steps, there)).toBe(true);
     expect(new URL(page.url()).pathname).toBe("/");

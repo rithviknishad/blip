@@ -3,7 +3,11 @@
  * for permission. Watching starts on its own only when it was granted before.
  */
 import { positionAtom, positionStateAtom } from "@/atoms/position";
-import { roundCoordinates, type DevicePosition } from "@/lib/geolocation";
+import {
+  noteWatched,
+  roundCoordinates,
+  type DevicePosition,
+} from "@/lib/geolocation";
 import { getDefaultStore } from "jotai";
 
 const store = getDefaultStore();
@@ -27,11 +31,13 @@ function begin() {
         ...roundCoordinates(coords),
         accuracy: coords.accuracy,
       };
+      noteWatched(position);
       store.set(positionAtom, position);
       store.set(positionStateAtom, "found");
     },
     (error) => {
       // A refusal ends the watch. Any other failure keeps the last position.
+      noteWatched(null);
       if (error.code === error.PERMISSION_DENIED) {
         watchId = null;
         wanted = false;
@@ -60,6 +66,7 @@ export function pauseWatching() {
   if (watchId === null) return;
   navigator.geolocation.clearWatch(watchId);
   watchId = null;
+  noteWatched(null);
 }
 
 /** Starts again after a pause, and only if somebody asked to watch. */
