@@ -198,6 +198,15 @@ test("a mission at a place that is far away asks for its ground", async ({
   await page.goto("/places/new");
   await page.getByLabel("Name", { exact: true }).fill("Valley inn");
   await page.getByRole("button", { name: "Drop a pin" }).click();
+  // Not where the settings say: by now the service worker may answer for them, with those
+  // of the app, and no route of a test sees that.
+  await mapIsThere(page);
+  await page.evaluate(() =>
+    (window as SpiedWindow).blipMap.jumpTo({
+      center: [10.72, 46.68],
+      zoom: 12,
+    }),
+  );
   await page.getByRole("button", { name: "Use this spot" }).click();
   await page.getByRole("button", { name: "Save place" }).click();
   await expect(page.getByText("Valley inn saved")).toBeVisible();
@@ -205,7 +214,9 @@ test("a mission at a place that is far away asks for its ground", async ({
   expect(asked()).toEqual([]);
 
   await mapIsThere(page);
-  await page.goto("/missions/new");
+  // As a link does it. The app is still busy with its own way to the new place, and a
+  // page that is loaded from the start would be in the way of that.
+  await page.evaluate(() => history.pushState(null, "", "/missions/new"));
   await page.getByLabel("What", { exact: true }).fill("Dinner");
   await page.getByRole("combobox", { name: "Where" }).click();
   await page.getByRole("option", { name: "Valley inn" }).click();
