@@ -69,6 +69,8 @@ async function withAreas(
       id: `40000000-0000-4000-8000-00000000001${i}`,
       cell,
       state: how,
+      // Asked for just now.
+      modified_date: new Date().toISOString(),
       file:
         how === "ready"
           ? `areas/${cell.replaceAll("/", "-")}-20261224.pmtiles`

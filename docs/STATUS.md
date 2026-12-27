@@ -17,7 +17,7 @@ On 2026-12-26 the user approved Phase 0, with one change: no interface text in M
 | 3A Arrival | Merged | `docs/evidence/phase-3/3a.md` | By the orchestrator |
 | 3B Where I have been | Merged | `3b.md` | The glow was 300 to 600 m wide, made finer |
 | 3C Progress, 3D Changes without a connection | Merged | `3c.md`, `3d.md` | The queue stood in the way of agents, moved |
-| 3E Join up the game layer | Merged | `3e.md` | By the orchestrator |
+| 3E Join up the game layer, with sound | Merged | `3e.md` | By the orchestrator. Notices no longer cover other parts, and a mission finished by a sentence has its banner |
 | 3F Side missions | Merged | `3f.md` | It sent a rounded position to a search service. Taken out, because ADR 0013 asks for a yes |
 | 3G The line follows the roads | Merged | `3g.md` | The distance stood twice on the map, fixed |
 | 3H World map | Merged | `3h.md` | Streets vanished without a network when an area lay on the old city file, fixed |
@@ -69,6 +69,18 @@ The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Comp
 
 The tests on the user's phone, S3 of Phase 0 among them, were dropped by the user on 2026-12-26. They are not run, and nothing waits for them. Safari's engine is tested on a computer, in every journey.
 
+## Phases 2 to 4 exit tests
+
+| What BUILD.md asks for | Result | Where |
+|---|---|---|
+| Phase 2: at least 90% of the spoken phrases give the right command | **Pass in quiet, 100%. Fail on a loud street, 74%.** With the noise 10 dB below the voice it is 91% | `docs/evidence/phase-2/2f.md` |
+| No delete ever runs without a yes, and the form works without the AI | Pass | `director.spec.ts`, `voice.spec.ts`, `states.spec.ts` |
+| Phase 3: a recorded track gives exactly the expected arrivals and cleared areas | Pass | `docs/evidence/phase-3/3e.md`, 160 of 160 with 5 repeats |
+| Ten offline changes sync with no duplicates | Pass | the same |
+| No side mission is saved without a yes, and each names a real place | Pass | the same |
+| Phase 4: an alert in my pocket as I walk past | **Not built.** It needs the native app. Alerts by time are there instead | `docs/evidence/phase-4/4e.md` |
+| The parts on the user's phone | Dropped by the user | - |
+
 ## Phase 0 checklist
 
 - [x] `make check` passes on a fresh clone (`docs/evidence/phase-0/skeleton.md`)
@@ -87,19 +99,18 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-26 | `frontend/src/atoms/`, `routes/`, `lib/`, `world/types.ts`, `AppLayout.tsx`, `MissionIcon.tsx`, locale files                        | Ground for Phase 1: routes, places on the screen, shared state, formats, texts, and a stub for each packet                                                                                                                                        | Packets of one wave could not be built apart without it |
 | 2026-12-26 | `docs/contracts/`, `backend/blip/ai/spec.py`, `frontend/src/ai/types.ts`, provider base classes, settings, `backend/pyproject.toml` | AI requests take `earlier`; answers gain `options` and `mission_id`; the checks on AI answers are written down; prompts and a copy of the command schema live in `backend/blip/ai/`; new settings; `anthropic`, `jsonschema` and `requests` added | S5, and gaps found while writing packets                |
 | 2026-12-26 | `docs/design/`, `docs/contracts/README.md`, `frontend/package.json`                                                                 | Malayalam interface texts and the language setting removed, `voice.heard_other` added, AI answers in English only                                                                                                                                 | The user asked. ADR 0018                                |
-
 | 2026-12-26 | `docs/design/messages.en.json` and the locale files, `ui/hud-sheet.tsx`, `ui/sonner.tsx`, `ui/segments.tsx`, `ui/radio-tiles.tsx`, `atoms/hud.ts`, `AppLayout.tsx` | "you're here" inside a sentence, "Next: tomorrow", one extra button in a sheet's title, notices above the bar, two rows of segments, the card on the bar | Found by looking at the finished screens beside the mockups |
 | 2026-12-26 | `docs/design/hud.css`, `docs/design/map-*.json` | Finished slots of the day can be read. City names without a rank no longer make a warning | 1L, 1I |
 | 2026-12-26 | `lib/tileCache.ts`, `lib/zodWithoutEval.ts`, `atoms/confirm.ts`, locale files | The offline map, the security policy, questions that end with the session, "1 day set" | 1H, 1I and their reviews |
 | 2026-12-26 | `backend/blip/ai/prompts/`, `backend/config/settings/production.py` | "What now?" knows what starts soon. No made-up answers in production | 1R, 1H |
 | 2026-12-26 | `frontend/tests/helpers/`, `frontend/playwright.config.ts` | The colour check waits for a still page. One browser run at a time on one computer | False failures |
-
 | 2026-12-26 | `docs/design/`: tokens, `hud.css`, map styles, README | The quiet look (ADR 0026). Panels that need no blur, smaller names on the map, a listening panel of one row | The user asked for clean, sharp and minimal |
 | 2026-12-26 | `docs/contracts/`: areas, tokens of agents, `arrive`, `counted=true` with `kind`, null for what a key may not see | The world map, agents, arrival, progress | ADRs 0025 and 0027, 3A, 3C |
 | 2026-12-26 | `frontend/src/commands/`: `schemas.ts`, `policy.ts`, `registry.ts`, `dispatch.ts`, `types.ts`, `index.ts` | `AiCommandName`, `ONLY_FROM`, `changesToConfirm`, and `withQueue`, which gives the queue to the app and not to agents | 2C, 3A, 3D, 3L |
+| 2026-12-26 | `frontend/src/voice/types.ts`, `backend/config/settings/`, `scripts/check_repo.py` | The listening service may start with its session on the way. New settings. `mcp/` is checked too | 2E, 2A, 3L |
 | 2026-12-27 | `docs/contracts/`: `ai/suggest/`, `free_minutes`, alerts, `area/by_name/`, three commands for areas | Side missions, alerts, unlocking | 3F, 3J, 3K, 4E |
 | 2026-12-27 | `docs/design/`: `hud.css`, README, messages | Notices and suggestions no longer cover the map buttons. The settings have three groups. "Varies" for "Different every day" | The second look at the whole design |
-| 2026-12-26 | `frontend/src/voice/types.ts`, `backend/config/settings/`, `scripts/check_repo.py` | The listening service may start with its session on the way. New settings. `mcp/` is checked too | 2E, 2A, 3L |
+| 2026-12-27 | `docs/design/` (README, `hud.css`, messages), `commands/` (`dispatch.ts`, `types.ts`, `index.ts`), `atoms/hud.ts`, `lib/storage.ts`, `lib/undoToast.ts`, `ui/sonner.tsx`, `AppLayout.tsx` | "Who comes first": the order of cards, notices and pills. The parts measure where the HUD ends and count no pixels. `onDone`, which the sounds hear | 3E: parts of the screen covered each other |
 
 ## Known limits
 

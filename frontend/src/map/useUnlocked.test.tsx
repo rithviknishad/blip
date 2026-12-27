@@ -4,7 +4,7 @@ import type { LockedLayer } from "@/map/locked/LockedLayer";
 import { groundAtom } from "@/map/mapAtom";
 import type * as Tiles from "@/map/tiles";
 import { groundOf, setUnlocked, type Unlocked } from "@/map/tiles";
-import { useCity, useUnlocked } from "@/map/useUnlocked";
+import { askAgainIn, useCity, useUnlocked } from "@/map/useUnlocked";
 import { db, server } from "@/mocks/server";
 import type { AreaRead, Cell } from "@/types/area/area";
 import { queryClient } from "@/Utils/request/queryClient";
@@ -77,6 +77,7 @@ const newArea = (state: AreaRead["state"]): AreaRead => ({
   cell: NEXT,
   state,
   file: null,
+  modified_date: new Date().toISOString(),
 });
 
 let asked: number;
@@ -223,6 +224,30 @@ describe("useCity", () => {
     );
     expect(groundOf).toHaveBeenCalledWith(
       `${window.location.origin}/tiles/town.pmtiles`,
+    );
+  });
+});
+
+describe("how often the list is asked for", () => {
+  const now = Date.parse("2026-12-28T06:20:00Z");
+  const area = (state: AreaRead["state"], seconds: number): AreaRead => ({
+    ...newArea(state),
+    modified_date: new Date(now - seconds * 1000).toISOString(),
+  });
+
+  it("not at all when nothing is on its way", () => {
+    expect(askAgainIn(undefined, now)).toBe(false);
+    expect(askAgainIn([area("ready", 1), area("failed", 1)], now)).toBe(false);
+  });
+
+  it("often while one is new, and seldom once all of them take long", () => {
+    expect(askAgainIn([area("waiting", 59)], now)).toBe(2000);
+    expect(askAgainIn([area("cutting", 61)], now)).toBe(15_000);
+    expect(askAgainIn([area("cutting", 900), area("waiting", 5)], now)).toBe(
+      2000,
+    );
+    expect(askAgainIn([area("cutting", 900), area("ready", 5)], now)).toBe(
+      15_000,
     );
   });
 });

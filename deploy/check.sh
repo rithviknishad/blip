@@ -258,12 +258,19 @@ done
 
 # The logs: a search has its words and the middle of the map in its address. An area has its
 # cell, its name, and the box that was cut.
-curl -s -o /dev/null "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6"
-logs=$(compose logs 2>&1)
-if grep -q "GET /api/v1/place/search_external/ 401" <<<"$logs" && ! grep -q -E "findme|12\.3,45\.6" <<<"$logs"; then
-  pass "the logs name the path of a search, but not its words or position"
+searched=$(curl -s -o /dev/null -w "%{http_code}" "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6")
+# A line can take a moment from the container to Docker.
+for _ in $(seq 20); do
+  logs=$(compose logs 2>&1)
+  grep -q "GET /api/v1/place/search_external/ 401" <<<"$logs" && break
+  sleep 0.5
+done
+if grep -E "findme|12\.3,45\.6" <<<"$logs"; then
+  fail "the logs hold a search: see the lines above"
+elif ! grep -q "GET /api/v1/place/search_external/ 401" <<<"$logs"; then
+  fail "the search is not in the logs of the API, which answered $searched"
 else
-  fail "the logs hold a search, or no log was read"
+  pass "the logs name the path of a search, but not its words or position"
 fi
 if grep -q "An area is cut" <<<"$logs" && ! grep -E "728.483|Checktown|75\.937|76\.288" <<<"$logs"; then
   pass "the logs say that an area was cut, but not which"

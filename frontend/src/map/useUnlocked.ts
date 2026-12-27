@@ -22,6 +22,9 @@ import { useEffect, useRef, useState } from "react";
 
 /** While an area is on its way, ask for the list this often. */
 const ASK_AGAIN_MS = 2000;
+/** One that takes longer than this may wait for hours, so ask less often. */
+const SOON_MS = 60_000;
+const ASK_LATER_MS = 15_000;
 /** The mist clears when the streets are there, or after this time. */
 const PATIENCE_MS = 3000;
 
@@ -30,6 +33,15 @@ const NOTHING = "[]";
 
 const isOnItsWay = ({ state }: AreaRead) =>
   state === "waiting" || state === "cutting";
+
+/** Milliseconds until the list is asked for again, or false when nothing is on its way. */
+export function askAgainIn(areas: readonly AreaRead[] = [], now = Date.now()) {
+  const waiting = areas.filter(isOnItsWay);
+  if (!waiting.length) return false;
+  const isNew = ({ modified_date }: AreaRead) =>
+    now - Date.parse(modified_date) < SOON_MS;
+  return waiting.some(isNew) ? ASK_AGAIN_MS : ASK_LATER_MS;
+}
 
 /**
  * The ground of `tiles_url`, the one map file of an older installation. Null
@@ -87,8 +99,7 @@ export function useUnlocked(
   const { data, failureCount, isPaused } = useQuery({
     ...queries.areas(),
     enabled: signedIn,
-    refetchInterval: ({ state }) =>
-      state.data?.some(isOnItsWay) ? ASK_AGAIN_MS : false,
+    refetchInterval: ({ state }) => askAgainIn(state.data),
   });
   const areas = signedIn ? data : undefined;
   // Without an answer, the ground stays as it is for now.

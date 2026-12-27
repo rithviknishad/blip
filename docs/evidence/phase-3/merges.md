@@ -317,3 +317,118 @@ Ran 25 tests in 0.001s
 OK
 ```
 <!-- end -->
+
+<!-- run: make check -->
+### `make check`
+
+Exit code **0**, 2026-12-27 06:06, on `d8ce278` and changes that are not committed.
+
+```text
+OK  Deleted "Noodles". Undone: deleting "Noodles" (by an agent).
+OK  ask_blip: Blip's own AI is off on this installation. Work out the changes yourself and use the other tools, such as add_missions and set_days.
+OK  a key that is read only: This key may only read. The person can make one that may change things in Blip, under Settings, Agents.
+OK  a key can't make, see or end keys, sign in or sign out (403)
+OK  an ended key fails at once
+OK  no position in 28 answers
+OK  the plan of alerts has the mission of the agent, at its new time
+OK  no key in the logs of the API and of the MCP server
+  ✓    7 [iphone] › tests/journeys/area.spec.ts:193:1 › a failed area says why, and works on the second try (17.7s)
+  ✓  116 [desktop] › tests/journeys/area.spec.ts:193:1 › a failed area says why, and works on the second try (15.2s)
+  220 passed (3.1m)
+All checks passed in 191.7s
+  3 passed (20.7s)
+Ran 31 tests in 0.001s
+OK
+[...]
+voice eval: provider fake, set clean, 2 recordings of 1 phrases, 4 at a time, 0 s
+
+                                        wrong        text after     command after
+language    right  total                words   median  slowest   median  slowest   cost $
+Mixed           0      2    0.0%         0.0%     0.00     0.00     0.00     0.00   0.0000
+all             0      2    0.0%         0.0%     0.00     0.00     0.00     0.00   0.0000
+cut by a pause, and joined here: 0 of 2
+right: 0.0%, pass mark 90%; spent $0.0000 (limit $0.50)
+results: evals/voice/results/2026-12-27-fake.json
+fake provider: the runner works, the score is not judged
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.123s
+
+OK
+```
+<!-- end -->
+
+<!-- run: deploy/check.sh -->
+### `deploy/check.sh`
+
+Exit code **0**, 2026-12-27 05:58, on `d8ce278` and changes that are not committed.
+
+```text
+[...]
+PASS two addresses: the page leaves the sign-in screen
+PASS two addresses: shows the map
+PASS two addresses: no Content-Security-Policy violation
+PASS two addresses: no error in the console
+PASS an API container with a new address is found without a restart
+PASS maps stops when it is told to
+PASS alerts stops when it is told to
+PASS the logs name the path of a search, but not its words or position
+PASS the logs say that an area was cut, but not which
+PASS the logs say that an alert was sent, but not its title, its time or the address
+PASS a backup is made, encrypted, and copied
+PASS the backup restores into an empty database with the same rows in every table
+PASS kubeconform -strict accepts the Kubernetes files (Valid: 20)
+PASS every Kubernetes object is in the namespace blip
+Checks passed: 27. Failed: 0.
+```
+<!-- end -->
+
+<!-- run: deploy/check-cluster.sh -->
+### `deploy/check-cluster.sh`
+
+Exit code **0**, 2026-12-27 05:52, on `d8ce278` and changes that are not committed.
+
+```text
+[...]
+PASS deploy/blip-web is ready
+PASS deploy/blip-mcp is ready
+PASS deploy/blip-maps is ready
+PASS deploy/blip-alerts is ready
+PASS the page answers through the ingress
+PASS the owner signs in through the ingress
+PASS an agent with a key finds the tools at /mcp
+PASS the world and one area are cut, and answer in pieces
+PASS an alert is sent, and the log does not say where to
+PASS a provider's key in the secret reaches the API
+PASS a stranger in the namespace reaches the page, but not the database or the cache
+PASS the page's own port gives no map
+PASS the first backup: 80011 bytes, copied to remote:blip-backups
+PASS after the switch the API runs on the restored database, and no setting changed
+Failed: 0.
+```
+<!-- end -->
+
+<!-- run: make check-live -->
+### `make check-live`
+
+Exit code **0**, 2026-12-27 05:57, on `d8ce278` and changes that are not committed.
+
+```text
+[...]
+         Catch the ferry starts at 6:40 AM at the harbour ferry jetty, about 1 km away. Head there now.
+2.6 s  "നാളെ രാവിലെ പത്തു മണിക്ക് പോസ്റ്റ് ഓഫീസിൽ നിന്ന് സ്റ്റാമ്പ് വാങ്ങണം"
+         Buying stamps at the old town post office tomorrow from 10 AM.
+2.7 s  "Drop the ladder at my uncle's"
+         Where is your uncle's?
+1.7 s  "Delete the viewpoint mission"
+         Delete "Find the harbour viewpoint"?
+
+You can undo this from the notice that follows.
+
+Delete
+Keep it
+  ✓  1 [real] › tests/journeys/live.spec.ts:46:1 › a day with the real AI (23.1s)
+
+  1 passed (25.4s)
+```
+<!-- end -->

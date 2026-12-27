@@ -35,7 +35,11 @@ async function say(page: Page, words: string) {
     )
     .toBe(true);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  const answer = await line(page).innerText();
+  // A question that waits for a yes stands in its dialog, and nowhere else.
+  const answer = await line(page)
+    .or(page.getByRole("alertdialog"))
+    .first()
+    .innerText();
   console.log(`${seconds} s  "${words}"\n         ${answer}`);
 }
 

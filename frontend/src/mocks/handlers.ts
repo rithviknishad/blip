@@ -90,13 +90,17 @@ export function createHandlers(db: MockDb): HttpHandler[] {
 
   /** One that is there is given as it is, and one that failed is tried again. */
   function askForArea(cell: Cell, name: string) {
+    const now = new Date().toISOString();
     const old = db.state.areas.find((area) => area.cell === cell);
     if (old) {
       if (old.state === "failed")
-        Object.assign(old, { state: "waiting", error: null });
+        Object.assign(old, {
+          state: "waiting",
+          error: null,
+          modified_date: now,
+        });
       return old;
     }
-    const now = new Date().toISOString();
     const area: AreaRead = {
       id: crypto.randomUUID(),
       cell,
