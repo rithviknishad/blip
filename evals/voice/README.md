@@ -100,3 +100,7 @@ To add a phrase, add an object and run `python3 -I -m unittest discover -s evals
 They are in `.recordings/`, which is not in git. What exists is not made again: delete a file to get a new one.
 
 Results are in `results/`, one file for each run, with the words that were heard. Runs with the fake provider are not in git.
+
+## Last result
+
+2026-12-26, with the settings of the app. Quiet: 80 of 80 right. Loud street: 59 of 80, and all the wrong ones were misheard. With the street 10 dB below the voice instead of 3: 73 of 80. No session option brought the loud street to 90%. See `docs/evidence/phase-2/2f.md`.
