@@ -2,6 +2,7 @@ import {
   devices,
   expect,
   test,
+  type Locator,
   type Page,
   type TestInfo,
 } from "@playwright/test";
@@ -41,6 +42,20 @@ const VALLEY: [number, number] = [10.72, 46.68];
 /** `--route` in tokens.css. The line has at least so many pixels. Without it there are none. */
 const ROUTE = "#ff6b5e";
 const LINE = 300;
+
+/**
+ * Closes the voice panel, or finds it closed: it goes by itself when nobody has said
+ * anything for 8 seconds, and a slow machine needs that long to look at the screen.
+ */
+async function closePanel(panel: Locator) {
+  await expect(async () => {
+    if (await panel.isVisible())
+      await panel
+        .getByRole("button", { name: "Close" })
+        .click({ timeout: 2_000 });
+    await expect(panel).toBeHidden({ timeout: 2_000 });
+  }).toPass();
+}
 
 /* What is heard ---------------------------------------------------------- */
 
@@ -360,7 +375,7 @@ test("everything together: a day with all of its parts", async ({
       await notice(page).getByRole("button", { name: "Undo" }).click();
       await expect(notice(page, "Undone")).toBeVisible();
       await expect(markers(page)).toHaveCount(count);
-      await panel.getByRole("button", { name: "Close" }).click();
+      await closePanel(panel);
       await expect(bar(page)).toBeVisible();
     });
   }
@@ -498,7 +513,7 @@ test.describe("no two parts cover each other", MOCK, () => {
       await expect(bar(page)).toBeHidden();
       await expect(page.locator(".card:visible")).toHaveCount(isWide ? 1 : 0);
       await expectClear("the voice panel and a notice");
-      await panel.getByRole("button", { name: "Close" }).click();
+      await closePanel(panel);
 
       await page.context().setOffline(true);
       await expect(page.getByText("Offline.").first()).toBeVisible();
