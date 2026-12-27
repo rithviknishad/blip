@@ -22,7 +22,7 @@ Alerts belong in the pocket. Alerts near a place need a native app (ADR 0017): a
 
 ## Evidence
 
-None yet. The packet proves it against a push service of its own.
+`docs/evidence/phase-4/4e.md`: against a push service of its own, the message arrives, decrypts and says the right thing, once, also after a restart. Not tried: a real phone, and the services of Apple, Google, Mozilla and Microsoft.
 
 ## Consequences
 

@@ -128,6 +128,36 @@ export const bodies = {
     name: z.string().min(1).max(60),
     read_only: z.boolean().default(false),
   }),
+  alertSettings: z
+    .strictObject({
+      minutes_before: z.literal([5, 15, 30]),
+      quiet_from: time,
+      quiet_to: time,
+    })
+    .partial(),
+  alertPlan: z
+    .array(
+      z.strictObject({
+        mission_id: z.uuid(),
+        occurrence_date: date,
+        kind: z.enum(["starts", "opens", "overdue"]),
+        at: z.iso.datetime({ offset: true }),
+        about: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+      }),
+    )
+    .max(60)
+    .refine((plan) => {
+      const keys = plan.map(({ mission_id, kind, about }) =>
+        [mission_id, kind, about.slice(0, 10)].join(),
+      );
+      return new Set(keys).size === plan.length;
+    }, "Send one alert for each mission and kind on a day."),
+  subscription: z.strictObject({
+    endpoint: z.url(),
+    keys: z.strictObject({ p256dh: z.string(), auth: z.string() }),
+    expirationTime: z.number().nullish(),
+  }),
+  alertTest: z.strictObject({ mission_id: z.uuid().nullable().default(null) }),
   login: z.strictObject({ username: z.string(), password: z.string() }),
   refresh: z.strictObject({ refresh: z.string() }),
   aiCommand: z.strictObject({

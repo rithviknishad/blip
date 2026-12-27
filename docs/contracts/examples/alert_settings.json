@@ -1,0 +1,7 @@
+{
+  "minutes_before": 15,
+  "quiet_from": "22:00",
+  "quiet_to": "07:00",
+  "devices": 1,
+  "public_key": "example-public-key"
+}

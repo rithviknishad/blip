@@ -52,6 +52,7 @@ What an agent can count on:
 - A call is all or nothing. Only when an answer never came can a part of it be done, and then the error says so.
 - The same call again within 10 minutes is a repeat, and is not done twice.
 - An error is one sentence that says what to do.
+- After a change, the alerts on the person's phone follow the new day.
 
 What it never gets: positions, notes, and when you arrived somewhere. The API itself leaves them out for a key, so an agent that asks it without this server doesn't get them either. It also can't replace notes that it can't see. Titles, names and addresses are marked as data, because a title could hold words that look like an order.
 

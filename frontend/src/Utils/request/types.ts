@@ -8,7 +8,7 @@ export type QueryParams = Record<
   QueryParamValue | readonly QueryParamValue[]
 >;
 
-export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface ApiRoute<TData = unknown, TBody = unknown> {
   path: string;

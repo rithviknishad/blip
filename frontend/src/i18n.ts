@@ -15,6 +15,7 @@ export const NAMESPACES = [
   "director",
   "voice",
   "settings",
+  "alerts",
   "agents",
   "auth",
 ] as const;

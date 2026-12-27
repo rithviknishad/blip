@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "blip.world",
     "blip.ai",
     "blip.area",
+    "blip.alerts",
     "blip.contracts",
 ]
 
@@ -161,6 +162,21 @@ BLIP_PLANET_BUILDS_URL = env(
     default="https://build-metadata.protomaps.dev/builds.json",
 )
 BLIP_PLANET_URL = env("BLIP_PLANET_URL", default="https://build.protomaps.com")
+
+# Alerts (ADR 0028). A subscription names the push service of its browser, and the server
+# sends requests there, so any other address is refused. `*` stands for any subdomain.
+BLIP_PUSH_SERVICES = env.list(
+    "BLIP_PUSH_SERVICES",
+    default=[
+        "https://*.push.apple.com",
+        "https://fcm.googleapis.com",
+        "https://*.push.services.mozilla.com",
+        "https://*.notify.windows.com",
+    ],
+)
+# Whom a push service can ask when something is wrong. It wants a mailto: or an https:
+# address, and gets it with every alert, so by default it names nobody.
+BLIP_PUSH_CONTACT = env("BLIP_PUSH_CONTACT", default="mailto:nobody@example.com")
 
 # LOGGING
 # ------------------------------------------------------------------------------

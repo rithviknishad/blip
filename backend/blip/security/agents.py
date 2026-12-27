@@ -12,6 +12,7 @@ from blip.utils.exceptions import InvalidFieldError
 
 READ = frozenset({"GET"})
 WRITE = frozenset({"GET", "POST", "PATCH", "DELETE"})
+REPLACE = frozenset({"PUT"})
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,9 @@ DOORS = {
     "area-list": Door(),
     "ai-command": Door(WRITE),
     "ai-status": Door(),
+    # An agent that changes the day changes what the phone tells. A key that is read only
+    # sends nothing but GET. Which phone that is, and where, no key gets to know.
+    "alert-plan": Door(REPLACE),
 }
 
 # Fields that say where somebody is or lives, or hold what only they may read. A new field

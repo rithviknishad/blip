@@ -9,6 +9,7 @@ Kubernetes. It is made for one person: one installation, one account.
 | `api` | Django. Reached only through `web` |
 | `mcp` | Lets agents such as Claude Code work with Blip, at `/mcp`. See [mcp/README.md](../mcp/README.md) |
 | `maps` | The image of `api` again. Cuts the map, and needs the internet. See "The map" |
+| `alerts` | The image of `api` again. Sends each alert to your phone at its minute, and needs the internet. See "Alerts" |
 | `db`, `redis` | Postgres 17 keeps the data. Redis keeps nothing on disk |
 | `backup` | Runs when asked, or every night. Encrypts a copy of the database and puts it where you say |
 
@@ -114,6 +115,14 @@ docker compose logs maps
 
 **Where it opens.** Set `BLIP_MAP_CENTER` and `BLIP_MAP_ZOOM`. Everybody who can open the page can
 read them, so take the middle of your city, never your home.
+
+## Alerts
+
+Switch them on in the app, under Settings, Alerts, on each device. An iPhone shows them only for
+an app on its home screen. The server has to reach the push service of the browser over HTTPS:
+`web.push.apple.com`, `fcm.googleapis.com`, `updates.push.services.mozilla.com` or one below
+`notify.windows.com`. It sees that
+something was sent, and when. What it says is encrypted for your device.
 
 ## Kubernetes
 
@@ -224,12 +233,12 @@ docker compose run --rm --user "$(id -u)" -v "$PWD/blip-age.txt:/key.txt:ro" -e 
 With Kubernetes, run the same image on your computer, and reach the database with
 `kubectl -n blip port-forward statefulset/blip-postgres 15432:5432`.
 
-It prints the name of the new database. Stop the two parts that use the database, give the new
-database the name of the old one, and start them again. With Kubernetes, scale `blip-api` and
-`blip-maps` to 0 and back to 1.
+It prints the name of the new database. Stop the three parts that use the database, give the new
+database the name of the old one, and start them again. With Kubernetes, scale `blip-api`,
+`blip-maps` and `blip-alerts` to 0 and back to 1.
 
 ```
-docker compose stop api maps
+docker compose stop api maps alerts
 docker compose exec db psql -U blip -d postgres \
   -c 'ALTER DATABASE blip RENAME TO blip_old' -c 'ALTER DATABASE <new name> RENAME TO blip'
 docker compose up -d
@@ -250,7 +259,7 @@ unlocked as an area, delete that line and the file.
 
 | Script | What it does |
 |---|---|
-| `deploy/check.sh` | Starts Blip with the Compose file, cuts a map out of a tiny planet, sends an agent in, and uses Blip in a browser in both ways, one address and two |
+| `deploy/check.sh` | Starts Blip with the Compose file, cuts a map out of a tiny planet, sends an agent in, sends an alert to a push service of its own, and uses Blip in a browser in both ways, one address and two |
 | `deploy/check-cluster.sh` | Follows "Kubernetes" above on a small cluster inside Docker |
 
 Both have their own names and ports, and remove what they started.

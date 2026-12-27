@@ -1,0 +1,31 @@
+{
+  "title": "Alerts",
+  "on": "On for this device",
+  "off": "Off for this device",
+  "device": "Alerts on this device",
+  "what": "Before a main mission starts, when a locked one opens for a short time, and when one is overdue. Also with the phone locked.",
+  "before": "Before a start",
+  "minutes": "{{minutes}} min",
+  "quiet": "Quiet hours",
+  "quiet_from": "From",
+  "quiet_to": "To",
+  "quiet_hint": "In these hours you hear only about a mission that starts in them.",
+  "test": "Send a test",
+  "test_sent": "On its way. It takes a few seconds.",
+  "home_screen": "On an iPhone, Blip needs to be on your home screen first. Tap Share, then \"Add to Home Screen\", and open Blip from there.",
+  "denied_app": "Your device blocks alerts from Blip. Open its settings, then Notifications, then Blip, and allow them.",
+  "denied_browser": "This browser blocks alerts from Blip. Tap the icon next to the address, and allow notifications.",
+  "unsupported": "This browser can't show alerts.",
+  "need_connection": "Alerts need a connection to change.",
+  "failed": "That didn't work. Try again.",
+  "load_failed": "Your alerts didn't load.",
+  "notice": {
+    "starts": "Starts at {{time}}",
+    "opens": "Open now, until {{time}}",
+    "overdue": "Was due at {{time}}",
+    "overdue_day": "Was due on {{day}}",
+    "overdue_day_time": "Was due on {{day}}, {{time}}",
+    "test": "This is a test. Alerts look like this.",
+    "done": "Done"
+  }
+}

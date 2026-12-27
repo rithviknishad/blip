@@ -1,3 +1,4 @@
+import { alertDevice } from "@/alerts/device";
 import { mapThemeSettingAtom, type MapTheme } from "@/atoms/map";
 import { aiOnAtom, startFlatAtom } from "@/atoms/settings";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
@@ -48,7 +49,7 @@ function zonesWith(saved: string): string[] {
 
 /** Look, timezone, AI and signing out. Packet 1M. */
 export function SettingsSheet() {
-  const { t } = useTranslation(["settings", "agents", "common"]);
+  const { t } = useTranslation(["settings", "alerts", "agents", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -72,6 +73,7 @@ export function SettingsSheet() {
     refetchOnMount: "always",
   });
   const status = aiStatus.isError ? undefined : aiStatus.data;
+  const { data: device } = useQuery(alertDevice);
 
   const zones = useMemo(() => (me ? zonesWith(me.timezone) : []), [me]);
 
@@ -156,6 +158,26 @@ export function SettingsSheet() {
                   onCheckedChange={setStartFlat}
                 />
               </div>
+            </div>
+
+            <div data-row className={block}>
+              <Link
+                to="/settings/alerts"
+                className={cn(inline, "rounded-md focus-ring")}
+              >
+                <span className="grid min-w-0 gap-0.5">
+                  <span className={name}>{t("alerts:title")}</span>
+                  {device && (
+                    <span className="text-sm text-ink-soft">
+                      {device.state === "on" ? t("alerts:on") : t("alerts:off")}
+                    </span>
+                  )}
+                </span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4.5 shrink-0 text-ink-faint"
+                />
+              </Link>
             </div>
 
             <section data-row aria-labelledby={ids.ai} className={block}>

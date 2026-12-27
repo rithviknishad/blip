@@ -54,6 +54,11 @@ describe("the mock server", () => {
     missions: [],
     places: [],
   };
+  const subscription = {
+    endpoint: "https://push.example/one",
+    expirationTime: null,
+    keys: { p256dh: "key", auth: "secret" },
+  };
   const bodies: Record<string, object> = {
     auth_login: { username: "player", password: "any" },
     auth_token_refresh: { refresh: "mock-refresh.a" },
@@ -81,6 +86,18 @@ describe("the mock server", () => {
     event_undo: { scope: "event" },
     area_create: { cell: "10/1/2" },
     area_partial_update: { name: "New" },
+    alert_settings_update: { minutes_before: 5 },
+    alert_plan: [
+      {
+        mission_id: id,
+        occurrence_date: "2026-12-28",
+        kind: "starts",
+        at: "2026-12-28T00:55:00Z",
+        about: "2026-12-28T06:40",
+      },
+    ],
+    alert_subscription_create: subscription,
+    alert_subscription_test: { mission_id: id },
   };
   const send = (method: string, path: string, body?: object) =>
     fetch(`http://api.test${path}`, {
@@ -110,15 +127,23 @@ describe("the mock server", () => {
       const token = (await made.json()) as { id: string };
       const asked = await send("POST", "/api/v1/area/", bodies.area_create);
       const area = (await asked.json()) as { id: string };
+      const subscribed = await send(
+        "POST",
+        "/api/v1/alert/subscription/",
+        subscription,
+      );
+      const browser = (await subscribed.json()) as { id: string };
       const target = path.includes("/event/")
         ? event.id
         : path.includes("/token/")
           ? token.id
           : path.includes("/area/")
             ? area.id
-            : path.includes("/place/")
-              ? placeId
-              : id;
+            : path.includes("/subscription/")
+              ? browser.id
+              : path.includes("/place/")
+                ? placeId
+                : id;
       const query = operation === "place_search_external" ? "?q=a" : "";
       const response = await send(
         method,

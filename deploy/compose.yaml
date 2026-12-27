@@ -11,7 +11,7 @@ x-common: &common
   read_only: true
   tmpfs: [/tmp]
 
-# For the two parts that run the code of the API.
+# For the three parts that run the code of the API.
 x-django: &django
   DJANGO_SETTINGS_MODULE: config.settings.production
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?fill it in .env}
@@ -20,6 +20,8 @@ x-django: &django
   REDIS_URL: redis://redis:6379
   BLIP_AREA_MAX_COUNT: ${BLIP_AREA_MAX_COUNT:-40}
   BLIP_AREA_TOTAL_MB: ${BLIP_AREA_TOTAL_MB:-2000}
+  BLIP_PUSH_SERVICES: ${BLIP_PUSH_SERVICES:-https://*.push.apple.com,https://fcm.googleapis.com,https://*.push.services.mozilla.com,https://*.notify.windows.com}
+  BLIP_PUSH_CONTACT: ${BLIP_PUSH_CONTACT:-mailto:nobody@example.com}
 
 services:
   web:
@@ -102,6 +104,17 @@ services:
       BLIP_PLANET_URL: ${BLIP_PLANET_URL:-https://build.protomaps.com}
       BLIP_PLANET_BUILDS_URL: ${BLIP_PLANET_BUILDS_URL:-https://build-metadata.protomaps.dev/builds.json}
     volumes: ["./map:/srv/tiles"]
+    healthcheck: { disable: true } # the one of the image asks the API
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Tells your phone what is next, at its minute. Nothing does while it is stopped.
+  alerts:
+    <<: *common
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.1.0}
+    build: ../backend
+    command: [python, manage.py, send_alerts]
+    environment: *django
     healthcheck: { disable: true } # the one of the image asks the API
     depends_on:
       db: { condition: service_healthy }

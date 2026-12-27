@@ -1,3 +1,4 @@
+import { Alerts } from "@/alerts/Alerts";
 import { ConfirmDialog } from "@/components/Common/ConfirmDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
@@ -13,6 +14,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Alerts />
       <ConfirmDialog />
       <Toaster />
     </QueryClientProvider>

@@ -125,6 +125,22 @@ const once = await call("list_missions", { text: "same moment" });
 assert.equal(once.total, 1);
 ok("the same call twice at the same moment added one mission");
 
+// The phone is told about it at the new time: check-real.sh looks into the plan.
+const boat = await call("add_missions", {
+  missions: [
+    {
+      title: "Call the boatyard",
+      kind: "main",
+      starts_on: new Date(Date.now() + 2 * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+      window_start: "12:00",
+    },
+  ],
+});
+const moved_to = { mission_id: boat.missions[0].id, window_start: "13:00" };
+assert.equal((await call("update_mission", moved_to)).changed, true);
+
 const found = await call("search_places", { query: "lantern" });
 const saved = await call("save_place", {
   name: "Noodles",

@@ -8,6 +8,7 @@ resources:
   - api.yaml
   - web.yaml
   - maps.yaml
+  - alerts.yaml
   - mcp.yaml
   - postgres.yaml
   - redis.yaml
