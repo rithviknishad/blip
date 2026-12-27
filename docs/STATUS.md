@@ -15,17 +15,17 @@ On 2026-12-26 the user approved Phase 0, with one change: no interface text in M
 | 2G Join up voice | Merged | `2g.md` | By the orchestrator |
 | The quiet look | Merged | `docs/evidence/phase-2/look/` | ADR 0026 |
 | 3A Arrival | Merged | `docs/evidence/phase-3/3a.md` | By the orchestrator |
-| 3B Where I have been | | `3b.md` | |
+| 3B Where I have been | Merged | `3b.md` | The glow was 300 to 600 m wide, made finer |
 | 3C Progress, 3D Changes without a connection | Merged | `3c.md`, `3d.md` | The queue stood in the way of agents, moved |
-| 3E Join up the game layer | | `3e.md` | |
-| 3F Side missions | | `3f.md` | |
-| 3G The line follows the roads | | `3g.md` | |
+| 3E Join up the game layer | Merged | `3e.md` | By the orchestrator |
+| 3F Side missions | Merged | `3f.md` | It sent a rounded position to a search service. Taken out, because ADR 0013 asks for a yes |
+| 3G The line follows the roads | Merged | `3g.md` | The distance stood twice on the map, fixed |
 | 3H World map | Merged | `3h.md` | Streets vanished without a network when an area lay on the old city file, fixed |
 | 3I Areas API | Merged | `3i.md` | Areas whose file is lost after a restore, fixed |
-| 3J Unlock an area | | `3j.md` | |
-| 3K Areas ahead of time | | `3k.md` | |
+| 3J Unlock an area | Merged | `3j.md` | Unlocking by voice never worked with the real AI, fixed in 3K |
+| 3K Areas ahead of time | Merged | `3k.md` | An agent could read the names of all areas, closed |
 | 3L Agents over MCP | Merged | `3l.md`, `3l-fixes.md` | 11 findings, 4 of them high, all fixed |
-| 4E Alerts by time | | `docs/evidence/phase-4/4e.md` | |
+| 4E Alerts by time | Merged | `docs/evidence/phase-4/4e.md` | Every alert named the repo of a person, now nobody |
 
 The full check after each merge is in `docs/evidence/phase-3/merges.md`.
 
@@ -97,6 +97,8 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-26 | `docs/design/`: tokens, `hud.css`, map styles, README | The quiet look (ADR 0026). Panels that need no blur, smaller names on the map, a listening panel of one row | The user asked for clean, sharp and minimal |
 | 2026-12-26 | `docs/contracts/`: areas, tokens of agents, `arrive`, `counted=true` with `kind`, null for what a key may not see | The world map, agents, arrival, progress | ADRs 0025 and 0027, 3A, 3C |
 | 2026-12-26 | `frontend/src/commands/`: `schemas.ts`, `policy.ts`, `registry.ts`, `dispatch.ts`, `types.ts`, `index.ts` | `AiCommandName`, `ONLY_FROM`, `changesToConfirm`, and `withQueue`, which gives the queue to the app and not to agents | 2C, 3A, 3D, 3L |
+| 2026-12-27 | `docs/contracts/`: `ai/suggest/`, `free_minutes`, alerts, `area/by_name/`, three commands for areas | Side missions, alerts, unlocking | 3F, 3J, 3K, 4E |
+| 2026-12-27 | `docs/design/`: `hud.css`, README, messages | Notices and suggestions no longer cover the map buttons. The settings have three groups. "Varies" for "Different every day" | The second look at the whole design |
 | 2026-12-26 | `frontend/src/voice/types.ts`, `backend/config/settings/`, `scripts/check_repo.py` | The listening service may start with its session on the way. New settings. `mcp/` is checked too | 2E, 2A, 3L |
 
 ## Known limits

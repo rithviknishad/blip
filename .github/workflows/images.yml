@@ -1,4 +1,4 @@
-# Publishes the images of a version. Push a tag such as v0.1.0 to start it.
+# Publishes the images of a version. Push a tag such as v0.2.0 to start it.
 # In a fork, they go to the packages of the fork's owner.
 name: images
 on:

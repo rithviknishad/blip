@@ -2,9 +2,20 @@
 
 A map that makes real life feel like a game. Real tasks appear as missions where they happen, and an AI director says what is next.
 
-Built for one person, on an iPhone first and a desktop second. See [BUILD.md](BUILD.md) for the plan, [docs/STATUS.md](docs/STATUS.md) for progress and [AGENTS.md](AGENTS.md) for how to work on it.
+| | |
+|---|---|
+| ![Blip on a phone, at sunset](docs/evidence/phase-3/look/phone.jpg) | ![Blip on a computer, at night](docs/evidence/phase-3/look/desktop.jpg) |
 
-To see the idea, open [docs/design/prototype/prototype.html](docs/design/prototype/prototype.html) in a browser. It works offline.
+- **Say it or type it.** "Drop the parcel after four, then buy stamps" becomes two missions on the map. Talk in English, Malayalam or a mix.
+- **One next thing.** Missions open, wait for each other and close with real opening hours. Blip says which one comes first, and why.
+- **A world to unlock.** The whole Earth is there under a mist. Unlock a city and its streets light up, also offline.
+- **The way there.** A line along real streets, worked out on your phone.
+- **Side missions.** With an hour free, Blip shows a few nice places nearby. Nothing is added without a tap.
+- **Alerts** at the right time, with quiet hours.
+- **Agents.** Claude Code and others can plan your day with you, over [MCP](mcp/README.md).
+- **Yours.** It runs on your own machine. Your position never leaves your device, and no AI ever sees a coordinate.
+
+Built for one person, on an iPhone first and a desktop second. See [BUILD.md](BUILD.md) for the plan, [docs/STATUS.md](docs/STATUS.md) for progress and [AGENTS.md](AGENTS.md) for how to work on it.
 
 ## Run it
 

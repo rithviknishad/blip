@@ -156,14 +156,14 @@ which `blip-web` reads, so both run on the same machine of the cluster. For more
 that, make the volume bigger in the overlay before the first install, and set
 `BLIP_AREA_TOTAL_MB` in `settings.env`.
 
-The images are built for amd64 and arm64, by GitHub, for each tag such as `v0.1.0`. To use your own registry, set `images` in the
+The images are built for amd64 and arm64, by GitHub, for each tag such as `v0.2.0`. To use your own registry, set `images` in the
 overlay (or `BLIP_IMAGES` in `.env`), and build from the root of the repo:
 
 ```
-docker buildx build --platform linux/amd64,linux/arm64 --push -f deploy/web/Dockerfile --build-arg VERSION=0.1.0 -t registry.example.com/blip-web:0.1.0 .
-docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-api:0.1.0 backend
-docker buildx build --platform linux/amd64,linux/arm64 --push -f mcp/Dockerfile --build-arg VERSION=0.1.0 -t registry.example.com/blip-mcp:0.1.0 .
-docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-backup:0.1.0 deploy/backup
+docker buildx build --platform linux/amd64,linux/arm64 --push -f deploy/web/Dockerfile --build-arg VERSION=0.2.0 -t registry.example.com/blip-web:0.2.0 .
+docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-api:0.2.0 backend
+docker buildx build --platform linux/amd64,linux/arm64 --push -f mcp/Dockerfile --build-arg VERSION=0.2.0 -t registry.example.com/blip-mcp:0.2.0 .
+docker buildx build --platform linux/amd64,linux/arm64 --push -t registry.example.com/blip-backup:0.2.0 deploy/backup
 ```
 
 ## Secrets with sops
