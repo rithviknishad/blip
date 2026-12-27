@@ -16,6 +16,9 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { signOut } from "@/lib/router/auth";
 import { cn } from "@/lib/utils";
+import { ForgetToo } from "@/map/visited/ForgetToo";
+import { memory } from "@/map/visited/memory";
+import { VisitedRow } from "@/map/visited/VisitedRow";
 import type { UserRead } from "@/types/user/user";
 import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
@@ -48,13 +51,14 @@ function zonesWith(saved: string): string[] {
 
 /** Look, timezone, AI and signing out. Packet 1M. */
 export function SettingsSheet() {
-  const { t } = useTranslation(["settings", "agents", "common"]);
+  const { t } = useTranslation(["settings", "agents", "visited", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
   const waiting = useWaiting();
   const ids = { look: useId(), timezone: useId(), ai: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
+  const [forgetToo, setForgetToo] = useState(false);
   const [saving, setSaving] = useState(false);
   // Set when the user signs out, so an answer still on its way changes nothing.
   const left = useRef(false);
@@ -78,6 +82,11 @@ export function SettingsSheet() {
   const close = () => void navigate({ to: "/" });
 
   const leave = async () => {
+    try {
+      if (forgetToo) await memory.forgetAndClose();
+    } catch {
+      return void toast.error(t("visited:failed"));
+    }
     left.current = true;
     await waiting.discard();
     await signOut();
@@ -212,6 +221,10 @@ export function SettingsSheet() {
             </div>
 
             <div data-row className={block}>
+              <VisitedRow />
+            </div>
+
+            <div data-row className={block}>
               <Link
                 to="/settings/agents"
                 className={cn(inline, "rounded-md focus-ring")}
@@ -270,6 +283,7 @@ export function SettingsSheet() {
                   </span>
                 )}
               </AlertDialogDescription>
+              <ForgetToo checked={forgetToo} onCheckedChange={setForgetToo} />
               <AlertDialogFooter>
                 <Button
                   variant="danger"

@@ -9,6 +9,7 @@ import type mission from "../public/locale/en/mission.json";
 import type place from "../public/locale/en/place.json";
 import type progress from "../public/locale/en/progress.json";
 import type settings from "../public/locale/en/settings.json";
+import type visited from "../public/locale/en/visited.json";
 import type voice from "../public/locale/en/voice.json";
 
 declare module "i18next" {
@@ -25,6 +26,7 @@ declare module "i18next" {
       place: typeof place;
       progress: typeof progress;
       settings: typeof settings;
+      visited: typeof visited;
       voice: typeof voice;
     };
   }

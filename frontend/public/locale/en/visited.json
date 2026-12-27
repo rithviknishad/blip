@@ -1,0 +1,21 @@
+{
+  "title": "Where you've been",
+  "size": "{{size}} km² discovered",
+  "nothing": "Nothing discovered yet",
+  "discovered": "Discovered: {{place}}",
+  "more_one": "{{count}} more",
+  "more_other": "{{count}} more",
+  "mark": "Discovered",
+  "record": "Remember where I go",
+  "private": "It stays on this device. Blip never sends it.",
+  "broken": "This device can't keep it. Nothing is remembered.",
+  "export": "Save as a file",
+  "delete": "Delete",
+  "delete_ask": "Delete where you've been?",
+  "delete_body": "The glow leaves the map. You can't undo this.",
+  "delete_yes": "Delete it",
+  "keep": "Keep it",
+  "deleted": "Where you've been is deleted",
+  "failed": "That didn't work. Try again.",
+  "sign_out_too": "Also delete where I've been"
+}

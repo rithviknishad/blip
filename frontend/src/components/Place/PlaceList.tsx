@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { distanceText } from "@/lib/format";
 import { metresBetween } from "@/lib/geo";
 import { cn } from "@/lib/utils";
+import { DiscoveredMark } from "@/map/visited/DiscoveredMark";
 import type { PlaceRead } from "@/types/place/place";
 import { queries } from "@/Utils/request/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -107,7 +108,10 @@ function PlaceRow({
     >
       <CategoryTile category={place.category} />
       <span className="g">
-        <span className="n">{place.name}</span>
+        <span className="n flex items-center gap-1.5">
+          <span className="truncate">{place.name}</span>
+          <DiscoveredMark place={place} />
+        </span>
         <span className="s truncate">
           {hours.join("; ") || t("hours_always")}
         </span>
