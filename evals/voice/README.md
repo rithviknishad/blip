@@ -41,7 +41,7 @@ Exit codes: 0 passed, 1 under 90 % right or stopped at the limit, 2 a file or an
 
 The recordings here are computer voices. Only your own voice says how well it works for you.
 
-1. Pick phrases. All 41 are best, but a few are fine: the others are left out. The English ones are in `phrases.json`. What the others mean is in the table below, so nobody has to read Malayalam. To hear one, play `.recordings/<ID>--v0.wav`.
+1. Pick phrases. All 46 are best, but a few are fine: the others are left out. The English ones are in `phrases.json`. What the others mean is in the table below, so nobody has to read Malayalam. To hear one, play `.recordings/<ID>--v0.wav`.
 2. Say each one in your own way, and record it on your phone. Voice Memos works. Leave half a second of silence at both ends. Keep the days, times and names as they are. For a `mix` one, use as much English as you would. If your words differ from ours, the share of wrong words says nothing, but right and wrong still do.
 3. Name each file after the ID of its phrase: `ml-stamps-after-ten.m4a`. For a second try, add two dashes and anything: `ml-stamps-after-ten--bus-stop.m4a`.
 4. Keep them in a folder **outside of the repo**, such as `~/blip-recordings`. The program refuses a folder that is inside of a repo.
@@ -64,6 +64,7 @@ The recordings go to the listening service, as your voice does when you use the 
 | `ml-delete-filter` | Delete the mission to change the water filter |
 | `ml-take-that-back` | Not what you just did, make it as it was |
 | `ml-what-now` | What should I do now? |
+| `ml-festival-later` | The lantern festival is two days later |
 | `mix-vegetables-tomorrow-six` | Buy vegetables from the night market tomorrow evening at six |
 | `mix-envelopes-after-four` | Go to the post office tomorrow after four and buy envelopes |
 | `mix-ferry-friday-nine` | Make Friday's ferry nine at night |
@@ -77,10 +78,11 @@ The recordings go to the listening service, as your voice does when you use the 
 | `mix-take-me` | Let's go to the gallery, show me directions |
 | `mix-chores` | Show me all my chores |
 | `mix-what-now-hour` | I have one hour free, what now? |
+| `mix-festival-tea` | Tea has to go on the packing list for the festival too |
 
 ## The phrases
 
-`phrases.json` holds 41 phrases: 15 English, 13 Malayalam and 13 mixed. Each has `id`, `language`, `spoken`, `now`, `events` and `expect`. `spoken` is what is said, so numbers are written in words. `now` is the local time in the sample world. `expect` has the form of `evals/director/README.md`. Every command is used at least once, and so is every kind of time: a clock time, "after", "before", tomorrow, a weekday and a whole week.
+`phrases.json` holds 46 phrases: 18 English, 14 Malayalam and 14 mixed. Each has `id`, `language`, `spoken`, `now`, `events` and `expect`. With `"chapter": true` the sample chapter is in its world. `spoken` is what is said, so numbers are written in words. `now` is the local time in the sample world. `expect` has the form of `evals/director/README.md`. Every command is used at least once, and so is every kind of time: a clock time, "after", "before", tomorrow, a weekday and a whole week.
 
 Everything is the invented sample world in `docs/contracts/sample-world.json`, or invented with its naming.
 
@@ -104,3 +106,5 @@ Results are in `results/`, one file for each run, with the words that were heard
 ## Last result
 
 2026-12-26, with the settings of the app. Quiet: 80 of 80 right. Loud street: 59 of 80, and all the wrong ones were misheard. With the street 10 dB below the voice instead of 3: 73 of 80. No session option brought the loud street to 90%. See `docs/evidence/phase-2/2f.md`.
+
+2026-12-27, only the five phrases about chapters, in a quiet room: 10 of 10 recordings right. See `results/2026-12-27-clean-chapters.json`.

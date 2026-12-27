@@ -17,8 +17,10 @@ sys.path.append(str(HERE.parent / "director"))
 import grade  # noqa: E402
 
 LANGUAGES = {"en": "English", "ml": "Malayalam", "mix": "Mixed"}
-AT_LEAST = {"en": 14, "ml": 13, "mix": 13}
+AT_LEAST = {"en": 18, "ml": 14, "mix": 14}
 KEYS = {"id", "language", "spoken", "now", "events", "expect"}
+# Whether the sample chapter is in the world of the phrase.
+MAY_HAVE = {"chapter"}
 MALAYALAM = re.compile(r"[\u0d00-\u0d7f]")
 LATIN = re.compile(r"[A-Za-z]")
 # How each kind of time is said. Every one of them has to be in the set.
@@ -38,7 +40,7 @@ def load():
 
 def check_one(phrase, index):
     where = phrase.get("id", f"#{index}")
-    if set(phrase) != KEYS:
+    if set(phrase) - MAY_HAVE != KEYS:
         return [f"{where}: it needs exactly {sorted(KEYS)}"]
     # A phrase is a request of the director evaluation, but for these two names.
     case = {**phrase, "text": phrase["spoken"], "group": grade.GROUPS[0]}

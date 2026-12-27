@@ -492,5 +492,69 @@
    "commands": [],
    "mission_id": {"any_of": [{"mission": "parcel"}, {"mission": "plants"}, {"mission": "gallery"}, {"mission": "viewpoint"}]}
   }
+ },
+ {
+  "id": "en-exam-month",
+  "language": "en",
+  "spoken": "All of January is my exam month. Make a chapter for it.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_chapter", "args": {"title": {"contains": "exam"}, "starts_on": "2027-01-01", "ends_on": "2027-01-31", "ref": {"any_of": ["new-1", null]}}}
+   ]
+  }
+ },
+ {
+  "id": "en-jacket-packed",
+  "language": "en",
+  "spoken": "The warm jacket is in the bag.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "chapter": true,
+  "expect": {
+   "commands": [
+    {"name": "tick_items", "args": {"chapter_id": {"chapter": "festival"}, "items": ["Warm jacket"]}}
+   ]
+  }
+ },
+ {
+  "id": "en-delete-festival",
+  "language": "en",
+  "spoken": "Delete the whole lantern festival, and all of its missions too.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "chapter": true,
+  "expect": {
+   "commands": [
+    {"name": "delete_chapter", "args": {"chapter_id": {"chapter": "festival"}, "with_missions": true}}
+   ]
+  }
+ },
+ {
+  "id": "ml-festival-later",
+  "language": "ml",
+  "spoken": "ലാന്റേൺ ഫെസ്റ്റിവൽ രണ്ട് ദിവസം വൈകും.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "chapter": true,
+  "expect": {
+   "commands": [
+    {"name": "move_chapter", "args": {"chapter_id": {"chapter": "festival"}, "days": 2}}
+   ]
+  }
+ },
+ {
+  "id": "mix-festival-tea",
+  "language": "mix",
+  "spoken": "Festival-ന്റെ packing list-ൽ tea കൂടി add ചെയ്യണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "chapter": true,
+  "expect": {
+   "commands": [
+    {"name": "update_chapter", "args": {"chapter_id": {"chapter": "festival"}, "checklist": ["Paper lanterns", "Camera with a full battery", "Warm jacket", {"contains": "tea"}]}}
+   ]
+  }
  }
 ]

@@ -24,10 +24,12 @@ interface Phrase {
   id: string;
   now: string;
   events: { mission: string; verb: string; date: string; time: string }[];
+  /** Whether the chapter of sample-chapter.json is there. */
+  chapter?: boolean;
 }
 
 function snapshotOf(phrase: Phrase) {
-  const { missions, places } = seed();
+  const { missions, places, chapters } = seed(phrase.chapter);
   const events = phrase.events.map((event, i) => {
     const id = sample.missions.find(({ key }) => key === event.mission)?.id;
     const mission = missions.find((m) => m.id === id);
@@ -49,6 +51,7 @@ function snapshotOf(phrase: Phrase) {
   const world = joinWorld({
     missions,
     places,
+    chapters,
     events,
     now: new Date(`${phrase.now}:00${OFFSET}`),
     timezone: sample.timezone,

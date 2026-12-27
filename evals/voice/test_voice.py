@@ -49,7 +49,7 @@ class PhrasesTest(unittest.TestCase):
             (set_on_first(events=[{"mission": "ferry"}]), "keys are mission, verb"),
             (set_on_first(expect={"commands": [{"name": "make_tea", "args": {}}]}), "make_tea"),
             (set_on_first(expect={"commands": [{"name": "skip", "args": {"mission_id": {"mission": "tea"}}}]}), "no mission 'tea'"),
-            (lambda copied: copied.pop(), "at least 13"),
+            (lambda copied: copied.pop(), "at least 14"),
         ):
             with self.subTest(said):
                 self.assertIn(said, self.broken(change))
@@ -143,7 +143,7 @@ class OwnRecordingsTest(unittest.TestCase):
             with redirect_stdout(io.StringIO()) as printed:
                 found = run.find_recordings(args, PHRASES)
         self.assertEqual([(p["id"], f.name) for p, f in found], [("en-chores", "en-chores--again.wav"), ("en-chores", "en-chores.m4a")])
-        self.assertIn("no recording of 40 phrases", printed.getvalue())
+        self.assertIn(f"no recording of {len(PHRASES) - 1} phrases", printed.getvalue())
 
 
 class ReportTest(unittest.TestCase):
