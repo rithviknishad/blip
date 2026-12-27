@@ -7,7 +7,7 @@ from pydantic import AfterValidator, Field, StringConstraints, WithJsonSchema
 
 from blip.area.cells import PATTERN, check_cell
 from blip.area.models import Area
-from blip.world.resources.base import ResourceSpec, UpdateSpec
+from blip.world.resources.base import ResourceSpec, Spec, UpdateSpec
 
 
 class AreaState(StrEnum):
@@ -28,7 +28,10 @@ Cell = Annotated[
     AfterValidator(check_cell),
     WithJsonSchema({"type": "string", "pattern": PATTERN, "examples": ["10/518/352"]}),
 ]
-AreaName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+NAME_LENGTH = 120
+AreaName = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=NAME_LENGTH)
+]
 
 
 class AreaCreateSpec(ResourceSpec):
@@ -38,6 +41,23 @@ class AreaCreateSpec(ResourceSpec):
 
     cell: Cell
     name: AreaName = ""
+
+
+class AreaByNameSpec(Spec):
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=2, max_length=NAME_LENGTH),
+    ] = Field(description="A city or a place, with its country: `Lisbon, Portugal`.")
+
+
+class AreaFoundSpec(Spec):
+    """
+    What the name was taken for, on the public map. No area is in it, also not that one is
+    there already: an agent may not find out where somebody's areas are.
+    """
+
+    name: str
+    address: str
 
 
 class AreaUpdateSpec(UpdateSpec):

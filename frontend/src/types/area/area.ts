@@ -36,3 +36,9 @@ export interface AreaCreate {
 }
 
 export type AreaUpdate = Partial<Pick<AreaRead, "name" | "is_home">>;
+
+/** What a name was taken for, on the public map. It says nothing about an area. */
+export interface AreaFound {
+  name: string;
+  address: string;
+}

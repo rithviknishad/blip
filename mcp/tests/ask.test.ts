@@ -1,5 +1,12 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
-import { FERRY, PARCEL, start, type Agent, type World } from "./setup.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  FERRY,
+  PARCEL,
+  place,
+  start,
+  type Agent,
+  type World,
+} from "./setup.ts";
 
 let world: World;
 let agent: Agent;
@@ -225,30 +232,82 @@ it("never deletes, never takes a position, and never does half", async () => {
   }
 });
 
-it("leaves parts of the map to the app, and says so", async () => {
-  const unlock = { name: "unlock_area", args: { place_name: "Lisbon" } };
+it("leaves what a key may not change on the map to the app, and says so", async () => {
   const [fine] = commands;
-  const APP = /^Only the app unlocks or removes a part of the map\./;
+  const APP = /^Only the app does this with a part of the map\./;
+  // The ground around a saved place would say roughly where it is.
+  const around = { name: "unlock_area", args: { place_id: place(2) } };
 
-  reply = { commands: [unlock], reply: "Lisbon is on its way." };
+  reply = { commands: [around], reply: "It is on its way." };
   const alone = await agent.ok("ask_blip", { text });
   expect(alone.changed).toBe(false);
   expect(alone.not_here).toMatch(APP);
   expect(alone.says).toBeUndefined();
   expect(alone.would_do).toBeUndefined();
 
-  reply = { commands: [fine, unlock], reply: "Lisbon is on its way." };
+  reply = { commands: [fine, around], reply: "It is on its way." };
   const plan = await agent.ok("ask_blip", { text });
   expect(plan.not_here).toMatch(APP);
   expect(plan.would_do).toEqual([{ tool: "update_mission", args: fine!.args }]);
 
-  for (const name of ["unlock_area", "remove_area", "set_home_area"]) {
-    reply = { commands: [fine, { name, args: {} }] };
+  for (const command of [
+    around,
+    { name: "remove_area", args: { area_name: "Lisbon" } },
+    { name: "set_home_area", args: { area_name: "Lisbon" } },
+  ]) {
+    reply = { commands: [fine, command] };
     expect(await agent.refused("ask_blip", { text, run: true })).toMatch(
       /^Nothing was changed\. Only the app/,
     );
   }
   expect(changes()).toEqual([]);
+});
+
+describe("the map of a city", () => {
+  // The fake API has no cities, only what the sample world calls its places.
+  const map = (place_name: string) => ({
+    name: "unlock_area",
+    args: { place_name },
+  });
+  const [fine] = commands;
+  const areas = () => world.api.db.state.areas.map(({ name }) => name);
+
+  it("is planned as a call of its tool, with the rest", async () => {
+    reply = { commands: [fine, map("Spice market")], reply: "On its way." };
+    const { would_do, not_here } = await agent.ok("ask_blip", { text });
+    expect(not_here).toBeUndefined();
+    expect(would_do).toEqual([
+      { tool: "update_mission", args: fine!.args },
+      { tool: "unlock_area", args: { name: "Spice market" } },
+    ]);
+    expect(changes()).toEqual([]);
+    const { done } = await agent.ok("unlock_area", would_do[1].args);
+    expect(done).toContain('"Spice market"');
+  });
+
+  it("comes after the rest, which stands when there is none", async () => {
+    reply = {
+      commands: [fine, map("Atlantis"), map("Spice market")],
+      reply: "On its way.",
+    };
+    const done = await agent.ok("ask_blip", { text, run: true });
+    expect(done).toMatchObject({ changed: true, done: "Did 1 change." });
+    expect(done.undo.batch_id).toBeTypeOf("string");
+    expect(done.maps).toEqual([
+      expect.stringMatching(/^No map of "Atlantis": /),
+      expect.stringMatching(/^Asked for the map of "Spice market"/),
+    ]);
+    expect(areas()).toEqual(["Harbour city", "Spice market"]);
+  });
+
+  it("can be all that was asked for", async () => {
+    reply = { commands: [map("Spice market")], reply: "On its way." };
+    const done = await agent.ok("ask_blip", { text, run: true });
+    expect(done).toMatchObject({ changed: true, says: "On its way." });
+    reply = { commands: [map("Atlantis")], reply: "On its way." };
+    const none = await agent.ok("ask_blip", { text, run: true });
+    expect(none.changed).toBe(false);
+  });
 });
 
 it("never takes back a change by itself", async () => {

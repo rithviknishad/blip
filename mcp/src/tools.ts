@@ -14,6 +14,7 @@ import {
   REPEATED,
   unchanged,
   undoChange,
+  unlockArea,
 } from "./changes.ts";
 import {
   eventView,
@@ -559,6 +560,24 @@ Ask the person first, by name. Send confirm: true only after a clear yes. Withou
         { mayDelete: true },
       );
     },
+  }),
+
+  tool({
+    name: "unlock_area",
+    title: "Get the map of a city",
+    description: `Ask for the map of a city, so that it is in the app when the person gets there: about 30 km around its middle with every street, also without a connection. Use it when they plan a trip, or ask for a map. A mission at a saved place needs no call: the app gets the map around it by itself.
+
+When two cities have that name, ask the person which one, and always send the country too: "Cordoba, Argentina". Returns what the public map found, so say it when that is not what they meant. The map takes a minute or two. It can't be undone from here: the person can remove it in Blip under Settings, Map areas.`,
+    input: z.strictObject({
+      name: z
+        .string()
+        .trim()
+        .min(2)
+        .max(120)
+        .describe("A city or a public place, with its country."),
+    }),
+    hints: { outside: true },
+    run: ({ name }, session) => unlockArea(session, name),
   }),
 
   tool({

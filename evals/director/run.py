@@ -172,6 +172,27 @@ def run_request(case, built, user, command_prompt, schemas):
     return answer, ok, reason, False
 
 
+def run_brief(case, built, user, brief_prompt, schemas):
+    from blip.ai.checks import check_brief
+    from blip.ai.prompting import user_message
+    from blip.ai.service import ask
+    from blip.ai.spec import SnapshotSpec
+
+    snapshot = SnapshotSpec.model_validate(built)
+    data = ask(
+        user,
+        "brief",
+        brief_prompt,
+        user_message(snapshot),
+        schemas["brief"],
+        lambda d: check_brief(d, snapshot),
+        think=False,
+    )
+    answer = data.model_dump(mode="json")
+    ok, reason, violation = grade.grade_brief(answer, case["next"], case, built)
+    return answer, ok, reason, violation
+
+
 def run_ask(case, built, user, command_prompt, schemas):
     answer = ask_command(case["text"], [], built, user, command_prompt, schemas)
     ok, reason = grade_suggest.grade_ask(answer, case)

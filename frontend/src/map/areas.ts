@@ -84,6 +84,29 @@ export function cellsIn(bounds: Bounds): Cell[] {
   return cells;
 }
 
+const EQUATOR_M = 40_075_017;
+/** The cell itself first, so that it also comes before one that is as near. */
+const HERE_AND_BESIDE = [0, -1, 1];
+
+/** The cell of a spot, and those around it that begin within `metres`, the nearest first. */
+export function cellsWithin(spot: Coordinates, metres: number): Cell[] {
+  const x = xOf(spot.longitude);
+  const y = Math.min(GRID, Math.max(0, yOf(spot.latitude)));
+  const [column, row] = [Math.floor(x), inside(Math.floor(y))];
+  const size = (EQUATOR_M / GRID) * Math.cos((spot.latitude * Math.PI) / 180);
+  const near: { cell: Cell; away: number }[] = [];
+  for (const dy of HERE_AND_BESIDE)
+    for (const dx of HERE_AND_BESIDE) {
+      const [left, top] = [column + dx, row + dy];
+      if (inside(top) !== top) continue;
+      const east = Math.max(left - x, 0, x - left - 1);
+      const south = Math.max(top - y, 0, y - top - 1);
+      const away = Math.hypot(east, south) * size;
+      if (away <= metres) near.push({ cell: cellOf(left, top), away });
+    }
+  return near.sort((a, b) => a.away - b.away).map(({ cell }) => cell);
+}
+
 /** The eight cells around one, and fewer at the top and the bottom of the map. */
 export function neighbours(cell: Cell): Cell[] {
   const [x, y] = cellRect(cell);

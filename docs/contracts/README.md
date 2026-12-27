@@ -82,6 +82,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 - `cell` is a tile of the zoom 10 grid as `10/x/y`, with x and y from 0 to 1023. It is all that the phone ever says about where it looks. No log holds a cell.
 - `POST area/` takes `{cell, name}`. `name` is optional, at most 120 characters. A cell that is there already is returned as it is. A `failed` one goes back to `waiting`.
+- `POST area/by_name/` takes `{name}`, such as `Lisbon, Portugal`, and is for agents. The server takes the first result of the public map, and asks for the cell of its middle and those that begin within 12 km, at most 4. It returns `{name, address}` of what it found, and never says anything about an area. 404 when nothing is found.
 - `state` is `waiting`, `cutting`, `ready` or `failed`. `error` is `source_unavailable`, `too_big` or `no_space`, and null otherwise.
 - `file` is the path below `/tiles/`, such as `areas/10-518-352-20261224.pmtiles`. It holds zoom 6 to 15. A newer cut has another name, so a file never changes.
 - `PATCH area/{id}/` takes `name` and `is_home`. `DELETE` removes the file too, and answers 400 for a home area.
@@ -105,8 +106,8 @@ Every request that changes a place or a mission sends these. The server writes o
 
 - For agents. `POST user/token/` takes `{name, read_only}` and answers with the same fields and `token`, once. Only its SHA-256 is stored. `DELETE user/token/{id}/` ends it at once.
 - It is sent as `Authorization: Bearer blip_...`, like a login. With `read_only`, any method but GET answers 403.
-- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, for reading only `user/me/` and `area/`, and `PUT alert/plan/`. A new route is closed until it is added there.
-- **It never gets what is private.** `latitude`, `longitude` and `source` of a saved place, `notes`, and `cell` and `file` of an area are null in every answer. A null in `notes` says that there are some, and `""` that there are none. Events with the verb `arrived`, and those that undid one, are not there at all. Results of `place/search_external/` keep their position, because the map is public.
+- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, for reading only `user/me/`, `POST area/by_name/`, and `PUT alert/plan/`. A new route is closed until it is added there.
+- **It never gets what is private.** `latitude`, `longitude` and `source` of a saved place, `notes`, and `cell`, `file`, `created_date` and `modified_date` of an area are null in every answer. A null in `notes` says that there are some, and `""` that there are none. Events with the verb `arrived`, and those that undid one, are not there at all. Results of `place/search_external/` keep their position, because the map is public.
 - It can't replace what it can't see. `notes` that are not empty, and the position of a saved place, answer 400 with the field in `loc`. So does undoing such a change, unless an agent made it and nobody changed it since. It can't record `arrived`.
 - An answer to a sign-in is not changed by any of this.
 
@@ -172,7 +173,7 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 | `complete` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
 | `skip` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
 | `arrive` | `mission_id`, optional `occurrence_date` | Not for the AI: only the position sends it | POST `record/` |
-| `unlock_area` | one of `place_name`, `place_id` or `search_result_id` | No | POST `area/`. The app looks up the cell |
+| `unlock_area` | one of `place_name`, `place_id` or `search_result_id` | No | POST `area/`, for each cell. The app looks the name up: the cell of its middle, and those that begin within 12 km, at most 4 |
 | `remove_area` | `area_name` | Always | DELETE `area/{id}/`, for each of its cells |
 | `set_home_area` | `area_name` | Always | PATCH `area/{id}/` |
 | `undo` | optional `event_id`. Default is the last batch | No | POST `event/{id}/undo/` |

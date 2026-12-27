@@ -4,6 +4,8 @@
  * runs it, so it runs on every signed-in screen.
  */
 import { areaGroups } from "@/commands/areas";
+import { cameByItself } from "@/components/Area/auto/memory";
+import { isFixed } from "@/components/Area/auto/network";
 import { nameFromDetail } from "@/components/Area/cities";
 import {
   cellOfFile,
@@ -175,6 +177,11 @@ async function tend() {
   for (const group of plan.load) await bring(group);
   for (const group of plan.ask) {
     if (!(await hasRoom(sizeOf(group)))) continue;
+    // Nobody asked for these, so Blip does not ask either.
+    if (group.every(cameByItself)) {
+      if (isFixed()) await bring(group);
+      continue;
+    }
     note(cellsOf(group), "asked");
     say({ kind: "ask", areas: group });
   }

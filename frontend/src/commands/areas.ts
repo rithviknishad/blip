@@ -5,7 +5,7 @@
  */
 import type { CommandArgs } from "@/commands/schemas";
 import { CommandError, type DispatchDeps } from "@/commands/types";
-import { cellAt, neighbours } from "@/map/areas";
+import { cellsWithin, neighbours } from "@/map/areas";
 import type { AreaRead, Cell } from "@/types/area/area";
 import areaApi from "@/types/area/areaApi";
 import type { Coordinates } from "@/types/place/place";
@@ -92,6 +92,11 @@ async function findGroup(
 
 /* Commands ---------------------------------------------------------------- */
 
+/** A city goes on for about so far from its middle. */
+const CITY_M = 12_000;
+/** A corner has four cells. Near the poles they are smaller, and could be more. */
+const MOST_CELLS = 4;
+
 interface Spot extends Coordinates {
   name: string;
 }
@@ -129,7 +134,8 @@ async function wantedCells(
     spot = places.find(({ id }) => id === place_id);
   } else spot = await findByName(place_name, deps);
   if (!spot) throw new CommandError("not_found");
-  return { cells: [cellAt(spot)], name: spot.name };
+  const around = cellsWithin(spot, CITY_M).slice(0, MOST_CELLS);
+  return { cells: around, name: spot.name };
 }
 
 /**

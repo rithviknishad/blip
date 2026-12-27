@@ -28,7 +28,7 @@ Then, in Claude Code:
 
 Use one of the two ways, or the tools are there twice.
 
-A key opens your missions, places and history, and nothing else: it can't sign in or out, make keys, or change your account and your map areas. End one in the same place, and it stops working at once. A new password does not end it. Don't put a key in a repo or in a conversation.
+A key opens your missions, places and history, and nothing else: it can't sign in or out, make keys, or change your account. It can ask for the map of a city by its name, but it can't see, remove or move your map areas. End one in the same place, and it stops working at once. A new password does not end it. Don't put a key in a repo or in a conversation.
 
 ## Tools
 
@@ -42,6 +42,7 @@ A key opens your missions, places and history, and nothing else: it can't sign i
 | `update_mission`, `set_days` | Change a mission for good, or single dates such as a week's roster |
 | `start_mission`, `complete_mission`, `skip_mission` | Say what the person does |
 | `save_place` | Save a result of `search_places`, or change a saved place |
+| `unlock_area` | Ask for the map of a city by its name. Only you can remove it |
 | `delete_mission`, `delete_place` | Only with `confirm: true` |
 | `undo` | Take back a whole call, or one change. With `confirm: true` when it takes away what no agent did, because an undo can't be undone |
 | `ask_blip` | Pass the person's words to Blip's own AI. It plans, and does it only with `run: true` |

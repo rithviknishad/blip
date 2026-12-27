@@ -13,6 +13,7 @@ from blip.utils.exceptions import InvalidFieldError
 READ = frozenset({"GET"})
 WRITE = frozenset({"GET", "POST", "PATCH", "DELETE"})
 REPLACE = frozenset({"PUT"})
+ASK = frozenset({"POST"})
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,10 @@ DOORS = {
     "mission-record": Door(WRITE),
     "event-list": Door(),
     "event-undo": Door(WRITE),
-    "area-list": Door(),
+    # By its name, and never by its cell: otherwise a key could try out where areas are.
+    # The list stays closed. Areas come by themselves on a ride, so their names say where
+    # somebody has been.
+    "area-by-name": Door(ASK),
     "ai-command": Door(WRITE),
     "ai-status": Door(),
     # An agent that changes the day changes what the phone tells. A key that is read only
@@ -55,8 +59,13 @@ def without_private(data):
     means: there is something here that you can't see.
     """
     if isinstance(data, dict):
-        # "Saved where I was", with the date, says where somebody was and when.
-        private = PRIVATE | {"source"} if "latitude" in data else PRIVATE
+        private = PRIVATE
+        if "latitude" in data:
+            # "Saved where I was", with the date, says where somebody was and when.
+            private = PRIVATE | {"source"}
+        elif "cell" in data:
+            # An area can come by itself on a ride, so its time says when they went there.
+            private = PRIVATE | {"created_date", "modified_date"}
         return {
             name: None if name in private and value != "" else without_private(value)
             for name, value in data.items()

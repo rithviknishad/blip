@@ -164,6 +164,20 @@ const moved = await api("PATCH", "user/me/", key, { timezone: "UTC" });
 assert.equal(moved.status, 403);
 ok("the key alone, without the MCP server, gets no position either");
 
+// A map by its name, and never by its cell.
+const map = await call("unlock_area", { name: "Lantern Lending Library" });
+assert.equal(map.isError, undefined, map.text);
+const areas = (await api("GET", "area/", access)).body.results;
+assert.ok(areas.length > 0);
+assert.ok(areas.every(({ name }) => name === "Lantern Lending Library"));
+const forKey = (await api("GET", "area/", key)).body;
+assert.ok(forKey.results.every(({ cell, file }) => cell === null && !file));
+said.push(JSON.stringify(forKey));
+const byCell = { cell: areas[0].cell, name: "" };
+assert.equal((await api("POST", "area/", key, byCell)).status, 403);
+for (const { cell } of areas) assert.ok(!said.join().includes(cell));
+ok(`${map.done} The key saw no cell, and can't ask with one`);
+
 const refused = await call("delete_place", { place_id: noodles.id });
 assert.equal(refused.isError, true);
 ok(`without confirm: ${refused.text}`);
@@ -189,6 +203,8 @@ const readOnly = await connect(reader.body.token);
 assert.equal((await readOnly.call("get_day")).isError, undefined);
 const no = await readOnly.call("skip_mission", { mission_id: door.id });
 assert.equal(no.isError, true);
+const noMap = await readOnly.call("unlock_area", { name: "Lantern" });
+assert.equal(noMap.text, no.text);
 ok(`a key that is read only: ${no.text}`);
 
 for (const [method, path, body] of [

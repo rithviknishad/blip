@@ -46,7 +46,7 @@ describe("the protocol", () => {
     const { client, ...agent } = await connect(world.url, KEY, "legacy");
     expect(client.getNegotiatedProtocolVersion()).toBe("2025-11-25");
     expect(client.transport?.sessionId).toBeUndefined();
-    expect((await client.listTools()).tools).toHaveLength(17);
+    expect((await client.listTools()).tools).toHaveLength(18);
     expect(agent).toBeDefined();
     await client.close();
   });

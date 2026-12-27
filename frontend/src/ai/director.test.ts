@@ -4,7 +4,15 @@ import { askInDialog } from "@/atoms/confirm";
 import { db, server } from "@/mocks/server";
 import { startSession } from "@/Utils/request/session";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 
 vi.mock("@/atoms/confirm", () => ({ askInDialog: vi.fn(async () => true) }));
 
@@ -324,6 +332,92 @@ describe("askDirector: partial failure", () => {
       db.state.missions.some((row) => row.title === "Undo probe mission"),
     ).toBe(false);
     expect(db.state.missions).toHaveLength(before);
+  });
+});
+
+describe("askDirector: a trip", () => {
+  const map = { name: "unlock_area", args: { place_name: "Lisbon" } };
+  const trip = { commands: [create("new-1", "Lisbon"), map], reply: "Lisbon." };
+  const cities = (...names: string[]) =>
+    server.use(
+      http.get("*/api/v1/place/search_external/", () =>
+        HttpResponse.json({
+          results: names.map((name) => ({
+            name,
+            address: "",
+            category: "other",
+            osm_id: "relation/1",
+            latitude: 41.8933,
+            longitude: 12.4829,
+          })),
+        }),
+      ),
+    );
+  const unlocked = () => db.state.areas.map(({ cell }) => cell);
+  let failure: MockInstance<typeof toast.error>;
+  beforeEach(() => {
+    failure = vi.spyOn(toast, "error");
+  });
+
+  it("brings the map along with the mission, which has the only undo", async () => {
+    cities("Lisbon");
+    answer(trip);
+    const outcome = await ask("I'm going to Lisbon on Friday");
+    if (outcome.type !== "done") throw new Error(outcome.type);
+    expect(outcome.batch?.results.map(({ name }) => name)).toEqual([
+      "create_mission",
+    ]);
+    await vi.waitFor(() => expect(unlocked()).toContain("10/547/380"));
+    await outcome.batch?.undo?.();
+    expect(unlocked()).toContain("10/547/380");
+    expect(failure).not.toHaveBeenCalled();
+  });
+
+  it("keeps the mission when the city is not found, and says so", async () => {
+    cities();
+    answer(trip);
+    const before = db.state.missions.length;
+    const outcome = await ask("I'm going to Lisbon on Friday");
+    expect(outcome.type).toBe("done");
+    expect(db.state.missions).toHaveLength(before + 1);
+    await vi.waitFor(() =>
+      expect(failure).toHaveBeenCalledWith("Lisbon didn't unlock"),
+    );
+  });
+
+  it("says why the server has no room for it", async () => {
+    cities("Lisbon");
+    const msg = "This server keeps at most 60 areas. Remove one first.";
+    server.use(
+      http.post("*/api/v1/area/", () =>
+        HttpResponse.json(
+          { errors: [{ type: "area_limit", msg }] },
+          { status: 409 },
+        ),
+      ),
+    );
+    answer(trip);
+    expect((await ask()).type).toBe("done");
+    await vi.waitFor(() => expect(failure).toHaveBeenCalledWith(msg));
+  });
+
+  it("unlocks nothing when the plan failed", async () => {
+    cities("Lisbon");
+    const wrong = { name: "complete", args: { mission_id: idOf(999) } };
+    answer({ commands: [wrong, map] });
+    expect((await ask()).type).toBe("failed");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(unlocked()).toEqual(["10/728/483"]);
+  });
+
+  it("fails like any other command when only the map was asked for", async () => {
+    cities();
+    answer({ commands: [map], reply: "On its way." });
+    expect(await ask("Get me the map of Lisbon")).toMatchObject({
+      type: "failed",
+      reason: "commands",
+      error: { code: "not_found" },
+    });
   });
 });
 

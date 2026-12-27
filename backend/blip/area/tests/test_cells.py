@@ -2,7 +2,7 @@ import math
 
 from django.test import SimpleTestCase
 
-from blip.area.cells import SIZE, box, check_cell
+from blip.area.cells import SIZE, box, cells_within, check_cell
 
 DEEPEST = 15  # the last zoom that is cut
 INSIDE = 2 ** (DEEPEST - 10)  # its tiles along one edge of a cell
@@ -50,3 +50,25 @@ class CellTest(SimpleTestCase):
                     tile_at(east, south),
                     ((x + 1) * INSIDE - 1, (y + 1) * INSIDE - 1),
                 )
+
+    def test_the_cells_around_a_spot(self):
+        """The same cities are in frontend/src/map/areas.test.ts."""
+        for name, spot, cells in (
+            (
+                "Lisbon",
+                (38.7223, -9.1393),
+                ["10/486/392", "10/485/392", "10/486/391", "10/485/391"],
+            ),
+            ("Madrid", (40.4168, -3.7038), ["10/501/386", "10/501/385"]),
+            (
+                "Paris",
+                (48.8566, 2.3522),
+                ["10/518/352", "10/518/351", "10/519/352", "10/519/351"],
+            ),
+            ("Rome", (41.8933, 12.4829), ["10/547/380"]),
+        ):
+            with self.subTest(name):
+                self.assertEqual(cells_within(*spot, 12_000), cells)
+        self.assertEqual(cells_within(0.1, -179.99, 5000), ["10/0/511", "10/1023/511"])
+        for latitude, cell in ((90, "10/512/0"), (-90, "10/512/1023")):
+            self.assertEqual(cells_within(latitude, 0.1, 0), [cell])

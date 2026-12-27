@@ -1,5 +1,6 @@
 import { mapThemeSettingAtom, type MapTheme } from "@/atoms/map";
 import { aiOnAtom, startFlatAtom } from "@/atoms/settings";
+import { aheadAtom } from "@/components/Area/auto/memory";
 import { SettingsSheet } from "@/components/Settings/SettingsSheet";
 import { db, server } from "@/mocks/server";
 import { reportOnline } from "@/Utils/request/connectivity";
@@ -98,6 +99,18 @@ describe("switches", () => {
     renderSheet();
     fireEvent.click(screen.getByRole("switch", { name: "Open the map in 2D" }));
     expect(store.get(startFlatAtom)).toBe(true);
+  });
+
+  it("unlocks the map as I travel, until I turn it off", () => {
+    renderSheet();
+    const ahead = screen.getByRole("switch", {
+      name: "Unlock the map as I travel",
+    });
+    expect(ahead).toBeChecked();
+    fireEvent.click(ahead);
+    expect(store.get(aheadAtom)).toBe(false);
+    expect(localStorage.getItem("blip.unlock-ahead")).toBe("false");
+    fireEvent.click(ahead);
   });
 
   it("turns AI off, and the line says only Off", async () => {

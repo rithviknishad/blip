@@ -1,4 +1,5 @@
 import type { Brief, DirectorReply } from "@/ai/types";
+import { cellsWithin } from "@/map/areas";
 import type { CommandInfo, MockDb } from "@/mocks/db";
 import { bodies } from "@/mocks/schemas";
 import type { AreaRead, Cell } from "@/types/area/area";
@@ -86,6 +87,31 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     db.state.missions.some(
       ({ id, recurrence }) => id === mission && recurrence.type === "once",
     );
+
+  /** One that is there is given as it is, and one that failed is tried again. */
+  function askForArea(cell: Cell, name: string) {
+    const old = db.state.areas.find((area) => area.cell === cell);
+    if (old) {
+      if (old.state === "failed")
+        Object.assign(old, { state: "waiting", error: null });
+      return old;
+    }
+    const now = new Date().toISOString();
+    const area: AreaRead = {
+      id: crypto.randomUUID(),
+      cell,
+      name,
+      state: "waiting",
+      error: null,
+      bytes: 0,
+      file: null,
+      is_home: false,
+      created_date: now,
+      modified_date: now,
+    };
+    db.state.areas.push(area);
+    return area;
+  }
 
   interface Call {
     request: Request;
@@ -312,27 +338,19 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     }),
     route("post", "area/", async ({ request }) => {
       const { cell, name } = await read(request, bodies.area);
-      const old = db.state.areas.find((area) => area.cell === cell);
-      if (old) {
-        if (old.state === "failed")
-          Object.assign(old, { state: "waiting", error: null });
-        return { body: old };
-      }
-      const now = new Date().toISOString();
-      const area: AreaRead = {
-        id: crypto.randomUUID(),
-        cell: cell as Cell,
-        name,
-        state: "waiting",
-        error: null,
-        bytes: 0,
-        file: null,
-        is_home: false,
-        created_date: now,
-        modified_date: now,
-      };
-      db.state.areas.push(area);
-      return { body: area };
+      return { body: askForArea(cell as Cell, name) };
+    }),
+    route("post", "area/by_name/", async ({ request }) => {
+      const { name } = await read(request, bodies.areaByName);
+      // The mock server has no public map, only the places of the sample world.
+      const words = name.split(",")[0]!.toLowerCase();
+      const found = db.state.places.find((place) =>
+        place.name.toLowerCase().includes(words),
+      );
+      if (!found) throw notFound();
+      for (const cell of cellsWithin(found, 12_000).slice(0, 4))
+        askForArea(cell, found.name);
+      return { body: { name: found.name, address: "Old town" } };
     }),
     route("patch", "area/:id/", async ({ request, id }) => {
       const area = db.state.areas.find((item) => item.id === id);

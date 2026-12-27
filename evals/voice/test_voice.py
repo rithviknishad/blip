@@ -143,7 +143,7 @@ class OwnRecordingsTest(unittest.TestCase):
             with redirect_stdout(io.StringIO()) as printed:
                 found = run.find_recordings(args, PHRASES)
         self.assertEqual([(p["id"], f.name) for p, f in found], [("en-chores", "en-chores--again.wav"), ("en-chores", "en-chores.m4a")])
-        self.assertIn("no recording of 39 phrases", printed.getvalue())
+        self.assertIn("no recording of 40 phrases", printed.getvalue())
 
 
 class ReportTest(unittest.TestCase):

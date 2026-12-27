@@ -1,5 +1,6 @@
 {
   "title": "Map areas",
+  "ahead": "Unlock the map as I travel",
   "unlock": "Unlock this area",
   "unlock_named": "Unlock {{name}}",
   "unlocking": "Unlocking",

@@ -7,6 +7,8 @@
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { dispatch, type CommandError } from "@/commands";
 import { areaGroups } from "@/commands/areas";
+import { wanted } from "@/components/Area/auto/memory";
+import { useAutoAreas } from "@/components/Area/auto/useAutoAreas";
 import { cityOf, worldCities } from "@/components/Area/cities";
 import { keepOnDevice } from "@/components/Area/keepOnDevice";
 import { sayAbout } from "@/components/Area/sight";
@@ -42,6 +44,7 @@ export function AreaPill() {
   const sight = useSight();
   const { data: areas } = useQuery(queries.areas());
   const city = useOldCity();
+  useAutoAreas(sight, city);
   const online = useOnline();
   const opening = useOpening(areas, sight);
   const [notices, setNotices] = useAtom(keepNoticesAtom);
@@ -74,6 +77,7 @@ export function AreaPill() {
       { cells, ...(name && { place_name: name }) },
       { source: "map" },
     );
+    if (result.ok) wanted(cells);
     setTap(result.ok ? null : { on, error: result.error });
   };
 

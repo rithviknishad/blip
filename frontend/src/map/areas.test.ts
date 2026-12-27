@@ -1,4 +1,10 @@
-import { cellAt, cellBounds, cellsIn, neighbours } from "@/map/areas";
+import {
+  cellAt,
+  cellBounds,
+  cellsIn,
+  cellsWithin,
+  neighbours,
+} from "@/map/areas";
 import type { Cell } from "@/types/area/area";
 import sampleWorld from "@contracts/sample-world.json";
 import { describe, expect, it } from "vitest";
@@ -62,6 +68,46 @@ describe("cellsIn", () => {
   it("stops at the end of the map", () => {
     const top = cellsIn({ west: 0, south: 85.04, east: 0.1, north: 90 });
     expect(top).toEqual(["10/512/0"]);
+  });
+});
+
+describe("cellsWithin", () => {
+  // The same cities are in backend/blip/area/tests/test_cells.py.
+  it.each([
+    [
+      "Lisbon, near a corner",
+      at(38.7223, -9.1393),
+      ["10/486/392", "10/485/392", "10/486/391", "10/485/391"],
+    ],
+    [
+      "Madrid, near an edge",
+      at(40.4168, -3.7038),
+      ["10/501/386", "10/501/385"],
+    ],
+    ["Rome, in the middle", at(41.8933, 12.4829), ["10/547/380"]],
+  ])("%s", (_name, spot, cells) => {
+    expect(cellsWithin(spot, 12_000)).toEqual(cells);
+  });
+
+  it("measures in metres on the ground", () => {
+    const { west, south, north } = cellBounds("10/518/352");
+    const middle = (south + north) / 2;
+    const metres = (from: number) =>
+      from * 111_320 * Math.cos((middle * Math.PI) / 180);
+    const spot = at(middle, west + 0.1);
+    expect(cellsWithin(spot, metres(0.099))).toEqual(["10/518/352"]);
+    expect(cellsWithin(spot, metres(0.101))).toEqual([
+      "10/518/352",
+      "10/517/352",
+    ]);
+  });
+
+  it("goes over the date line, and stops at the end of the map", () => {
+    expect(cellsWithin(at(0.1, -179.99), 5000)).toEqual([
+      "10/0/511",
+      "10/1023/511",
+    ]);
+    expect(cellsWithin(at(90, 0.1), 0)).toEqual(["10/512/0"]);
   });
 });
 

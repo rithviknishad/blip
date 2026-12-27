@@ -170,6 +170,19 @@
   }
  },
  {
+  "id": "en-trip-lisbon",
+  "language": "en",
+  "spoken": "I'm going to Lisbon on Friday.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "lisbon"}, "kind": "main", "starts_on": "2027-01-01"}},
+    {"name": "unlock_area", "args": {"place_name": {"contains": "lisbon"}}}
+   ]
+  }
+ },
+ {
   "id": "ml-stamps-after-ten",
   "language": "ml",
   "spoken": "നാളെ രാവിലെ പത്തു മണിക്ക് ശേഷം പോസ്റ്റ് ഓഫീസിൽ നിന്ന് സ്റ്റാമ്പ് വാങ്ങണം.",

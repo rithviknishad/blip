@@ -21,6 +21,7 @@ import type { Command } from "@/commands/schemas";
 import type { DispatchDeps } from "@/commands/types";
 import { deriveWorld } from "@/engine";
 import { LocationError } from "@/lib/geolocation";
+import areaApi from "@/types/area/areaApi";
 import type { EventRead } from "@/types/event/event";
 import { queries } from "@/Utils/request/queries";
 import type { ApiRoute } from "@/Utils/request/types";
@@ -295,6 +296,19 @@ export async function change(
     first ? `${done()} ${REPEATED}` : done(),
     batch_id,
   );
+}
+
+/**
+ * Asks for the map of a city by its name. The server looks it up, because a key may not
+ * know any cell. So this is no command of the app, and it has no event and no undo.
+ */
+export async function unlockArea({ api }: Session, name: string) {
+  const found = await api.call(areaApi.requestByName, { body: { name } });
+  const where = found.address ? ` (${plain(found.address)})` : "";
+  return {
+    done: `Asked for the map of ${quoted(found.name)}${where}. It is there in a minute or two.`,
+    changed: true,
+  };
 }
 
 async function undo(

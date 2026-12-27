@@ -16,7 +16,7 @@ from blip.ai.spec import (
     AISuggestReadSpec,
 )
 from blip.alerts.spec import AlertSettingsReadSpec, SubscriptionReadSpec
-from blip.area.spec import AreaReadSpec
+from blip.area.spec import AreaFoundSpec, AreaReadSpec
 from blip.place_search.spec import PlaceSearchReadSpec
 from blip.users.spec import (
     AccessTokenCreatedSpec,
@@ -217,6 +217,7 @@ def build_examples():
         "area_list": newest_first({"city": city}),
         "area_create": lagoon,
         "area_partial_update": changed(lagoon, name="Lagoon town"),
+        "area_by_name": AreaFoundSpec(name="Lagoon town", address="Sample country"),
         "alert_settings": alerts,
         "alert_settings_update": alerts,
         "alert_plan": alerts,

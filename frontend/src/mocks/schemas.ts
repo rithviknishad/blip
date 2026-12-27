@@ -121,6 +121,7 @@ export const bodies = {
       ),
     name: z.string().max(120).default(""),
   }),
+  areaByName: z.strictObject({ name: z.string().trim().min(2).max(120) }),
   areaUpdate: z
     .strictObject({ name: z.string().max(120), is_home: z.boolean() })
     .partial(),

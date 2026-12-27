@@ -860,6 +860,66 @@
         }
       }
     },
+    "/api/v1/area/by_name/": {
+      "post": {
+        "operationId": "area_by_name",
+        "description": "For an agent, which never sees a cell. Only the public map knows the name, so that\nnobody learns this way where a saved place is. The first place found counts.",
+        "tags": [
+          "area"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaByNameSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaFoundSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login/": {
       "post": {
         "operationId": "auth_login",
@@ -3272,6 +3332,21 @@
         },
         "type": "object"
       },
+      "AreaByNameSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "A city or a place, with its country: `Lisbon, Portugal`.",
+            "maxLength": 120,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "AreaCreateSpec": {
         "additionalProperties": false,
         "description": "No `id`: the cell already says which area is meant.",
@@ -3301,6 +3376,23 @@
           "no_space"
         ],
         "type": "string"
+      },
+      "AreaFoundSpec": {
+        "additionalProperties": false,
+        "description": "What the name was taken for, on the public map. No area is in it, also not that one is\nthere already: an agent may not find out where somebody's areas are.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ],
+        "type": "object"
       },
       "AreaListSpec": {
         "additionalProperties": false,
@@ -3489,6 +3581,9 @@
           "start_navigation",
           "complete",
           "skip",
+          "unlock_area",
+          "remove_area",
+          "set_home_area",
           "undo",
           "find_place",
           "list_missions"

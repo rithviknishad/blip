@@ -22,6 +22,7 @@ import query from "@/Utils/request/query";
 import { HTTPError, NetworkError } from "@/Utils/request/types";
 import type { World } from "@/world/types";
 import i18n from "i18next";
+import { toast } from "sonner";
 import { z } from "zod";
 
 export interface Answer {
@@ -148,6 +149,23 @@ async function withOffers(
   };
 }
 
+/**
+ * The map of a city comes along with the plan for it. The plan doesn't wait for it,
+ * and stands also when there is no such city, or no room for one more area.
+ */
+async function unlockAlong(maps: CommandProposal[], source: "text" | "voice") {
+  for (const { args } of maps) {
+    const unlock = args as CommandInput<"unlock_area">;
+    const result = await dispatch("unlock_area", unlock, { source });
+    if (result.ok) continue;
+    const name = unlock.place_name;
+    const failed = name
+      ? i18n.t("area:failed_named", { name })
+      : i18n.t("area:failed");
+    toast.error(result.error.detail ?? failed);
+  }
+}
+
 /** Maps a failure of the call itself to a reason. */
 function reasonFor(error: unknown): "offline" | "limit" | "unavailable" {
   if (error instanceof NetworkError) return "offline";
@@ -238,7 +256,13 @@ export async function askDirector(input: {
     };
 
   const { source, confirm } = input;
-  const batch = await dispatchBatch(rest, { source, confirm });
+  const maps = rest.filter(({ name }) => name === "unlock_area");
+  const plan = rest.filter(({ name }) => name !== "unlock_area");
+  const batch = await dispatchBatch(plan.length ? plan : maps, {
+    source,
+    confirm,
+  });
+  if (batch.ok && plan.length) void unlockAlong(maps, source);
   if (batch.ok)
     return {
       type: "done",

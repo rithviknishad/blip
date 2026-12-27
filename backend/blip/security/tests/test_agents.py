@@ -157,10 +157,6 @@ class SeeingTest(SampleWorldBase):
         # An empty note says that there is none.
         url = reverse("mission-detail", args=[self.mission.external_id])
         self.assertEqual(self.ask(self.key, url=url).json()["notes"], "")
-        area = self.ask(self.key, url=reverse("area-list")).json()["results"][0]
-        self.assertEqual(
-            (area["name"], area["cell"], area["file"]), ("Harbour city", None, None)
-        )
 
     def test_the_answers_to_a_write_are_the_same(self):
         place = reverse("place-detail", args=[self.place.external_id])
@@ -319,11 +315,36 @@ class ChangingTest(SampleWorldBase):
             response = self.send("post", url, body)
         self.assert_error(response, 429, "spending_limit")
 
-    def test_what_a_key_cant_change_at_all(self):
+    def test_an_area_only_by_its_name(self):
+        """And the answer is the same whether that ground was unlocked already or not."""
+        url = reverse("area-by-name")
+        body = {"name": "lantern"}
+        refused = self.ask(self.reader, "post", url, body)
+        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(Area.objects.count(), 1)
+
+        first = self.send("post", url, body)
+        self.assertEqual(first.status_code, 200, first.content)
+        # Its middle is in the cell of the home area, and an edge is near.
+        cells = set(Area.objects.values_list("cell", flat=True))
+        self.assertEqual(cells, {CELL, "10/729/483"})
+        again = self.send("post", url, body)
+        self.assertEqual(again.json(), first.json())
+        self.assertEqual(set(first.json()), {"name", "address"})
+        for response in (first, again):
+            self.assertNotIn("10/72", response.content.decode())
+            self.assert_nothing_private(response)
+        # Not by the name of a saved place, which would say roughly where it is.
+        body = {"name": self.place.name}
+        self.assertEqual(self.send("post", url, body).status_code, 404)
+
+    def test_what_a_key_cant_see_or_change_at_all(self):
         area = reverse("area-detail", args=[Area.objects.get().external_id])
         for method, url, body in (
             ("patch", reverse("user-me"), {"timezone": "Asia/Tokyo"}),
+            ("get", reverse("area-list"), None),
             ("post", reverse("area-list"), {"cell": "10/1/2"}),
+            ("post", reverse("area-list"), {"cell": CELL}),
             ("patch", area, {"name": "Mine"}),
             ("delete", area, None),
             ("post", reverse("voice-session"), None),

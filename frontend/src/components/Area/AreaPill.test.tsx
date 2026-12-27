@@ -1,5 +1,6 @@
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { AreaPill } from "@/components/Area/AreaPill";
+import { recall, remember } from "@/components/Area/auto/memory";
 import { keepNoticesAtom } from "@/components/Area/useKeptAreas";
 import { setConfig } from "@/config";
 import { cellBounds } from "@/map/areas";
@@ -209,6 +210,16 @@ describe("a failure", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Unlocking Lisbon")).toBeVisible();
     expect(db.state.areas.at(-1)).toMatchObject({ error: null });
+  });
+
+  it("makes an area mine that Blip had asked for by itself", async () => {
+    db.state.areas.push(
+      area({ state: "failed", error: "no_space", file: null }),
+    );
+    remember(() => ({ seen: { [CELL]: Date.now() } }));
+    const user = renderPill();
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(recall().seen).toEqual({}));
   });
 
   it("says what the server says when it refuses, and only there", async () => {

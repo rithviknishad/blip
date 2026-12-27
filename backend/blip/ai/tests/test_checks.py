@@ -3,7 +3,8 @@
 from django.test import SimpleTestCase
 
 from blip.ai.checks import Refused, check_brief, check_command
-from blip.ai.spec import SnapshotSpec
+from blip.ai.schemas import COMMAND_SCHEMA
+from blip.ai.spec import CommandName, SnapshotSpec
 from blip.ai.tests.fixtures import (
     DONE,
     FERRY,
@@ -29,6 +30,19 @@ class CommandChecksTest(SimpleTestCase):
         with self.assertRaises(Refused):
             self.check(bad)
         self.assertEqual(self.check(answer()).reply, "Done.")
+
+    def test_every_command_of_the_contract_may_be_proposed(self):
+        """What the model is offered and then refused can never work."""
+        offered = COMMAND_SCHEMA["properties"]["commands"]["items"]["oneOf"]
+        self.assertEqual(
+            [name.value for name in CommandName],
+            [command["properties"]["name"]["const"] for command in offered],
+        )
+        trip = [
+            command("create_mission", title="Lisbon", kind="main"),
+            command("unlock_area", place_name="Lisbon"),
+        ]
+        self.assertEqual(len(self.check(answer(trip)).commands), 2)
 
     def test_an_unknown_mission_id_is_refused(self):
         bad = answer(

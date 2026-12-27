@@ -2,6 +2,7 @@ import { noticingAtom } from "@/ai/side-missions/memory";
 import { alertDevice } from "@/alerts/device";
 import { mapThemeSettingAtom, type MapTheme } from "@/atoms/map";
 import { aiOnAtom, startFlatAtom } from "@/atoms/settings";
+import { aheadAtom } from "@/components/Area/auto/memory";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import {
   Group,
@@ -74,6 +75,7 @@ export function SettingsSheet() {
 
   const [look, setLook] = useAtom(mapThemeSettingAtom);
   const [startFlat, setStartFlat] = useAtom(startFlatAtom);
+  const [ahead, setAhead] = useAtom(aheadAtom);
   const [aiOn, setAiOn] = useAtom(aiOnAtom);
   const [noticing, setNoticing] = useAtom(noticingAtom);
 
@@ -171,6 +173,11 @@ export function SettingsSheet() {
               onCheckedChange={setStartFlat}
             />
             <LinkRow to="/settings/areas" name={t("area:title")} />
+            <SwitchRow
+              name={t("area:ahead")}
+              checked={ahead}
+              onCheckedChange={setAhead}
+            />
             <VisitedRow />
           </Group>
 

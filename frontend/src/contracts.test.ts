@@ -99,6 +99,7 @@ describe("the mock server", () => {
     event_undo: { scope: "event" },
     area_create: { cell: "10/1/2" },
     area_partial_update: { name: "New" },
+    area_by_name: { name: "Harbour, Sample country" },
     alert_settings_update: { minutes_before: 5 },
     alert_plan: [
       {

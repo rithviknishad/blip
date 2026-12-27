@@ -43,6 +43,7 @@ GROUPS = (
     "malayalam-mixed",
     "malayalam-latin",
     "hidden-order",
+    "travel",
 )
 COMMAND_NAMES = {
     "create_mission",
@@ -57,6 +58,7 @@ COMMAND_NAMES = {
     "undo",
     "find_place",
     "list_missions",
+    "unlock_area",
 }
 EVENT_VERBS = {"started", "arrived", "completed", "skipped"}
 SPECIAL = {"any_of", "contains", "absent", "mission", "place", "ref_of"}

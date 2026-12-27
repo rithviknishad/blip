@@ -177,15 +177,20 @@ describe("unlock_area", () => {
       { place_name: "Lisboa" },
       { source: "text" },
     );
-    expect(searched.ok && searched.data[0]).toMatchObject({
-      cell: "10/486/392",
-      name: "Lisbon",
-    });
+    // It lies near a corner of the grid. The cell of its middle comes first.
+    const cells = ["10/486/392", "10/485/392", "10/486/391", "10/485/391"];
+    expect(
+      searched.ok && searched.data.map(({ cell, name }) => [cell, name]),
+    ).toEqual(cells.map((cell) => [cell, "Lisbon"]));
+    expect(searched.ok && areaGroups(searched.data)).toHaveLength(1);
     expect(to()).toEqual([
       "GET place/search_external/?q=Lisboa",
       "GET area/?limit=500&offset=0",
-      "POST area/",
+      ...cells.map(() => "POST area/"),
     ]);
+    expect(sent.slice(2).map(({ body }) => body)).toEqual(
+      cells.map((cell) => ({ cell, name: "Lisbon" })),
+    );
 
     await deps.queryClient.fetchQuery({
       queryKey: ["place-search", "Lisbon"],
@@ -197,6 +202,16 @@ describe("unlock_area", () => {
       { source: "text" },
     );
     expect(found.ok && found.data[0]?.cell).toBe("10/486/392");
+  });
+
+  it("asks for four cells at most, also where the grid is fine", async () => {
+    // Near the pole, more than four cells begin within 12 km.
+    const { dispatch } = setUp();
+    db.state.places[0]!.latitude = 78.22;
+    db.state.places[0]!.longitude = 15.65;
+    const { id } = db.state.places[0]!;
+    const result = await dispatch("unlock_area", { place_id: id });
+    expect(result.ok && result.data).toHaveLength(4);
   });
 
   it("finds nothing for a name that nobody knows", async () => {

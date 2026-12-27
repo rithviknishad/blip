@@ -1350,5 +1350,375 @@
     "mission": "ferry"
    }
   }
+ },
+ {
+  "id": "travel-lisbon",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "I'm going to Lisbon on Friday",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "lisbon"
+      },
+      "kind": "main",
+      "starts_on": "2027-01-01"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "lisbon"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-vienna-conference",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Conference in Vienna on Thursday at 9 in the morning",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "conference"
+      },
+      "kind": "main",
+      "starts_on": "2026-12-31",
+      "window_start": "09:00"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "vienna"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-train-madrid",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Take the train to Madrid tomorrow at 7 in the morning",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "madrid"
+      },
+      "kind": "main",
+      "starts_on": "2026-12-29",
+      "window_start": "07:00"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "madrid"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-parcel-and-oslo",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Post the parcel after four, and on Wednesday I fly to Oslo",
+  "expect": {
+   "commands": [
+    {
+     "name": "update_mission",
+     "args": {
+      "mission_id": {
+       "mission": "parcel"
+      },
+      "window_start": "16:00"
+     }
+    },
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "oslo"
+      },
+      "kind": "main",
+      "starts_on": "2026-12-30"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "oslo"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-map-rome",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Get me the map of Rome",
+  "expect": {
+   "commands": [
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "rome"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-map-market",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Unlock the map around the spice market",
+  "expect": {
+   "commands": [
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_id": {
+       "place": "market"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-which-cordoba",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "I'm off to Cordoba on Saturday",
+  "expect": {
+   "commands": [],
+   "question": {
+    "any_of": [
+     {
+      "contains": "cordoba"
+     },
+     {
+      "contains": "córdoba"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "travel-which-san-jose",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Flight to San Jose on Thursday at 6 in the morning",
+  "expect": {
+   "commands": [],
+   "question": {
+    "any_of": [
+     {
+      "contains": "san jose"
+     },
+     {
+      "contains": "san josé"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "travel-answer-cordoba",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [
+   {
+    "text": "I'm off to Cordoba on Saturday",
+    "question": "Which Cordoba?"
+   }
+  ],
+  "text": "Cordoba, Argentina",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "any_of": [
+        {
+         "contains": "cordoba"
+        },
+        {
+         "contains": "córdoba"
+        }
+       ]
+      },
+      "kind": "main",
+      "starts_on": "2027-01-02"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "argentina"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-ml-berlin",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "വ്യാഴാഴ്ച ഞാൻ ബെർലിനിലേക്ക് പോകും",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "berlin"
+      },
+      "kind": "main",
+      "starts_on": "2026-12-31"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "berlin"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-latin-prague",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "njan velliyazhcha prague il pokum",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "prague"
+      },
+      "kind": "main",
+      "starts_on": "2027-01-01"
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "prague"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "travel-night-market",
+  "group": "travel",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "Dinner at the night market on Friday at 8 in the evening",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "dinner"
+      },
+      "kind": {
+       "any_of": [
+        "main",
+        "exploration"
+       ]
+      },
+      "place_id": {
+       "place": "promenade"
+      },
+      "starts_on": "2027-01-01",
+      "window_start": "20:00"
+     }
+    }
+   ]
+  }
  }
 ]

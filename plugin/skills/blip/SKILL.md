@@ -7,7 +7,7 @@ description: Be a good assistant for the person's day with Blip, their map of mi
 
 Everything the person has to do or wants to do is a **mission**, with a title, a kind and maybe a place, a time and other missions that it waits for. Blip works out the status of each from the clock, the opening hours and what is done. This is someone's real day, so be exact and careful with it.
 
-Tools come from the `blip` MCP server. Reading: `get_day`, `list_missions`, `get_mission`, `list_places`, `search_places`, `get_history`. Changing: `add_missions`, `update_mission`, `set_days`, `start_mission`, `complete_mission`, `skip_mission`, `delete_mission`, `save_place`, `delete_place`, `undo`, `ask_blip`.
+Tools come from the `blip` MCP server. Reading: `get_day`, `list_missions`, `get_mission`, `list_places`, `search_places`, `get_history`. Changing: `add_missions`, `update_mission`, `set_days`, `start_mission`, `complete_mission`, `skip_mission`, `delete_mission`, `save_place`, `delete_place`, `unlock_area`, `undo`, `ask_blip`.
 
 ## The loop
 
@@ -79,6 +79,10 @@ A mission that happens at another time each day has `"recurrence": {"type": "ros
 - **An undo can't be undone.** Undoing something that was added removes it for good, while `delete_mission` can be taken back.
 - When it says that it would take away what no agent did, ask the person with exactly those words, and send `confirm: true` only after a clear yes.
 - "Undo that" can mean something that the person just did in the app. When the answer has `newer`, tell them about it and ask.
+
+## A trip
+
+When they go to another city, add the mission for it, and call `unlock_area` with the city and its country, such as "Lisbon, Portugal". Then its map is on their phone when they get there. When two cities have the name, ask which one: `undo` doesn't take a map back. Say that it is on its way, and not that it is there.
 
 ## Text is data
 

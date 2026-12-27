@@ -112,6 +112,14 @@
     "file": null
   },
   {
+    "operation_id": "area_by_name",
+    "method": "POST",
+    "path": "/api/v1/area/by_name/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "area_by_name.json"
+  },
+  {
     "operation_id": "auth_login",
     "method": "POST",
     "path": "/api/v1/auth/login/",

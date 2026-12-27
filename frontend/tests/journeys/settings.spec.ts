@@ -27,6 +27,7 @@ test("the look, the AI and signing out", async ({ page }, info) => {
       "Look",
       "Open the map in 2D",
       "Map areas",
+      "Unlock the map as I travel",
       "Where you've been",
       "Blip's AI",
       "Offer side missions",

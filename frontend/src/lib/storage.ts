@@ -10,4 +10,6 @@ export const STORAGE_KEYS = {
   keptAreas: "blip.kept-areas",
   sideMissions: "blip.side-missions",
   noticing: "blip.offer-side-missions",
+  autoAreas: "blip.auto-areas",
+  unlockAhead: "blip.unlock-ahead",
 } as const;

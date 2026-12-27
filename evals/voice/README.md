@@ -41,7 +41,7 @@ Exit codes: 0 passed, 1 under 90 % right or stopped at the limit, 2 a file or an
 
 The recordings here are computer voices. Only your own voice says how well it works for you.
 
-1. Pick phrases. All 40 are best, but a few are fine: the others are left out. The English ones are in `phrases.json`. What the others mean is in the table below, so nobody has to read Malayalam. To hear one, play `.recordings/<ID>--v0.wav`.
+1. Pick phrases. All 41 are best, but a few are fine: the others are left out. The English ones are in `phrases.json`. What the others mean is in the table below, so nobody has to read Malayalam. To hear one, play `.recordings/<ID>--v0.wav`.
 2. Say each one in your own way, and record it on your phone. Voice Memos works. Leave half a second of silence at both ends. Keep the days, times and names as they are. For a `mix` one, use as much English as you would. If your words differ from ours, the share of wrong words says nothing, but right and wrong still do.
 3. Name each file after the ID of its phrase: `ml-stamps-after-ten.m4a`. For a second try, add two dashes and anything: `ml-stamps-after-ten--bus-stop.m4a`.
 4. Keep them in a folder **outside of the repo**, such as `~/blip-recordings`. The program refuses a folder that is inside of a repo.
@@ -80,7 +80,7 @@ The recordings go to the listening service, as your voice does when you use the 
 
 ## The phrases
 
-`phrases.json` holds 40 phrases: 14 English, 13 Malayalam and 13 mixed. Each has `id`, `language`, `spoken`, `now`, `events` and `expect`. `spoken` is what is said, so numbers are written in words. `now` is the local time in the sample world. `expect` has the form of `evals/director/README.md`. Every command is used at least once, and so is every kind of time: a clock time, "after", "before", tomorrow, a weekday and a whole week.
+`phrases.json` holds 41 phrases: 15 English, 13 Malayalam and 13 mixed. Each has `id`, `language`, `spoken`, `now`, `events` and `expect`. `spoken` is what is said, so numbers are written in words. `now` is the local time in the sample world. `expect` has the form of `evals/director/README.md`. Every command is used at least once, and so is every kind of time: a clock time, "after", "before", tomorrow, a weekday and a whole week.
 
 Everything is the invented sample world in `docs/contracts/sample-world.json`, or invented with its naming.
 

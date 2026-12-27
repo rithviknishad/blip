@@ -11,7 +11,7 @@ import { z } from "zod";
 
 export const INSTRUCTIONS = `Blip is one person's day on a map. What they have to do or want to do is a mission: a title, a kind (main, chore, exploration), and maybe a place, a time and other missions that it waits for. Blip works out every status itself (upcoming, available, active, locked, overdue, done, skipped, missed, dormant).
 
-Usual flow: call get_day first. It gives the time on the person's clock, the objective with its reason, and the ids that the other tools need. Then add_missions (several at once, with refs), update_mission, set_days for single dates, start_mission, complete_mission or skip_mission. A new place needs search_places, then save_place. ask_blip passes the person's own words to Blip's AI.
+Usual flow: call get_day first. It gives the time on the person's clock, the objective with its reason, and the ids that the other tools need. Then add_missions (several at once, with refs), update_mission, set_days for single dates, start_mission, complete_mission or skip_mission. A new place needs search_places, then save_place. For a trip, unlock_area gets the map of the city. ask_blip passes the person's own words to Blip's AI.
 
 Rules:
 - Take statuses, times and reasons from the answers. Never guess them, and never invent a mission, a place or a time. Ask the person when something is missing.

@@ -1,6 +1,13 @@
 /** Passes the person's words to Blip's own AI, and does what it proposes only when told. */
-import { change, doneBefore } from "./changes.ts";
-import { argumentSentence, plain, Refusal, Unfinished } from "./words.ts";
+import { change, doneBefore, unlockArea } from "./changes.ts";
+import {
+  argumentSentence,
+  plain,
+  quoted,
+  Refusal,
+  sentenceFor,
+  Unfinished,
+} from "./words.ts";
 import type { Session } from "./world.ts";
 import { buildSnapshot } from "@/ai/snapshot";
 import type { EarlierTurn } from "@/ai/types";
@@ -37,14 +44,17 @@ const FAILED =
 const REPEATED =
   "These words were run already, a moment ago, and not again now. This is what they changed. If something is missing, use the other tools.";
 
-/** Commands about parts of the map. A key may only read those, so no tool here does it. */
-const ON_THE_MAP = ["unlock_area", "remove_area", "set_home_area"] as const;
+/** Commands about parts of the map that a key may not change. No tool here does them. */
+const ON_THE_MAP = ["remove_area", "set_home_area"] as const;
 const ONLY_IN_THE_APP =
-  "Only the app unlocks or removes a part of the map. The person finds a button for it on the map, and all parts in Blip under Settings, Map areas.";
+  "Only the app does this with a part of the map. The person finds a button to unlock one on the map, and all of them in Blip under Settings, Map areas.";
 type ToolCommand = Exclude<AiCommandName, (typeof ON_THE_MAP)[number]>;
 type Plan = Proposal & { name: ToolCommand };
+/** A key may ask for the map of a city, and not for the one around a saved place. */
 const hasTool = (proposal: Proposal): proposal is Plan =>
-  !ON_THE_MAP.some((name) => name === proposal.name);
+  proposal.name === "unlock_area"
+    ? typeof proposal.args.place_name === "string"
+    : !ON_THE_MAP.some((other) => other === proposal.name);
 
 /**
  * What the tools here are called, for each command that the AI can propose.
@@ -60,6 +70,7 @@ const TOOL_OF: Record<ToolCommand, string> = {
   start_navigation: "start_mission",
   complete: "complete_mission",
   skip: "skip_mission",
+  unlock_area: "unlock_area",
   undo: "undo",
   find_place: "search_places",
   list_missions: "list_missions",
@@ -69,7 +80,7 @@ const LOOKS = new Set<AiCommandName>(["find_place", "list_missions"]);
 /** One proposal, named after the tool that does the same. */
 const planned = ({ name, args }: Plan) => ({
   tool: TOOL_OF[name],
-  args,
+  args: name === "unlock_area" ? { name: args.place_name } : args,
   ...(args.use_current_location === true && { problem: ONLY_THE_APP }),
 });
 const ONLY_THE_APP =
@@ -126,6 +137,22 @@ async function answerTo(
   const answer = Answer.safeParse(raw);
   if (!answer.success) throw new Refusal(FAILED);
   return answer.data;
+}
+
+/** The maps of a plan come last: they have no undo, and the rest stands without them. */
+async function askForMaps(session: Session, plan: readonly Plan[]) {
+  const maps: string[] = [];
+  let changed = false;
+  for (const { args } of plan) {
+    const name = String(args.place_name);
+    try {
+      maps.push((await unlockArea(session, name)).done);
+      changed = true;
+    } catch (error) {
+      maps.push(`No map of ${quoted(name)}: ${sentenceFor(error)}`);
+    }
+  }
+  return { changed, maps };
 }
 
 export async function askBlip(
@@ -186,11 +213,16 @@ export async function askBlip(
     const checked = aiCommandSchemas[name].safeParse(args);
     if (!checked.success) throw new Refusal(argumentSentence(checked.error));
   }
+  const maps = changes.filter(({ name }) => name === "unlock_area");
+  const rest = changes.filter(({ name }) => name !== "unlock_area");
   try {
-    const done = await change(session, day, call, changes, () =>
-      changes.length === 1 ? "Did 1 change." : `Did ${changes.length} changes.`,
+    if (rest.length === 0)
+      return { ...says, ...(await askForMaps(session, maps)) };
+    const done = await change(session, day, call, rest, () =>
+      rest.length === 1 ? "Did 1 change." : `Did ${rest.length} changes.`,
     );
-    return { ...says, ...done };
+    const { maps: said } = await askForMaps(session, maps);
+    return { ...says, ...done, ...(said.length > 0 && { maps: said }) };
   } catch (error) {
     if (!(error instanceof Unfinished)) throw error;
     // The same call again would not do the rest: the AI may plan it differently.

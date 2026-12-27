@@ -33,7 +33,7 @@ The output prints one `FAIL` line for each wrong answer, then one line for each 
 
 ## The cases
 
-- `cases/requests.json`: 39 requests in 13 groups (3 each). Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
+- `cases/requests.json`: 56 requests in 14 groups. Each has `id`, `group`, `now` (local time in the sample world's zone), `events`, `extra_missions`, `extra_places`, `earlier`, `text` and `expect`.
 - `cases/snapshots.json`: 22 days for the brief. Each has `id`, `now`, `events`, `extra_missions`, `extra_places` and `next`: the missions that are a good choice.
 
 - `cases/suggest.json`, about side missions, graded by `grade_suggest.py`:
@@ -70,3 +70,4 @@ Lists match item by item. `question` and `mission_id` take the same forms. Left 
 - Fake provider: the runner ran the whole set (61 cases) and exited 0. Its score is not judged. See the section in `docs/evidence/phase-1/1r.md`.
 - `claude` with `claude-haiku-5-5`, 2026-12-26, each case twice: 93.6% of the requests right, 43 of 44 briefs, no brief to a mission that is not open. A request takes 2 to 3 s and costs about $0.0006. See `results/`.
 - Side missions, `claude` with `claude-haiku-5-5`, 2026-12-27: see `docs/evidence/phase-3/3f.md` and `results/*-suggest.json`.
+- Travel, a new prompt for the director, `claude` with `claude-haiku-5-5`, 2026-12-27: 94.6% of the 56 requests right, and all 12 about travel. See `docs/evidence/phase-3/3k.md` and `results/*-travel.json`. Three of the older cases come out right only about half of the time, with the old prompt too: `mixed-bike-service`, `latin-ferry-cancel` and `answer-find-place`.

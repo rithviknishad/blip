@@ -1,4 +1,9 @@
-import type { AreaCreate, AreaRead, AreaUpdate } from "@/types/area/area";
+import type {
+  AreaCreate,
+  AreaFound,
+  AreaRead,
+  AreaUpdate,
+} from "@/types/area/area";
 import { Type, type PaginatedResponse } from "@/Utils/request/types";
 
 export default {
@@ -13,6 +18,13 @@ export default {
     method: "POST",
     TBody: Type<AreaCreate>(),
     TRes: Type<AreaRead>(),
+  },
+  /** For agents, which never see a cell. The server looks the name up. */
+  requestByName: {
+    path: "/api/v1/area/by_name/",
+    method: "POST",
+    TBody: Type<{ name: string }>(),
+    TRes: Type<AreaFound>(),
   },
   update: {
     path: "/api/v1/area/{id}/",
