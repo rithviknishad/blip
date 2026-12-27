@@ -1,0 +1,483 @@
+[
+ {
+  "id": "en-stamps-after-two",
+  "language": "en",
+  "spoken": "Buy stamps at the post office tomorrow after two.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "stamp"}, "kind": "chore", "place_id": {"place": "post"}, "starts_on": "2026-12-29", "window_start": "14:00"}}
+   ]
+  }
+ },
+ {
+  "id": "en-dentist-friday",
+  "language": "en",
+  "spoken": "Dentist on Friday at ten in the morning, about an hour.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "dentist"}, "kind": "main", "starts_on": "2027-01-01", "window_start": "10:00", "estimate_minutes": 60}}
+   ]
+  }
+ },
+ {
+  "id": "en-tickets-before-five",
+  "language": "en",
+  "spoken": "Print the concert tickets on Wednesday before five.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "ticket"}, "kind": "chore", "starts_on": "2026-12-30", "window_end": "17:00"}}
+   ]
+  }
+ },
+ {
+  "id": "en-ferry-week",
+  "language": "en",
+  "spoken": "Ferry this week: Tuesday seven fifteen in the morning, Wednesday off, Thursday and Friday two p.m.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2026-12-29", "window_start": "07:15", "window_end": null, "cancelled": {"any_of": [false, null]}}, {"date": "2026-12-30", "window_start": null, "window_end": null, "cancelled": true}, {"date": "2026-12-31", "window_start": "14:00", "window_end": null, "cancelled": {"any_of": [false, null]}}, {"date": "2027-01-01", "window_start": "14:00", "window_end": null, "cancelled": {"any_of": [false, null]}}]}}
+   ]
+  }
+ },
+ {
+  "id": "en-three-at-once",
+  "language": "en",
+  "spoken": "Post the parcel after four, then see the gallery, and move Friday's ferry to seven fifteen in the morning.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "update_mission", "args": {"mission_id": {"mission": "parcel"}, "window_start": "16:00"}},
+    {"name": "update_mission", "args": {"mission_id": {"mission": "gallery"}, "after": [{"mission": "parcel"}]}},
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2027-01-01", "window_start": "07:15", "window_end": null, "cancelled": {"any_of": [false, null]}}]}}
+   ]
+  }
+ },
+ {
+  "id": "en-stall-from-now-on",
+  "language": "en",
+  "spoken": "From now on, open the stall at eight instead of nine.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "update_mission", "args": {"mission_id": {"mission": "stall"}, "window_start": "08:00", "window_end": {"any_of": [null, "13:00"]}}}
+   ]
+  }
+ },
+ {
+  "id": "en-no-ferry-wednesday",
+  "language": "en",
+  "spoken": "No ferry on Wednesday.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2026-12-30", "window_start": null, "window_end": null, "cancelled": true}]}}
+   ]
+  }
+ },
+ {
+  "id": "en-skip-stall",
+  "language": "en",
+  "spoken": "Not today for the market stall.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "skip", "args": {"mission_id": {"mission": "stall"}}}
+   ]
+  }
+ },
+ {
+  "id": "en-ferry-done",
+  "language": "en",
+  "spoken": "The ferry is done.",
+  "now": "2026-12-28T07:05",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "complete", "args": {"mission_id": {"mission": "ferry"}}}
+   ]
+  }
+ },
+ {
+  "id": "en-take-me",
+  "language": "en",
+  "spoken": "Take me to the viewpoint.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "start_navigation", "args": {"mission_id": {"mission": "viewpoint"}}}
+   ]
+  }
+ },
+ {
+  "id": "en-delete-filter",
+  "language": "en",
+  "spoken": "Delete the water filter mission for good.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "delete_mission", "args": {"mission_id": {"mission": "filter"}}}
+   ]
+  }
+ },
+ {
+  "id": "en-take-that-back",
+  "language": "en",
+  "spoken": "Take that back.",
+  "now": "2026-12-28T11:05",
+  "events": [{"mission": "parcel", "verb": "completed", "date": "2026-12-28", "time": "11:00"}],
+  "expect": {
+   "commands": [
+    {"name": "undo", "args": {}}
+   ]
+  }
+ },
+ {
+  "id": "en-save-here",
+  "language": "en",
+  "spoken": "Save this place as Tea Corner.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "save_place", "args": {"name": {"contains": "tea corner"}, "use_current_location": true, "category": {"any_of": [null, "food", "shop", "other"]}}}
+   ]
+  }
+ },
+ {
+  "id": "en-chores",
+  "language": "en",
+  "spoken": "Show me my chores.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "list_missions", "args": {"kind": "chore"}}
+   ]
+  }
+ },
+ {
+  "id": "ml-stamps-after-ten",
+  "language": "ml",
+  "spoken": "നാളെ രാവിലെ പത്തു മണിക്ക് ശേഷം പോസ്റ്റ് ഓഫീസിൽ നിന്ന് സ്റ്റാമ്പ് വാങ്ങണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "stamp"}, "kind": "chore", "place_id": {"place": "post"}, "starts_on": "2026-12-29", "window_start": "10:00"}}
+   ]
+  }
+ },
+ {
+  "id": "ml-seeds-before-six",
+  "language": "ml",
+  "spoken": "നാളെ വൈകുന്നേരം ആറു മണിക്ക് മുൻപ് ഗാർഡനിൽ പോയി വിത്ത് നടണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"any_of": [{"contains": "seed"}, {"contains": "plant"}, {"contains": "sow"}]}, "kind": "chore", "place_id": {"place": "garden"}, "starts_on": "2026-12-29", "window_end": "18:00"}}
+   ]
+  }
+ },
+ {
+  "id": "ml-dentist-friday",
+  "language": "ml",
+  "spoken": "വെള്ളിയാഴ്ച രാവിലെ പത്തു മണിക്ക് ഡെന്റിസ്റ്റിനെ കാണണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "dentist"}, "kind": "main", "starts_on": "2027-01-01", "window_start": "10:00"}}
+   ]
+  }
+ },
+ {
+  "id": "ml-stall-week",
+  "language": "ml",
+  "spoken": "ഈ ആഴ്ച സ്റ്റാൾ ചൊവ്വയും ബുധനും പത്തു മണിക്ക് തുറക്കും, വ്യാഴാഴ്ച അവധി.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "stall"}, "days": [{"date": "2026-12-29", "window_start": "10:00", "window_end": {"any_of": [null, "13:00"]}, "cancelled": {"any_of": [false, null]}}, {"date": "2026-12-30", "window_start": "10:00", "window_end": {"any_of": [null, "13:00"]}, "cancelled": {"any_of": [false, null]}}, {"date": "2026-12-31", "window_start": null, "window_end": null, "cancelled": true}]}}
+   ]
+  }
+ },
+ {
+  "id": "ml-ferry-thursday-nine",
+  "language": "ml",
+  "spoken": "വ്യാഴാഴ്ചത്തെ ഫെറി രാവിലെ ഒൻപത് മണിക്കാണ്.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2026-12-31", "window_start": "09:00", "window_end": null, "cancelled": {"any_of": [false, null]}}]}}
+   ]
+  }
+ },
+ {
+  "id": "ml-no-ferry-wednesday",
+  "language": "ml",
+  "spoken": "ബുധനാഴ്ച ഫെറി ഇല്ല.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2026-12-30", "window_start": null, "window_end": null, "cancelled": true}]}}
+   ]
+  }
+ },
+ {
+  "id": "ml-gallery-saturday",
+  "language": "ml",
+  "spoken": "ഗാലറി കാണാൻ ശനിയാഴ്ച പോകാം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "update_mission", "args": {"mission_id": {"mission": "gallery"}, "starts_on": "2027-01-02"}}
+   ]
+  }
+ },
+ {
+  "id": "ml-skip-stall",
+  "language": "ml",
+  "spoken": "ഇന്ന് മാർക്കറ്റിലെ സ്റ്റാൾ തുറക്കുന്നില്ല, അത് ഒഴിവാക്കിക്കോ.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "skip", "args": {"mission_id": {"mission": "stall"}}}
+   ]
+  }
+ },
+ {
+  "id": "ml-parcel-sent",
+  "language": "ml",
+  "spoken": "പാഴ്സൽ അയച്ചു കഴിഞ്ഞു.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "complete", "args": {"mission_id": {"mission": "parcel"}}}
+   ]
+  }
+ },
+ {
+  "id": "ml-take-me",
+  "language": "ml",
+  "spoken": "എന്നെ വ്യൂപോയിന്റിലേക്ക് കൊണ്ടുപോകൂ.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "start_navigation", "args": {"mission_id": {"mission": "viewpoint"}}}
+   ]
+  }
+ },
+ {
+  "id": "ml-delete-filter",
+  "language": "ml",
+  "spoken": "വെള്ളത്തിന്റെ ഫിൽട്ടർ മാറ്റുന്ന മിഷൻ ഡിലീറ്റ് ചെയ്യൂ.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "delete_mission", "args": {"mission_id": {"mission": "filter"}}}
+   ]
+  }
+ },
+ {
+  "id": "ml-take-that-back",
+  "language": "ml",
+  "spoken": "ഇപ്പോൾ ചെയ്തത് വേണ്ട, പഴയതുപോലെ ആക്കിക്കോ.",
+  "now": "2026-12-28T11:05",
+  "events": [{"mission": "parcel", "verb": "completed", "date": "2026-12-28", "time": "11:00"}],
+  "expect": {
+   "commands": [
+    {"name": "undo", "args": {}}
+   ]
+  }
+ },
+ {
+  "id": "ml-what-now",
+  "language": "ml",
+  "spoken": "ഇനി എന്താ ചെയ്യേണ്ടത്?",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [],
+   "mission_id": {"mission": "ferry"}
+  }
+ },
+ {
+  "id": "mix-vegetables-tomorrow-six",
+  "language": "mix",
+  "spoken": "നാളെ evening ആറു മണിക്ക് night market-ൽ നിന്ന് vegetables മേടിക്കണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "vegetable"}, "kind": "chore", "place_id": {"place": "promenade"}, "starts_on": "2026-12-29", "window_start": "18:00"}}
+   ]
+  }
+ },
+ {
+  "id": "mix-envelopes-after-four",
+  "language": "mix",
+  "spoken": "നാളെ after four post office-ൽ പോയി envelopes വാങ്ങണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "create_mission", "args": {"title": {"contains": "envelope"}, "kind": "chore", "place_id": {"place": "post"}, "starts_on": "2026-12-29", "window_start": "16:00"}}
+   ]
+  }
+ },
+ {
+  "id": "mix-ferry-friday-nine",
+  "language": "mix",
+  "spoken": "Friday-ലെ ferry രാത്രി ഒൻപത് മണിക്ക് ആക്കണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2027-01-01", "window_start": "21:00", "window_end": {"any_of": [null, "00:15"]}, "cancelled": {"any_of": [false, null]}}]}}
+   ]
+  }
+ },
+ {
+  "id": "mix-ferry-week",
+  "language": "mix",
+  "spoken": "ഈ week ferry Tuesday രാവിലെ ഏഴേകാലിന്, Wednesday off, Thursday-യും Friday-യും ഉച്ചയ്ക്ക് രണ്ടു മണിക്ക്.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "set_days", "args": {"mission_id": {"mission": "ferry"}, "days": [{"date": "2026-12-29", "window_start": "07:15", "window_end": null, "cancelled": {"any_of": [false, null]}}, {"date": "2026-12-30", "window_start": null, "window_end": null, "cancelled": true}, {"date": "2026-12-31", "window_start": "14:00", "window_end": null, "cancelled": {"any_of": [false, null]}}, {"date": "2027-01-01", "window_start": "14:00", "window_end": null, "cancelled": {"any_of": [false, null]}}]}}
+   ]
+  }
+ },
+ {
+  "id": "mix-parcel-then-gallery",
+  "language": "mix",
+  "spoken": "ആദ്യം parcel post ചെയ്യണം, അത് കഴിഞ്ഞ് gallery കാണണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "update_mission", "args": {"mission_id": {"mission": "gallery"}, "after": [{"mission": "parcel"}]}}
+   ]
+  }
+ },
+ {
+  "id": "mix-unknown-place",
+  "language": "mix",
+  "spoken": "നാളെ Sunrise Cycles-ൽ bike കൊടുക്കണം.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "find_place", "args": {"query": {"contains": "sunrise"}}}
+   ],
+   "question": {"contains": "sunrise"}
+  }
+ },
+ {
+  "id": "mix-save-here",
+  "language": "mix",
+  "spoken": "ഈ സ്ഥലം Tea Corner എന്ന് save ചെയ്തോ.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "save_place", "args": {"name": {"contains": "tea corner"}, "use_current_location": true, "category": {"any_of": [null, "food", "shop", "other"]}}}
+   ]
+  }
+ },
+ {
+  "id": "mix-delete-place",
+  "language": "mix",
+  "spoken": "Community garden എന്ന place delete ചെയ്തേക്ക്.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "delete_place", "args": {"place_id": {"place": "garden"}}}
+   ]
+  }
+ },
+ {
+  "id": "mix-ferry-done",
+  "language": "mix",
+  "spoken": "Ferry കഴിഞ്ഞു, done ആക്കിക്കോ.",
+  "now": "2026-12-28T07:05",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "complete", "args": {"mission_id": {"mission": "ferry"}}}
+   ]
+  }
+ },
+ {
+  "id": "mix-skip-garden",
+  "language": "mix",
+  "spoken": "ഇന്ന് garden plot നനയ്ക്കുന്നില്ല, skip ചെയ്തോ.",
+  "now": "2026-12-26T15:00",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "skip", "args": {"mission_id": {"mission": "plants"}}}
+   ]
+  }
+ },
+ {
+  "id": "mix-take-me",
+  "language": "mix",
+  "spoken": "Gallery-ലേക്ക് പോകാം, directions കാണിക്ക്.",
+  "now": "2026-12-26T15:00",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "start_navigation", "args": {"mission_id": {"mission": "gallery"}}}
+   ]
+  }
+ },
+ {
+  "id": "mix-chores",
+  "language": "mix",
+  "spoken": "എന്റെ chores എല്ലാം കാണിക്ക്.",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "expect": {
+   "commands": [
+    {"name": "list_missions", "args": {"kind": "chore"}}
+   ]
+  }
+ },
+ {
+  "id": "mix-what-now-hour",
+  "language": "mix",
+  "spoken": "എനിക്ക് one hour free ഉണ്ട്, what now?",
+  "now": "2026-12-26T15:00",
+  "events": [],
+  "expect": {
+   "commands": [],
+   "mission_id": {"any_of": [{"mission": "parcel"}, {"mission": "plants"}, {"mission": "gallery"}, {"mission": "viewpoint"}]}
+  }
+ }
+]

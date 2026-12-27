@@ -1,0 +1,7 @@
+# Made by record.py from phrases.json. Run it again to get them back.
+.recordings/
+# Built by snapshots.ts, and the recordings of a fake run.
+.build/
+__pycache__/
+# Runs with the fake provider prove only that the runner works. Real runs are kept.
+results/*-fake*.json
