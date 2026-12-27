@@ -207,6 +207,12 @@ describe("the focus", () => {
     ]);
   });
 
+  it("goes to the last one of two that were chosen within a minute", () => {
+    const first = chapter("z", { focused_at: "2026-12-28T10:00:10+05:30" });
+    const last = chapter("a", { focused_at: "2026-12-28T10:00:40+05:30" });
+    expect(inFocus([first, last], "2026-12-28T10:01:00+05:30")).toEqual(["a"]);
+  });
+
   it("was chosen before it began: that counts from its first day", () => {
     const early = { ...trip, focused_at: "2026-12-20T09:00:00+05:30" };
     expect(inFocus([early, move])).toEqual(["trip"]);

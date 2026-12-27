@@ -90,11 +90,14 @@ def restore_chapter_fields(event, chapter, after):
 
 
 def restore_moved(event, user):
-    """The missions that moved along with their chapter. One that is deleted stays so."""
+    """
+    The missions that moved along with their chapter. One that is deleted stays so, and one
+    that has left the chapter since keeps its days.
+    """
     after = {mission["id"]: mission for mission in event.result["body"]["missions"]}
     before = {mission["id"]: mission for mission in event.before["moved"]}
     missions = Mission.objects.select_for_update().filter(
-        owner=event.owner, external_id__in=before
+        owner=event.owner, chapter=event.chapter_id, external_id__in=before
     )
     for mission in missions.order_by("id"):
         name = str(mission.external_id)

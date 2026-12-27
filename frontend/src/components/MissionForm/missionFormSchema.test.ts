@@ -353,6 +353,11 @@ describe("a mission of a chapter", () => {
     expect(changed(parcel, { optional: true })).toEqual([]);
   });
 
+  it("opens one that was saved before there were chapters and lists", () => {
+    const { chapter: _c, optional: _o, checklist: _l, ...old } = parcel;
+    expect(changed(old as MissionRead, {})).toEqual([]);
+  });
+
   it("shows the server's word about it at the right field", () => {
     expect(fieldFor(["chapter_id"])).toBe("chapter");
     expect(fieldFor(["checklist", "3", "text"])).toBe("checklist");

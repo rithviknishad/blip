@@ -43,7 +43,7 @@ A key opens your missions, places and history, and nothing else: it can't sign i
 | `update_mission`, `set_days` | Change a mission for good, or single dates such as a week's roster |
 | `start_mission`, `complete_mission`, `skip_mission` | Say what the person does |
 | `add_chapter` | A whole trip in one call: its days, its missions and what to bring |
-| `update_chapter`, `move_chapter` | Change a chapter, put it in focus or end it, or move all of it by some days |
+| `update_chapter`, `move_chapter` | Change a chapter, put it in focus or end it, or move all of it to another first day |
 | `tick_items` | Tick what is packed or done, on the checklist of a mission or a chapter |
 | `save_place` | Save a result of `search_places`, or change a saved place |
 | `unlock_area` | Ask for the map of a city by its name. Only you can remove it |

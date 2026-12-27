@@ -220,9 +220,11 @@ describe("a whole trip", () => {
     });
     const moved = await agent.ok("move_chapter", {
       chapter_id: FESTIVAL,
-      days: 1,
+      starts_on: "2026-12-29",
     });
-    expect(moved.done).toBe('Moved "Lantern festival" 1 day later.');
+    expect(moved.done).toBe(
+      'Moved "Lantern festival". It begins on 2026-12-29.',
+    );
     expect(
       Object.fromEntries(
         inside(FESTIVAL).map(({ title, starts_on }) => [title, starts_on]),
@@ -237,6 +239,59 @@ describe("a whole trip", () => {
     expect(state().chapters[0].starts_on).toBe("2026-12-28");
     expect(inside(FESTIVAL).map(({ starts_on }) => starts_on)).not.toContain(
       "2026-12-29",
+    );
+  });
+
+  it("moves one more day when it is asked again, and never twice for one call", async () => {
+    const to = (starts_on: string) =>
+      agent.ok("move_chapter", { chapter_id: FESTIVAL, starts_on });
+    const first = () => state().chapters[0].starts_on;
+    await to("2026-12-29");
+    expect((await to("2026-12-29")).done).toContain("nothing was done twice");
+    expect(first()).toBe("2026-12-29");
+    await to("2026-12-30");
+    await to("2026-12-29");
+    expect(first()).toBe("2026-12-29");
+    // Back where it was, by the same words as at first.
+    await to("2026-12-30");
+    expect(first()).toBe("2026-12-30");
+    // Too long ago for a repeat, and there is nothing to do.
+    world.clock.now = new Date(world.clock.now.getTime() + 3_600_000);
+    const same = await to("2026-12-30");
+    expect(same).toMatchObject({ changed: false });
+    expect(same.done).toContain("already");
+  });
+
+  it("asks before an undo takes away what the person did to a mission of it", async () => {
+    const moved = await agent.ok("move_chapter", {
+      chapter_id: FESTIVAL,
+      starts_on: "2026-12-29",
+    });
+    await world.api.person(
+      "PATCH",
+      `mission/${PIER}/`,
+      { starts_on: "2027-01-02" },
+      { at: world.clock.now },
+    );
+    expect(await agent.refused("undo", moved.undo)).toContain(
+      'changing "Hang lanterns at the jetty" (by the person)',
+    );
+    expect(inside(FESTIVAL).find(({ id }) => id === PIER)!.starts_on).toBe(
+      "2027-01-02",
+    );
+  });
+
+  it("asks before it takes the chapter of the person's own missions", async () => {
+    const added = await agent.ok("add_chapter", trip);
+    const chapter = added.chapters[0].id as string;
+    await world.api.person(
+      "PATCH",
+      `mission/${PARCEL}/`,
+      { chapter },
+      { at: world.clock.now },
+    );
+    expect(await agent.refused("undo", added.undo)).toContain(
+      'the chapter of "Post the parcel"',
     );
   });
 
@@ -366,7 +421,10 @@ describe("ticking", () => {
 
 describe("the history", () => {
   it("names a chapter, also one that is gone", async () => {
-    await agent.ok("move_chapter", { chapter_id: FESTIVAL, days: 1 });
+    await agent.ok("move_chapter", {
+      chapter_id: FESTIVAL,
+      starts_on: "2026-12-29",
+    });
     await agent.ok("delete_chapter", { chapter_id: FESTIVAL, confirm: true });
     const { results } = await agent.ok("get_history");
     expect(

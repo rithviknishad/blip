@@ -419,11 +419,21 @@ export function notByAgents(undoing: readonly EventRead[], day: Day) {
       event.verb !== "arrived" &&
       !undone.has(event.id),
   );
+  // A chapter that moved took its missions along, and the event names only the chapter.
+  const chapterOf = new Map(
+    day.missions.map(({ id, chapter }) => [id, chapter]),
+  );
+  const isAbout = (other: EventRead, event: EventRead) =>
+    targetOf(other) === targetOf(event) ||
+    (event.verb === "updated" &&
+      event.chapter !== null &&
+      other.mission !== null &&
+      chapterOf.get(other.mission) === event.chapter);
   const lost = undoing.flatMap((event) =>
     others.filter(
       (other) =>
         other.id === event.id ||
-        (targetOf(other) === targetOf(event) &&
+        (isAbout(other, event) &&
           other.created_date > event.created_date &&
           // Taking back a new thing takes everything about it. Taking back a change can
           // meet a later change of the same fields.
@@ -431,21 +441,25 @@ export function notByAgents(undoing: readonly EventRead[], day: Day) {
             (event.verb === "updated" && other.verb === "updated"))),
     ),
   );
-  // A place that goes is taken away from its missions too.
+  // A place or a chapter that goes is taken away from its missions too.
   const agents = new Set(
     day.events
       .filter(({ verb, source }) => verb === "created" && source === "agent")
       .map(targetOf),
   );
-  const homeless = undoing.flatMap(({ verb, place }) =>
-    verb === "created" && place
-      ? day.missions.filter(
-          (mission) => mission.place === place && !agents.has(mission.id),
-        )
-      : [],
-  );
+  const alone = (link: "place" | "chapter") =>
+    undoing.flatMap(({ verb, [link]: id }) =>
+      verb === "created" && id
+        ? day.missions
+            .filter(
+              (mission) => mission[link] === id && !agents.has(mission.id),
+            )
+            .map(({ title }) => `the ${link} of ${quoted(title)}`)
+        : [],
+    );
   return [
     ...[...new Set(lost)].map((event) => eventText(event, day)),
-    ...homeless.map(({ title }) => `the place of ${quoted(title)}`),
+    ...alone("place"),
+    ...alone("chapter"),
   ];
 }

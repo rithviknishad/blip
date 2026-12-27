@@ -36,10 +36,11 @@ function cached(queryClient: QueryClient) {
 /** The same thing with the list as it is now: a tick may have landed since. */
 function withListOf<Owner extends { id: string; checklist: ChecklistItem[] }>(
   owner: Owner,
-  saved: readonly { id: string; checklist: ChecklistItem[] }[],
+  saved: readonly { id: string; checklist?: ChecklistItem[] }[],
 ): Owner {
   const now = saved.find(({ id }) => id === owner.id);
-  return now ? { ...owner, checklist: now.checklist } : owner;
+  // One that was saved before there were lists has none.
+  return now?.checklist ? { ...owner, checklist: now.checklist } : owner;
 }
 
 /**

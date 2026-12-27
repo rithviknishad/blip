@@ -519,6 +519,36 @@ describe("chapters and lists without a connection", () => {
     expect(sorted(after)).toEqual(sorted(before));
   });
 
+  it("a move that arrived without its answer is not shown twice", async () => {
+    db.reset(seed(true));
+    let lost = false;
+    const tab = await openTab(fakeDevice().openTab(), {
+      way: async (write) => {
+        const answer = await straight(write);
+        if (lost) return answer;
+        lost = true;
+        reportOnline(false);
+        throw new NetworkError();
+      },
+    });
+    const days = () => [
+      tab.chapters()[0].starts_on,
+      tab.missions().find(({ id }) => id === PIER)!.starts_on,
+    ];
+    const move = tab.dispatch("move_chapter", {
+      chapter_id: FESTIVAL,
+      days: 1,
+    });
+    await vi.waitFor(() => expect(lost).toBe(true));
+    // The lists have it already, and the change still waits for its answer.
+    await tab.reload();
+    await move;
+    expect(days()).toEqual(["2026-12-29", "2026-12-29"]);
+    reportOnline(true);
+    await settled();
+    expect(days()).toEqual(["2026-12-29", "2026-12-29"]);
+  });
+
   it("an undo of another list keeps the ticks since, and what was added", async () => {
     db.reset(seed(true));
     const tab = await openTab(fakeDevice().openTab());
@@ -738,6 +768,26 @@ describe("a change that the server refuses", () => {
     expect(tab.places().some(({ id }) => id === place_id)).toBe(false);
     expect(tab.missions().some(({ id }) => id === mission_id)).toBe(false);
     expect(tab.events()).toHaveLength(1);
+  });
+
+  it("a chapter that is refused takes its new missions along, by name", async () => {
+    const told = notice();
+    const tab = await openTab(fakeDevice().openTab());
+    cut();
+    const trip = await tab.dispatch("create_chapter", { title: "Trip" });
+    await tab.dispatch("create_mission", {
+      title: "Dinner",
+      kind: "main",
+      chapter_id: trip.ok ? trip.data.id : "",
+    });
+    server.resetHandlers();
+    refuse("post", "chapter/");
+    await tab.reload();
+    await settled();
+    expect(words(told)).toEqual([
+      '2 changes didn\'t go through and were taken back: new "Trip", new "Dinner".',
+    ]);
+    expect(arrived()).toEqual([]);
   });
 
   it("is taken back field by field: later changes stay", async () => {

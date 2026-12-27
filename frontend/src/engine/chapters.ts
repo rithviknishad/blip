@@ -76,8 +76,11 @@ export function deriveChapters(input: DeriveChaptersInput): DerivedChapters {
 
 /** Whether `a` took the focus after `b`. In the same moment, one of them always wins. */
 function comesLater(a: EngineChapter, b: EngineChapter, timezone: string) {
-  const byMoment = focusOf(a, timezone).localeCompare(focusOf(b, timezone));
-  return (byMoment || a.id.localeCompare(b.id)) > 0;
+  const byMinute = focusOf(a, timezone).localeCompare(focusOf(b, timezone));
+  // Local times have no seconds, and I can choose two of them within a minute.
+  const chosen = ({ focused_at }: EngineChapter) =>
+    Date.parse(focused_at ?? "") || 0;
+  return (byMinute || chosen(a) - chosen(b) || a.id.localeCompare(b.id)) > 0;
 }
 
 type InWorld = Pick<ChapterMission, "chapter"> & { derived: DerivedStatus };

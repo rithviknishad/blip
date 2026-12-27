@@ -238,7 +238,8 @@ def _check_undo(commands):
 def _check_not_finished(commands, snapshot):
     status = {str(m.id): m.status for m in snapshot.missions}
     for command in commands:
-        if command["name"] == "undo":
+        # Who packs on the evening before ticks for the next turn, after this one is done.
+        if command["name"] in ("undo", "tick_items"):
             continue
         if status.get(_norm(command["args"].get("mission_id"))) in FINISHED:
             raise Refused(FINISHED_MISSION)

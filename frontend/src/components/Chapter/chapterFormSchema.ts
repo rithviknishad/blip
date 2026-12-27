@@ -93,30 +93,43 @@ export const chapterFormSchema = (chapter?: ChapterRead) =>
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+const fieldsOf = (chapter: ChapterRead): Record<ChapterField, unknown> => ({
+  title: chapter.title,
+  starts_on: chapter.starts_on,
+  ends_on: chapter.ends_on,
+  checklist: chapter.checklist.map(({ text }) => text),
+});
+
 /**
  * What the form asks the dispatcher to do. A saved chapter moves first, with its
- * missions, and then changes in what is still different.
+ * missions, and then changes in what is still different. Only what I have changed since
+ * the form `opened` is sent, and the days are counted from where the chapter is `now`:
+ * an agent may have moved it in the meantime.
  */
 export function chapterCommands(
   values: ChapterFormValues,
-  chapter?: ChapterRead,
+  opened?: ChapterRead,
+  now = opened,
 ): Command[] {
   const args = chapterArgs(values);
-  if (!chapter) return [{ name: "create_chapter", args }];
+  if (!opened || !now) return [{ name: "create_chapter", args }];
 
-  const chapter_id = chapter.id;
-  const days = movedBy(values, chapter);
-  const before: Record<ChapterField, unknown> = {
-    title: chapter.title,
-    starts_on: addDays(chapter.starts_on, days),
-    ends_on: chapter.ends_on && addDays(chapter.ends_on, days),
-    checklist: chapter.checklist.map(({ text }) => text),
+  const chapter_id = opened.id;
+  const old = fieldsOf(opened);
+  // The last day went along in the form too. Only another one is a wish of its own.
+  if (values.move)
+    old.ends_on = movedEnd(opened, values.starts_on) ?? old.ends_on;
+  const mine = FIELDS.filter((field) => !same(args[field], old[field]));
+  const days = mine.includes("starts_on") ? movedBy(values, now) : 0;
+  const moved = {
+    ...fieldsOf(now),
+    starts_on: addDays(now.starts_on, days),
+    ends_on: now.ends_on && addDays(now.ends_on, days),
   };
   const changed = Object.fromEntries(
-    FIELDS.filter((field) => !same(args[field], before[field])).map((field) => [
-      field,
-      args[field],
-    ]),
+    mine
+      .filter((field) => !same(args[field], moved[field]))
+      .map((field) => [field, args[field]]),
   );
   return [
     ...(days === 0

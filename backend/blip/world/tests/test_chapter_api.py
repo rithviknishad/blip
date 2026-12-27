@@ -295,6 +295,16 @@ class MoveTest(ChapterAPITestBase):
         )
         self.assertEqual(self.client.get(self.url(self.lessons)).status_code, 404)
 
+    def test_undo_leaves_a_mission_that_has_left_the_chapter_alone(self):
+        self.move(1)
+        event = Event.objects.latest("id")
+        url = self.url(self.dinner)
+        changes = {"chapter": None, "starts_on": "2027-02-01", "due_on": None}
+        self.assertEqual(self.command("patch", url, changes).status_code, 200)
+        undo = reverse("event-undo", kwargs={"id": event.external_id})
+        self.assertEqual(self.command("post", undo, {}).status_code, 200)
+        self.assertEqual(self.read(self.dinner)["starts_on"], "2027-02-01")
+
     def test_the_same_move_twice_is_one_move(self):
         name = uuid4()
         first = self.move(1, command_id=name)

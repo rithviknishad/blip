@@ -91,6 +91,10 @@ export function fieldFor(path: string[]): keyof MissionFormValues | "root" {
   return "root";
 }
 
+/** What this device saved before there were lists has none. */
+const textsOf = (mission?: Partial<MissionRead>) =>
+  mission?.checklist?.map(({ text }) => text) ?? [];
+
 const none = (text: string) => (text === "" ? null : text);
 
 const estimateOf = (text: string) => (text.trim() === "" ? null : Number(text));
@@ -231,7 +235,7 @@ export function missionFormValues(
         : Number(today.slice(8, 10)),
     days: {},
     after: mission?.after ?? [],
-    checklist: mission?.checklist.map(({ text }) => text) ?? [],
+    checklist: textsOf(mission),
     estimate_minutes: mission?.estimate_minutes?.toString() ?? "",
     notes: mission?.notes ?? "",
   };
@@ -282,8 +286,8 @@ export function missionCommands(
     title: mission.title,
     kind: mission.kind,
     place_id: mission.place,
-    chapter_id: mission.chapter,
-    optional: mission.optional,
+    chapter_id: mission.chapter ?? null,
+    optional: mission.optional ?? false,
     starts_on: mission.starts_on,
     due_on: mission.due_on,
     ends_on: mission.ends_on,
@@ -291,7 +295,7 @@ export function missionCommands(
     window_end: mission.window_end,
     recurrence: recurrenceKey(mission.recurrence),
     after: mission.after,
-    checklist: mission.checklist.map(({ text }) => text),
+    checklist: textsOf(mission),
     estimate_minutes: mission.estimate_minutes,
     notes: mission.notes,
   };

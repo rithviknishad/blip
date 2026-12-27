@@ -466,6 +466,28 @@ describe("chapters", () => {
     expect(JSON.stringify(sent)).not.toMatch(/new-\d|"ref"/);
   });
 
+  it("what is due before its first day can be done from today on", async () => {
+    const { dispatchBatch } = setUp();
+    const { ok, results } = await dispatchBatch([
+      {
+        name: "create_chapter",
+        args: { ref: "new-1", title: "Trip", starts_on: "2027-03-12" },
+      },
+      {
+        name: "create_mission",
+        args: {
+          title: "Book the hotel",
+          kind: "chore",
+          chapter_id: "new-1",
+          due_on: "2027-03-10",
+        },
+      },
+    ]);
+    expect(ok, JSON.stringify(results)).toBe(true);
+    const booked = db.state.missions.find((m) => m.title === "Book the hotel")!;
+    expect(booked.starts_on).toBe("2027-03-02");
+  });
+
   it("in one that has begun, a new mission is for today", async () => {
     db.reset(seed(true));
     const { dispatch } = setUp();
@@ -522,6 +544,22 @@ describe("chapters", () => {
       with_missions: true,
     });
     expect(db.state.missions).toHaveLength(count - 4);
+    expect(db.state.chapters).toEqual([]);
+  });
+
+  it("goes also when one of its missions is gone already", async () => {
+    db.reset(seed(true));
+    const { dispatch, deps } = setUp();
+    await deps.queryClient.ensureQueryData(queries.missions());
+    // An agent was faster, and this device has not heard of it.
+    const inside = db.state.missions.filter((m) => m.chapter === FESTIVAL);
+    db.state.missions = db.state.missions.filter((m) => m !== inside[1]);
+    const result = await dispatch("delete_chapter", {
+      chapter_id: FESTIVAL,
+      with_missions: true,
+    });
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    expect(db.state.missions.some((m) => m.chapter === FESTIVAL)).toBe(false);
     expect(db.state.chapters).toEqual([]);
   });
 

@@ -76,7 +76,7 @@ Every request that changes a place, a mission or a chapter sends these. The serv
 - `focused_at` is when the user put it in focus, and `ended_at` when they ended it. Null for neither. Whether it is running or in focus is never sent: `deriveChapters` in `frontend/src/engine/` says so.
 - Deleting a chapter sets the `chapter` of its missions to null in the same event.
 
-`POST chapter/{id}/move/` takes `{"days": -366 to 366, "missions": [ids]}` and moves the days of the chapter and of these missions: `starts_on`, `ends_on`, `due_on` and the dates in `overrides`. Weekdays and days of the month stay. The missions have to be in the chapter, at most 200. It returns `{"chapter": {...}, "missions": [...]}`. The app names those that are not finished.
+`POST chapter/{id}/move/` takes `{"days": -366 to 366, "missions": [ids]}` and moves the days of the chapter and of these missions: `starts_on`, `ends_on`, `due_on` and the dates in `overrides`. Weekdays and days of the month stay. The missions have to be in the chapter, at most 200. It returns `{"chapter": {...}, "missions": [...]}`. The app names those that are not finished. Undo gives each its days back, except one that is no longer in the chapter.
 
 **Checklists.** A mission and a chapter have one: `[{id, text, ticked_for}]`, at most 100 items, in the order of the user.
 
@@ -171,7 +171,7 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 | Answer | Refused when |
 |---|---|
 | All | It does not fit the schema. An ID is not in the snapshot, and is not a `ref` made earlier in the same answer. Text has letters outside the Latin script that are not in the snapshot |
-| Command | A command acts on a `done` or `skipped` mission (except `undo`). `question` is set together with any command but one `find_place`. Neither `question`, `reply`, `commands` nor `free_minutes` holds anything |
+| Command | A command acts on a `done` or `skipped` mission (except `undo`, and `tick_items`, which is then for the next turn). `question` is set together with any command but one `find_place`. Neither `question`, `reply`, `commands` nor `free_minutes` holds anything |
 | Brief | `next_mission_id` is not `active`, `overdue`, `available` or `upcoming`. `headline` is over 90 characters or `reason` over 140. A clock time is not in the snapshot. A weekday or "tomorrow" is not the day `next_mission_id` starts or ends |
 | Side missions | A `ref` is not one of the candidates, or is there twice. A title does not hold the name of its candidate. A reason is over 110 characters. A clock time or another number is not in the request. A day is named, or what the place is like, such as "quiet" |
 

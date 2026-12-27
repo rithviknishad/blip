@@ -142,6 +142,13 @@ class CommandChecksTest(SimpleTestCase):
             )
         )
 
+    def test_the_list_of_a_finished_mission_is_for_its_next_turn(self):
+        snap = snapshot()
+        done = next(mission for mission in snap["missions"] if mission["id"] == DONE)
+        done["checklist"] = [{"text": "Ticket", "ticked": False}]
+        tick = answer([command("tick_items", mission_id=DONE, items=["Ticket"])])
+        self.check(tick, snap)
+
     def test_a_question_comes_alone_or_with_one_place_search(self):
         question = {"question": "Where is the jetty?", "reply": "", "options": []}
         with self.assertRaises(Refused):

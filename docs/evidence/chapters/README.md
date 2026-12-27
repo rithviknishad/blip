@@ -44,6 +44,23 @@ Chromium, with the mock server and the sample chapter "Lantern festival". The na
 | On a small screen the notice cut off the list | It begins with "Started. Not ticked:" and leaves the title to the card |
 | The sample light show was at a place that is closed on that day, so its chapter could never end | Another place |
 
+## What a second reader found
+
+A reviewer who had not built it read the whole change. All ten findings were right, and each has a test that fails without its fix.
+
+| Found | Now |
+|---|---|
+| "Add an item" sent the list as the page had it, and so took away what an agent had added since | It reads the list again first, and one item waits for the one before |
+| An agent's undo of a move put the old day over what the user had changed since, without a word. The same for the user's own missions in a chapter that goes | It asks first, and names them. A mission that has left the chapter keeps its days |
+| "Book the hotel by Friday" for a trip in two weeks was refused: it began with the trip and was due before | What is due before the trip begins today |
+| Two choices of the focus within a minute: the first one could win | The later one does |
+| Blip's AI could not tick for the next turn of a mission that is done for today | It can |
+| The form moved a trip by one day too many when an agent had moved it in the meantime | It counts from where the chapter is now |
+| Deleting a chapter with its missions stopped halfway when one of them was gone already | It goes on. After any other failure, all comes back |
+| An agent's "one more day later" looked like a repeat and did nothing | The tool takes the new first day, so a repeat and a wish are different |
+| Without a connection: a refused chapter had no name, its new missions were lost later, and a move could show twice | The queue knows chapters as it knows places |
+| A mission that the last version had saved could not be edited before the lists had loaded | It can |
+
 ## Choices
 
 1. **A list reminds and holds nothing back.** The user has not decided this. See ADR 0029.

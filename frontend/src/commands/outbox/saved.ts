@@ -491,19 +491,27 @@ export function applyChange(
       const body = write.body as ChapterMove;
       const old = saved.chapters?.find((row) => row.id === id);
       if (!answer && !old) return unknown({ chapter: id });
+      // From the days before the move: the lists may have it already, when only the
+      // answer was lost.
+      const from = change.before.chapter ?? old!;
+      const was = new Map(change.before.moved?.map((row) => [row.id, row]));
       const moved = (answer as ChapterMoved | undefined) ?? {
         chapter: {
           ...old!,
-          starts_on: moveDate(old!.starts_on, body.days),
-          ends_on: moveDate(old!.ends_on, body.days),
+          starts_on: moveDate(from.starts_on, body.days),
+          ends_on: moveDate(from.ends_on, body.days),
           modified_date: now,
         },
         missions: (saved.missions ?? [])
           .filter((row) => body.missions.includes(row.id))
-          .map((row) => ({
-            ...moveMission(row, body.days),
-            modified_date: now,
-          })),
+          .map((row) => {
+            const { starts_on, ends_on, due_on, overrides } = moveMission(
+              was.get(row.id) ?? row,
+              body.days,
+            );
+            const days = { starts_on, ends_on, due_on, overrides };
+            return { ...row, ...days, modified_date: now };
+          }),
       };
       return {
         saved: told(
@@ -649,7 +657,8 @@ function reverted(saved: Saved, { write, before }: Change): Saved {
         chapters: put(saved.chapters, { ...chapter, starts_on, ends_on }),
         missions: saved.missions?.map((row) => {
           const was = old.get(row.id);
-          if (!was) return row;
+          // One that has left the chapter since keeps its days.
+          if (!was || row.chapter !== id) return row;
           const moved = new Set(
             was.overrides.map(({ date }) => addDays(date, days)),
           );

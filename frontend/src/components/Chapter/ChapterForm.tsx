@@ -74,7 +74,7 @@ export function ChapterForm({
 
   const save = form.handleSubmit(async (value) => {
     form.clearErrors();
-    const commands = chapterCommands(value, opened);
+    const commands = chapterCommands(value, opened, chapter);
     if (commands.length === 0) return onLeave();
     const result = await dispatchBatch(commands, { source: "form" });
     if (result.ok) {

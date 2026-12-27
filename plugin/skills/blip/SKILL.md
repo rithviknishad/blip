@@ -72,7 +72,7 @@ One `add_chapter` makes the whole plan, with its itinerary and its packing list,
 - The chapter is complete when all its missions are done, except those with `optional`: use it for "maybe" and "if there is time".
 - Things to bring are items of a list, and never missions. What is for one mission only goes on the list of that one.
 - To change the plan, read it with `get_chapter`. Then `update_mission`, `add_missions` with `chapter_id`, or `delete_mission`. A new `checklist` replaces the old one, so send every item that stays exactly as it is, and it keeps its tick.
-- "A day later" is one `move_chapter`. "It's off" is `update_chapter` with `ended: true`, and no delete.
+- "A day later" is one `move_chapter` with the new first day. "It's off" is `update_chapter` with `ended: true`, and no delete.
 - Several chapters can run, and one is in focus: its missions come first. The one that began last has it by itself, so set `focus` only when they ask.
 - `tick_items` when they say that something is packed. Before they leave, tell them what is not ticked.
 

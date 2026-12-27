@@ -27,6 +27,7 @@ import {
   whyNext,
 } from "./views.ts";
 import { plain, quoted, Refusal } from "./words.ts";
+import { daysBetween } from "@/engine/time";
 import type { Day, Session } from "./world.ts";
 import { plainNext } from "@/ai/plainNext";
 import { buildSnapshot } from "@/ai/snapshot";
@@ -677,22 +678,36 @@ Its missions keep their days. To move all of it, use move_chapter. For its missi
   tool({
     name: "move_chapter",
     title: "Move a chapter",
-    description: `Move a whole chapter by some days: its first and last day, and those of all its missions that are not finished. Use it when a trip is a day later, and never move the missions one by one. "days" is negative for earlier. Weekdays of repeating missions stay.
+    description: `Move a whole chapter to another first day. Its last day and all its missions that are not finished move by as many days. Use it when a trip is a day later, and never move the missions one by one. Weekdays of repeating missions stay.
 
 Returns the chapter with its missions, and a batch_id for undo.`,
-    input: commands.move_chapter.safeExtend({ chapter_id: chapterId }),
+    // A day and not a number of days: the same call twice must not move it twice, and
+    // "one more day" must not look like the same call.
+    input: z.strictObject({
+      chapter_id: chapterId,
+      starts_on: commands.create_chapter.shape.starts_on
+        .unwrap()
+        .describe("Its new first day, YYYY-MM-DD."),
+    }),
     hints: {},
     async run(args, session) {
       const day = await session.day();
-      const chapter = chapterIn(day, args.chapter_id);
-      const days = Math.abs(args.days);
+      const { id, title, starts_on } = chapterIn(day, args.chapter_id);
+      const call = { tool: "move_chapter", args };
+      const moved = `Moved ${quoted(title)}. It begins on ${args.starts_on}.`;
+      const before = doneBefore(session, day, call, `${moved} ${REPEATED}`);
+      if (before) return before;
+      const days = daysBetween(starts_on, args.starts_on);
+      if (days === 0)
+        return unchanged(
+          `${quoted(title)} begins on ${starts_on} already. Nothing was changed.`,
+        );
       return change(
         session,
         day,
-        { tool: "move_chapter", args },
-        [{ name: "move_chapter", args }],
-        () =>
-          `Moved ${quoted(chapter.title)} ${days} ${days === 1 ? "day" : "days"} ${args.days > 0 ? "later" : "earlier"}.`,
+        call,
+        [{ name: "move_chapter", args: { chapter_id: id, days } }],
+        () => moved,
       );
     },
   }),

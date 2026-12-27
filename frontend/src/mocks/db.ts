@@ -241,7 +241,13 @@ export class MockDb {
       this.unlinkChapter(event.chapter);
       this.remove("chapters", event.chapter);
     } else if (before.chapter) this.put("chapters", before.chapter);
-    for (const mission of before.moved ?? []) this.put("missions", mission);
+    const inside = this.state.missions.filter(
+      ({ chapter }) => chapter === event.chapter,
+    );
+    // One that has left the chapter since keeps its days.
+    for (const mission of before.moved ?? [])
+      if (inside.some(({ id }) => id === mission.id))
+        this.put("missions", mission);
     for (const mission of this.state.missions)
       if (before.unlinked?.includes(mission.id)) {
         if (event.place) mission.place = event.place;

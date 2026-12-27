@@ -29,6 +29,8 @@ Some missions belong together for a while: a trip, a move, a month of exams. The
 
 ## Consequences
 
+A list is saved as a whole, as every field is. So when it is changed on two devices at once, or on one without a connection, the later one wins. The app reads the list again before it adds an item, which leaves only the case without a connection.
+
 An empty chapter without a last day runs until somebody ends it. Harder: every place that shows missions has to think about the focus. `isInBackground` and `byFocus` in the engine are the only ones that decide it.
 
 ## Reopen if

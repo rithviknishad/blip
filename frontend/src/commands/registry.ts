@@ -26,6 +26,7 @@ import type { PlaceRead, PlaceSearchResult } from "@/types/place/place";
 import placeApi from "@/types/place/placeApi";
 import { queries } from "@/Utils/request/queries";
 import query from "@/Utils/request/query";
+import { HTTPError } from "@/Utils/request/types";
 
 /* Shared steps ---------------------------------------------------------- */
 
@@ -178,18 +179,20 @@ export const registry: Registry = {
     context,
   ) {
     const { deps, write } = context;
-    // For a trip that is still to come, "today" is its first day.
+    // For a trip that is still to come, "today" is its first day. What is due before
+    // that is a preparation, and can be done from now on.
     const now = await today(deps);
     const first = chapter_id
       ? (await findChapter(deps, chapter_id)).starts_on
       : now;
+    const last = fields.due_on ?? fields.ends_on ?? first;
     let mission: MissionRead = await write(missionApi.create, {
       body: {
         ...fields,
         id: context.newId(),
         place: place_id,
         chapter: chapter_id,
-        starts_on: starts_on ?? (first > now ? first : now),
+        starts_on: starts_on ?? (first > now && last >= first ? first : now),
         checklist: checklist && itemsFor(checklist, [], context.newId),
       },
     });
@@ -295,7 +298,13 @@ export const registry: Registry = {
       );
       for (const { id, chapter } of missions)
         if (chapter === chapter_id)
-          await write(missionApi.delete, { pathParams: { id } });
+          await write(missionApi.delete, { pathParams: { id } }).catch(
+            (error: unknown) => {
+              // Somebody else has deleted it already, and it is not in this list yet.
+              if (!(error instanceof HTTPError && error.status === 404))
+                throw error;
+            },
+          );
     }
     return write(chapterApi.delete, { pathParams: { id: chapter_id } });
   },

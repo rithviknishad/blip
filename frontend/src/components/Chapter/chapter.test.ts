@@ -246,6 +246,21 @@ describe("the form", () => {
     ]);
   });
 
+  it("counts from where the chapter is now, when an agent has moved it", () => {
+    const now = { ...festival, starts_on: "2026-12-29", ends_on: "2026-12-31" };
+    const later = { ...values, starts_on: "2026-12-30", ends_on: "2027-01-01" };
+    expect(chapterCommands(later, festival, now)).toEqual([
+      { name: "move_chapter", args: { chapter_id, days: 1 } },
+    ]);
+    // What I have not touched is not sent back.
+    expect(chapterCommands(values, festival, now)).toEqual([]);
+    expect(
+      chapterCommands({ ...values, title: "Lights" }, festival, now),
+    ).toEqual([
+      { name: "update_chapter", args: { chapter_id, title: "Lights" } },
+    ]);
+  });
+
   it("leaves the missions where they are when I say so", () => {
     const alone = { ...values, starts_on: "2026-12-27", move: false };
     expect(chapterCommands(alone, festival)).toEqual([

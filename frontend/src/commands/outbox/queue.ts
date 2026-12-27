@@ -67,6 +67,7 @@ function titleOf(saved: Saved, write: OutgoingWrite): string {
   return (
     saved.missions?.find((mission) => mission.id === id)?.title ??
     saved.places?.find((place) => place.id === id)?.name ??
+    saved.chapters?.find((chapter) => chapter.id === id)?.title ??
     ""
   );
 }
@@ -116,10 +117,11 @@ export function settle(queue: Queue, command_id: string, answer: unknown) {
 /** Whether a write cannot be done without a row that is not there. */
 function needs({ write }: Change, gone: ReadonlySet<string>) {
   if (verbOf(write) === "undone") return false; // it looks for what is there
-  const { place, after = [] } = (write.body ?? {}) as MissionUpdate;
+  const { place, chapter, after = [] } = (write.body ?? {}) as MissionUpdate;
   return (
     gone.has(targetOf(write)) ||
     (!!place && gone.has(place)) ||
+    (!!chapter && gone.has(chapter)) ||
     after.some((id) => gone.has(id))
   );
 }

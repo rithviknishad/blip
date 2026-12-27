@@ -149,8 +149,10 @@ const days = async () => {
   });
   return [starts_on, ends_on, ...missions.map((one) => one.starts_on)];
 };
-const moving = { chapter_id: weekend.id, days: 1 };
-const shifted = await call("move_chapter", moving);
+const shifted = await call("move_chapter", {
+  chapter_id: weekend.id,
+  starts_on: later(21),
+});
 assert.deepEqual(await days(), [21, 23, 21, 21, 22].map(later));
 const unmoved = await call("undo", shifted.undo);
 assert.deepEqual(await days(), [20, 22, 20, 20, 21].map(later));
