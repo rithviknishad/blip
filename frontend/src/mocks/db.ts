@@ -3,6 +3,7 @@
  * frontend's own schemas, so a request that the real API would refuse fails
  * here too. Seeded from docs/contracts/sample-world.json.
  */
+import type { Alert, AlertSettings } from "@/alerts/types";
 import type { AreaRead } from "@/types/area/area";
 import type { EventRead, EventSource, EventVerb } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
@@ -34,6 +35,13 @@ export interface MockState {
   events: StoredEvent[];
   areas: AreaRead[];
   tokens: TokenRead[];
+  /** `devices` is counted from the subscriptions. */
+  alertSettings: AlertSettings;
+  /** What was sent last. */
+  alertPlan: Alert[];
+  subscriptions: { id: string; endpoint: string }[];
+  /** The missions of the tests that were asked for. */
+  alertTests: (string | null)[];
 }
 
 export interface CommandInfo {
@@ -87,6 +95,18 @@ export function seed(): MockState {
       },
     ],
     tokens: [],
+    alertSettings: {
+      minutes_before: 15 as const,
+      quiet_from: "22:00",
+      quiet_to: "07:00",
+      devices: 0,
+      // From the example of RFC 8291: a browser takes only a real key.
+      public_key:
+        "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+    },
+    alertPlan: [],
+    subscriptions: [],
+    alertTests: [],
   });
 }
 

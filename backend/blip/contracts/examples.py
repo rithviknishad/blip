@@ -15,6 +15,7 @@ from blip.ai.spec import (
     AIStatusReadSpec,
     AISuggestReadSpec,
 )
+from blip.alerts.spec import AlertSettingsReadSpec, SubscriptionReadSpec
 from blip.area.spec import AreaReadSpec
 from blip.place_search.spec import PlaceSearchReadSpec
 from blip.users.spec import (
@@ -153,6 +154,14 @@ def build_examples():
     )
     lagoon = area(2, cell="10/728/484")
 
+    alerts = AlertSettingsReadSpec(
+        minutes_before=15,
+        quiet_from="22:00",
+        quiet_to="07:00",
+        devices=1,
+        public_key="example-public-key",
+    )
+
     friday = {"window_start": "07:15", "window_end": "07:45"}
     ferry_days = [
         day.model_dump() | (friday if day.date.isoweekday() == 5 else {})  # noqa: PLR2004
@@ -208,6 +217,12 @@ def build_examples():
         "area_list": newest_first({"city": city}),
         "area_create": lagoon,
         "area_partial_update": changed(lagoon, name="Lagoon town"),
+        "alert_settings": alerts,
+        "alert_settings_update": alerts,
+        "alert_plan": alerts,
+        "alert_subscription_create": SubscriptionReadSpec(
+            id=fixed_id(7, 1), created_date=CREATED
+        ),
         "ai_command": AICommandReadSpec.model_validate(
             {
                 "commands": [

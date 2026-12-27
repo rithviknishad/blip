@@ -21,6 +21,7 @@ import { Route as AppPlacesNewRouteImport } from "./routes/_app.places.new";
 import { Route as AppPlacesSearchRouteImport } from "./routes/_app.places.search";
 import { Route as AppSettingsIndexRouteImport } from "./routes/_app/settings/index";
 import { Route as AppSettingsAgentsRouteImport } from "./routes/_app/settings/agents";
+import { Route as AppSettingsAlertsRouteImport } from "./routes/_app/settings/alerts";
 import { Route as AppSettingsAreasRouteImport } from "./routes/_app/settings/areas";
 import { Route as AppMissionsMissionIdIndexRouteImport } from "./routes/_app.missions.$missionId.index";
 import { Route as AppMissionsMissionIdEditRouteImport } from "./routes/_app.missions.$missionId.edit";
@@ -85,6 +86,11 @@ const AppSettingsAgentsRoute = AppSettingsAgentsRouteImport.update({
   path: "/settings/agents",
   getParentRoute: () => AppRoute,
 } as any);
+const AppSettingsAlertsRoute = AppSettingsAlertsRouteImport.update({
+  id: "/settings/alerts",
+  path: "/settings/alerts",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppSettingsAreasRoute = AppSettingsAreasRouteImport.update({
   id: "/settings/areas",
   path: "/settings/areas",
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
   "/settings/agents": typeof AppSettingsAgentsRoute;
+  "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
   "/missions/": typeof AppMissionsIndexRoute;
   "/places/": typeof AppPlacesIndexRoute;
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
   "/settings/agents": typeof AppSettingsAgentsRoute;
+  "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
   "/missions": typeof AppMissionsIndexRoute;
   "/places": typeof AppPlacesIndexRoute;
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   "/_app/places/new": typeof AppPlacesNewRoute;
   "/_app/places/search": typeof AppPlacesSearchRoute;
   "/_app/settings/agents": typeof AppSettingsAgentsRoute;
+  "/_app/settings/alerts": typeof AppSettingsAlertsRoute;
   "/_app/settings/areas": typeof AppSettingsAreasRoute;
   "/_app/missions/": typeof AppMissionsIndexRoute;
   "/_app/places/": typeof AppPlacesIndexRoute;
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | "/places/new"
     | "/places/search"
     | "/settings/agents"
+    | "/settings/alerts"
     | "/settings/areas"
     | "/missions/"
     | "/places/"
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | "/places/new"
     | "/places/search"
     | "/settings/agents"
+    | "/settings/alerts"
     | "/settings/areas"
     | "/missions"
     | "/places"
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | "/_app/places/new"
     | "/_app/places/search"
     | "/_app/settings/agents"
+    | "/_app/settings/alerts"
     | "/_app/settings/areas"
     | "/_app/missions/"
     | "/_app/places/"
@@ -312,6 +324,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppSettingsAgentsRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/settings/alerts": {
+      id: "/_app/settings/alerts";
+      path: "/settings/alerts";
+      fullPath: "/settings/alerts";
+      preLoaderRoute: typeof AppSettingsAlertsRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/settings/areas": {
       id: "/_app/settings/areas";
       path: "/settings/areas";
@@ -375,6 +394,7 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute;
   AppMissionsNewRoute: typeof AppMissionsNewRoute;
   AppSettingsAgentsRoute: typeof AppSettingsAgentsRoute;
+  AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute;
   AppSettingsAreasRoute: typeof AppSettingsAreasRoute;
   AppMissionsIndexRoute: typeof AppMissionsIndexRoute;
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute;
@@ -387,6 +407,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppMissionsNewRoute: AppMissionsNewRoute,
   AppSettingsAgentsRoute: AppSettingsAgentsRoute,
+  AppSettingsAlertsRoute: AppSettingsAlertsRoute,
   AppSettingsAreasRoute: AppSettingsAreasRoute,
   AppMissionsIndexRoute: AppMissionsIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,

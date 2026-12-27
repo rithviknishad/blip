@@ -5,6 +5,7 @@
  * queries (`queryClient.ts`) are the only copy, so signing out has one place to
  * clear and the app always knows when it shows old data.
  */
+import { answerAlerts } from "@/alerts/serviceWorker";
 import { TILE_CACHE } from "@/lib/caches";
 import { serveTiles } from "@/lib/tileCache";
 import { keptPart } from "@/map/keptFile";
@@ -27,6 +28,8 @@ self.addEventListener("message", (event) => {
   if ((event.data as { type?: string })?.type === "SKIP_WAITING")
     void self.skipWaiting();
 });
+
+answerAlerts(self);
 
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {

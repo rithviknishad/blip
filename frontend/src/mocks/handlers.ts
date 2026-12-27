@@ -95,7 +95,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
   type Answer = { status?: number; body: unknown } | Response;
 
   function route(
-    method: "get" | "post" | "patch" | "delete",
+    method: "get" | "post" | "put" | "patch" | "delete",
     path: string,
     answer: (call: Call) => Answer | Promise<Answer>,
     { open = false } = {},
@@ -207,6 +207,12 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     return row as (typeof db.state)[Kind][number];
   }
 
+  const alertSettings = () => ({
+    body: {
+      ...db.state.alertSettings,
+      devices: db.state.subscriptions.length,
+    },
+  });
   const now = () => new Date().toISOString();
   const stamps = () => ({ created_date: now(), modified_date: now() });
   const newId = (kind: "places" | "missions", id?: string) => {
@@ -339,6 +345,46 @@ export function createHandlers(db: MockDb): HttpHandler[] {
       if (!area) throw notFound();
       if (area.is_home) throw invalid("Choose another home area first.");
       db.state.areas = db.state.areas.filter((item) => item !== area);
+      return { status: 204, body: null };
+    }),
+
+    /* Alerts. This server sends nothing: a test delivers a message itself. */
+    route("get", "alert/settings/", alertSettings),
+    route("patch", "alert/settings/", async ({ request }) => {
+      const change = await read(request, bodies.alertSettings);
+      Object.assign(db.state.alertSettings, change);
+      return alertSettings();
+    }),
+    route("put", "alert/plan/", async ({ request }) => {
+      const plan = await read(request, bodies.alertPlan);
+      const there = new Set(db.state.missions.map(({ id }) => id));
+      db.state.alertPlan = plan.filter(({ mission_id }) =>
+        there.has(mission_id),
+      );
+      return alertSettings();
+    }),
+    route("post", "alert/subscription/", async ({ request }) => {
+      const { endpoint } = await read(request, bodies.subscription);
+      const { subscriptions } = db.state;
+      let row = subscriptions.find((item) => item.endpoint === endpoint);
+      if (!row) {
+        row = { id: crypto.randomUUID(), endpoint };
+        subscriptions.push(row);
+      }
+      return { body: { id: row.id, created_date: now() } };
+    }),
+    route("delete", "alert/subscription/:id/", ({ id }) => {
+      const { subscriptions } = db.state;
+      const left = subscriptions.filter((item) => item.id !== id);
+      if (left.length === subscriptions.length) throw notFound();
+      db.state.subscriptions = left;
+      return { status: 204, body: null };
+    }),
+    route("post", "alert/subscription/:id/test/", async ({ request, id }) => {
+      const { mission_id } = await read(request, bodies.alertTest);
+      if (!db.state.subscriptions.some((item) => item.id === id))
+        throw notFound();
+      db.state.alertTests.push(mission_id);
       return { status: 204, body: null };
     }),
 

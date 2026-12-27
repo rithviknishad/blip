@@ -1,0 +1,21 @@
+{
+  "note": "What a browser finds in a push message (ADR 0028), and the line that the app writes under the title. `about` is on the user's clock. The tests of the server send these, and those of the app show them.",
+  "cases": [
+    {
+      "message": { "kind": "starts", "title": "Catch the ferry", "about": "2026-12-28T06:40", "mission_id": "20000000-0000-4000-8000-000000000001", "occurrence_date": "2026-12-28" },
+      "line": "Starts at 6:40 AM"
+    },
+    {
+      "message": { "kind": "opens", "title": "Open the market stall", "about": "2026-12-28T13:00", "mission_id": "20000000-0000-4000-8000-000000000002", "occurrence_date": "2026-12-28" },
+      "line": "Open now, until 1:00 PM"
+    },
+    {
+      "message": { "kind": "overdue", "title": "Post the parcel", "about": "2026-12-29T00:00", "mission_id": "20000000-0000-4000-8000-000000000004", "occurrence_date": "2026-12-26" },
+      "line": "Was due on Monday"
+    },
+    {
+      "message": { "kind": "test", "title": "Catch the ferry", "about": "", "mission_id": "20000000-0000-4000-8000-000000000001", "occurrence_date": null },
+      "line": "This is a test. Alerts look like this."
+    }
+  ]
+}

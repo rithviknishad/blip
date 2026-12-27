@@ -2,6 +2,7 @@
  * Changes of an agent. They go through the app's own commands, so an agent can do what
  * the app can and nothing else, and every change has its undo (ADR 0006, ADR 0027).
  */
+import { dayAfter } from "./alerts.ts";
 import { wrongDate } from "./turns.ts";
 import { missionDetail, placeView, reasonOf } from "./views.ts";
 import {
@@ -233,6 +234,7 @@ async function takenBack(session: Session, day: Day, batch_id: string) {
     const { events } = await session.day();
     const last = events.find((event) => event.batch_id === batch_id);
     if (last) await undo(session, day, last, "batch");
+    await dayAfter(session);
     return true;
   } catch {
     return false;
@@ -285,7 +287,7 @@ export async function change(
       );
     throw new Refusal(numbered(at, reason));
   }
-  const after = await session.day();
+  const after = await dayAfter(session);
   return changeFrom(
     day,
     after,
@@ -374,7 +376,7 @@ export async function undoChange(
 ): Promise<Change> {
   const events = await undo(session, day, event, scope);
   const reverted = new Set(events.map(({ reverts }) => reverts));
-  const after = await session.day();
+  const after = await dayAfter(session);
   const what = day.events
     .filter(({ id }) => reverted.has(id))
     .map((item) => eventText(item, day, after));

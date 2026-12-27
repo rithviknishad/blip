@@ -73,9 +73,10 @@ ENV
 kubectl apply -f "$here/k8s/base/namespace.yaml" >/dev/null
 blip create secret generic blip-secrets --from-env-file="$work/secrets.env" >/dev/null
 pass "the namespace and the secret are made"
-nearby() { # adds where the planet of this run is
+nearby() { # adds where the planet and the push service of this run are
   awk '{ print } /^  BLIP_API_URL:/ {
-    print "  BLIP_PLANET_URL: http://planet:8080\n  BLIP_PLANET_BUILDS_URL: http://planet:8080/builds.json" }'
+    print "  BLIP_PLANET_URL: http://planet:8080\n  BLIP_PLANET_BUILDS_URL: http://planet:8080/builds.json"
+    print "  BLIP_PUSH_SERVICES: http://push:8090" }'
 }
 kubectl kustomize "$here/k8s/overlays/example" | ours | nearby | kubectl apply -f - >/dev/null
 until blip get serviceaccount default >/dev/null 2>&1; do sleep 1; done
@@ -83,7 +84,9 @@ blip run planet --image=busybox:1.37 --restart=Never --expose --port=8080 --over
   "volumes": [{"name": "planet", "hostPath": {"path": "/planet"}}],
   "containers": [{"name": "planet", "image": "busybox:1.37", "command": ["httpd", "-f", "-p", "8080", "-h", "/planet"],
     "volumeMounts": [{"name": "planet", "mountPath": "/planet"}]}]}}' >/dev/null
-for part in statefulset/blip-postgres deploy/blip-redis deploy/blip-api deploy/blip-web deploy/blip-mcp deploy/blip-maps; do
+blip run push --image="$name/blip-api:check" --restart=Never --expose --port=8090 --command -- \
+  python -I -c "$(cat "$here/test/push.py")" >/dev/null
+for part in statefulset/blip-postgres deploy/blip-redis deploy/blip-api deploy/blip-web deploy/blip-mcp deploy/blip-maps deploy/blip-alerts; do
   if blip rollout status "$part" --timeout=180s >/dev/null 2>&1; then pass "$part is ready"; else fail "$part did not get ready"; fi
 done
 
@@ -115,6 +118,14 @@ done
 file=$(field file <<<"$now")
 [ "$(starts /tiles/world.pmtiles) $(starts "/tiles/$file")" = "PMTiles PMTiles" ] \
   && pass "the world and one area are cut, and answer in pieces" || { blip logs deploy/blip-maps --tail=5; fail "the area answers $now"; }
+# An alert: its program reaches the database and the push service.
+blip wait --for=condition=Ready pod/push --timeout=60s >/dev/null
+alert() { outside "/api/v1/alert/subscription/$1" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$2"; }
+phone=$(alert "" '{"endpoint":"http://push:8090/checkaddress","keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}}' | field id)
+alert "$phone/test/" '{}'
+for _ in $(seq 30); do blip logs deploy/blip-alerts | grep -q "1 sent" && break; sleep 1; done
+blip logs deploy/blip-alerts | grep -q "1 sent" && ! blip logs deploy/blip-alerts | grep -E "checkaddress|push:8090" \
+  && pass "an alert is sent, and the log does not say where to" || { blip logs deploy/blip-alerts --tail=5; fail "no alert was sent"; }
 [ "$(blip exec deploy/blip-api -c api -- printenv EXAMPLE_API_KEY)" = example ] \
   && pass "a provider's key in the secret reaches the API" || fail "the API does not see the keys of its secret"
 
@@ -154,12 +165,12 @@ fi
 
 # Restore: the last commands of the guide, that give the new database the name of the old one.
 # The backup's own pod is gone with its folder, so the copy comes from the running database.
-blip scale deploy/blip-api deploy/blip-maps --replicas=0 >/dev/null
-blip wait --for=delete pod -l 'app in (blip-api, blip-maps)' --timeout=90s >/dev/null 2>&1 || true
+blip scale deploy/blip-api deploy/blip-maps deploy/blip-alerts --replicas=0 >/dev/null
+blip wait --for=delete pod -l 'app in (blip-api, blip-maps, blip-alerts)' --timeout=90s >/dev/null 2>&1 || true
 blip exec blip-postgres-0 -- psql -q -U blip -d postgres -c 'CREATE DATABASE blip_restore_try TEMPLATE blip'
 blip exec blip-postgres-0 -- psql -q -U blip -d postgres \
   -c 'ALTER DATABASE blip RENAME TO blip_old' -c 'ALTER DATABASE blip_restore_try RENAME TO blip'
-blip scale deploy/blip-api deploy/blip-maps --replicas=1 >/dev/null
+blip scale deploy/blip-api deploy/blip-maps deploy/blip-alerts --replicas=1 >/dev/null
 if blip rollout status deploy/blip-api --timeout=180s >/dev/null 2>&1 \
   && [ "$(blip exec blip-postgres-0 -- psql -U blip -d blip -Atc 'select count(*) from users_user' 2>/dev/null)" = 1 ]; then
   pass "after the switch the API runs on the restored database, and no setting changed"

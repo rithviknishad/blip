@@ -1,5 +1,6 @@
 // Makes every translation key a type, so a wrong key fails `npm run typecheck`.
 import type agents from "../public/locale/en/agents.json";
+import type alerts from "../public/locale/en/alerts.json";
 import type area from "../public/locale/en/area.json";
 import type auth from "../public/locale/en/auth.json";
 import type common from "../public/locale/en/common.json";
@@ -18,6 +19,7 @@ declare module "i18next" {
     defaultNS: "common";
     resources: {
       agents: typeof agents;
+      alerts: typeof alerts;
       area: typeof area;
       auth: typeof auth;
       common: typeof common;

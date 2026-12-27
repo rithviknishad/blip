@@ -32,6 +32,54 @@
     "file": "ai_suggest.json"
   },
   {
+    "operation_id": "alert_plan",
+    "method": "PUT",
+    "path": "/api/v1/alert/plan/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "alert_plan.json"
+  },
+  {
+    "operation_id": "alert_settings",
+    "method": "GET",
+    "path": "/api/v1/alert/settings/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "alert_settings.json"
+  },
+  {
+    "operation_id": "alert_settings_update",
+    "method": "PATCH",
+    "path": "/api/v1/alert/settings/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "alert_settings_update.json"
+  },
+  {
+    "operation_id": "alert_subscription_create",
+    "method": "POST",
+    "path": "/api/v1/alert/subscription/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "alert_subscription_create.json"
+  },
+  {
+    "operation_id": "alert_subscription_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/alert/subscription/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
+    "operation_id": "alert_subscription_test",
+    "method": "POST",
+    "path": "/api/v1/alert/subscription/{id}/test/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
     "operation_id": "area_list",
     "method": "GET",
     "path": "/api/v1/area/",

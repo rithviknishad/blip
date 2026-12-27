@@ -10,6 +10,7 @@ These files are frozen after Phase 0. Backend, frontend and the AI adapters are 
 | `examples/*.json` | One example response per route. The mock server serves these |
 | `sample-world.json` | The invented world used by all tests |
 | `engine-cases.json` | What `deriveStatus` must return |
+| `alert-message.json` | What a push message holds, and the line that the app makes of it |
 
 ## Conventions
 
@@ -19,7 +20,7 @@ These files are frozen after Phase 0. Backend, frontend and the AI adapters are 
 - Days are ISO numbers: 1 is Monday, 7 is Sunday.
 - Lists return `{"count": n, "results": [...]}` with `limit` (default 100, max 500) and `offset`.
 - Create returns 200 with the full object. Update returns 200 with the full object. Delete returns 204.
-- PATCH changes only the fields that were sent. Sending `null` clears a nullable field. PUT is not offered.
+- PATCH changes only the fields that were sent. Sending `null` clears a nullable field. PUT is offered only for `alert/plan/`, which is replaced as a whole.
 - Unknown fields are rejected with 400, so a wrong field name from an AI never passes silently.
 - An expired or missing token returns 401.
 
@@ -88,11 +89,23 @@ Every request that changes a place or a mission sends these. The server writes o
 - The world, zoom 0 to 5, is `/tiles/world.pmtiles`. It is always there after the first start.
 - Areas are not places or missions: they need no command headers, write no event, and cannot be undone.
 
+**Alerts** (ADR 0028)
+
+- `GET` and `PATCH alert/settings/`: `{minutes_before, quiet_from, quiet_to, devices, public_key}`. The first three can change. `minutes_before` is 5, 15 (default) or 30. The quiet hours are 22:00 to 07:00 at first, and the same time twice means never. `devices` is how many browsers show alerts. A browser needs `public_key` to subscribe.
+- `PUT alert/plan/` takes `[{mission_id, occurrence_date, kind, at, about}]`, at most 60, and answers with the settings. It is made by `planOf` in `frontend/src/alerts/plan.ts`, and nowhere else. The app sends it when it opens and after a change, at most once a minute, and the MCP server after each change of an agent. Whoever made it with other settings than those in the answer sends it again.
+  - `kind` is `starts` (a main mission with a time), `opens` (one that waited for another, with under 2 hours left) or `overdue` (a main mission).
+  - `at` is the instant to send it. `about` is what it tells, on the user's clock, as `2026-12-28T06:40`: when it starts, when it closes again, or when it was due.
+  - One for each mission, kind and day of `about`. One that was sent is not sent again on that day. A mission that is gone is left out without an error.
+- The program `send_alerts` sends each one at its minute and never more than 10 minutes late, and not after the moment in `about` when it starts or closes. It drops one whose mission was changed, started, finished, skipped or deleted after the plan came.
+- `POST alert/subscription/` takes what `PushSubscription.toJSON()` gives, and returns `{id, created_date}`. The same browser again is the same row. Only the push services in `BLIP_PUSH_SERVICES` are taken. The address is never returned or logged. `DELETE alert/subscription/{id}/` ends it. Signing out ends the alerts on every device, until the app is signed in there again.
+- `POST alert/subscription/{id}/test/` takes `{mission_id}`, or nothing, and sends one alert to that browser.
+- None of these needs command headers, writes an event, or can be undone.
+
 **Access token** `{id, name, prefix, read_only, last_used_at, created_date}` (ADR 0027)
 
 - For agents. `POST user/token/` takes `{name, read_only}` and answers with the same fields and `token`, once. Only its SHA-256 is stored. `DELETE user/token/{id}/` ends it at once.
 - It is sent as `Authorization: Bearer blip_...`, like a login. With `read_only`, any method but GET answers 403.
-- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, and for reading only `user/me/` and `area/`. A new route is closed until it is added there.
+- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, for reading only `user/me/` and `area/`, and `PUT alert/plan/`. A new route is closed until it is added there.
 - **It never gets what is private.** `latitude`, `longitude` and `source` of a saved place, `notes`, and `cell` and `file` of an area are null in every answer. A null in `notes` says that there are some, and `""` that there are none. Events with the verb `arrived`, and those that undid one, are not there at all. Results of `place/search_external/` keep their position, because the map is public.
 - It can't replace what it can't see. `notes` that are not empty, and the position of a saved place, answer 400 with the field in `loc`. So does undoing such a change, unless an agent made it and nobody changed it since. It can't record `arrived`.
 - An answer to a sign-in is not changed by any of this.

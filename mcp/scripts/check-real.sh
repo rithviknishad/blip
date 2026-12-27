@@ -77,6 +77,14 @@ done
 
 node "mcp/scripts/${1:-real.mjs}" || { tail -40 "$logs/api" "$logs/mcp" >&2; exit 1; }
 
+# What the agent changed is what the phone will tell.
+if [ "${1:-real.mjs}" = real.mjs ]; then
+  planned=$(compose exec -T db psql -X -A -t -U blip -d "$db" -c "select a.kind, right(a.about, 5)
+    from alerts_alert a join world_mission m on m.id = a.mission_id where m.title = 'Call the boatyard'")
+  [ "$planned" = "starts|13:00" ] || { echo "The plan of alerts has: $planned" >&2; exit 1; }
+  echo "OK  the plan of alerts has the mission of the agent, at its new time"
+fi
+
 # Neither server may write down a key.
 if grep -E 'blip_[a-z]{8}' "$logs/api" "$logs/mcp"; then
   echo "A key is in a log." >&2

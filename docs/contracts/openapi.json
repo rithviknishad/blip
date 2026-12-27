@@ -236,6 +236,384 @@
         }
       }
     },
+    "/api/v1/alert/plan/": {
+      "put": {
+        "operationId": "alert_plan",
+        "description": "Replace the plan: what to send in the next 7 days, at most 60. A mission that is\nnot there any more is left out. The answer has the settings that a plan has to\nfollow, so whoever made it with others sends it again.",
+        "tags": [
+          "alert"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "maxItems": 60,
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "mission_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "occurrence_date": {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "A main mission starts, a mission that waited opens for a short time, or a main mission is overdue from now on.",
+                      "enum": [
+                        "starts",
+                        "opens",
+                        "overdue"
+                      ],
+                      "type": "string"
+                    },
+                    "at": {
+                      "description": "When to send it.",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "about": {
+                      "description": "On the user's clock: when it starts, when it closes again, or when it was due.",
+                      "examples": [
+                        "2026-12-28T06:40"
+                      ],
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mission_id",
+                    "occurrence_date",
+                    "kind",
+                    "at",
+                    "about"
+                  ],
+                  "title": "AlertSpec",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettingsReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alert/settings/": {
+      "get": {
+        "operationId": "alert_settings",
+        "description": "What a plan has to follow, and what a browser needs to subscribe.",
+        "tags": [
+          "alert"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettingsReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "alert_settings_update",
+        "tags": [
+          "alert"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSettingsUpdateSpec"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSettingsReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alert/subscription/": {
+      "post": {
+        "operationId": "alert_subscription_create",
+        "description": "Show alerts in this browser: send what `PushSubscription.toJSON()` gives. The app\ndoes it each time it opens, and gets the same row back.",
+        "tags": [
+          "alert"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionCreateSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alert/subscription/{id}/": {
+      "delete": {
+        "operationId": "alert_subscription_destroy",
+        "description": "Show no more alerts there.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "alert"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alert/subscription/{id}/test/": {
+      "post": {
+        "operationId": "alert_subscription_test",
+        "description": "Send an alert there now. It takes the way of every other alert, so it also shows\nthat the program that sends them runs.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "alert"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertTestSpec"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/area/": {
       "get": {
         "operationId": "area_list",
@@ -2801,6 +3179,99 @@
         ],
         "type": "object"
       },
+      "AlertSettingsReadSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes_before": {
+            "description": "How long before a main mission starts.",
+            "enum": [
+              5,
+              15,
+              30
+            ],
+            "type": "integer"
+          },
+          "quiet_from": {
+            "description": "From here to `quiet_to` only a mission that starts then is told. The same time twice means never quiet.",
+            "examples": [
+              "06:40"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "quiet_to": {
+            "examples": [
+              "06:40"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "devices": {
+            "description": "How many browsers show alerts.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "public_key": {
+            "description": "What a browser needs to subscribe.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minutes_before",
+          "quiet_from",
+          "quiet_to",
+          "devices",
+          "public_key"
+        ],
+        "type": "object"
+      },
+      "AlertSettingsUpdateSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes_before": {
+            "enum": [
+              5,
+              15,
+              30
+            ],
+            "type": "integer"
+          },
+          "quiet_from": {
+            "examples": [
+              "06:40"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "quiet_to": {
+            "examples": [
+              "06:40"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AlertTestSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "mission_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The mission that a tap on the test opens."
+          }
+        },
+        "type": "object"
+      },
       "AreaCreateSpec": {
         "additionalProperties": false,
         "description": "No `id`: the cell already says which area is meant.",
@@ -4722,6 +5193,74 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "SubscriptionCreateSpec": {
+        "additionalProperties": false,
+        "description": "Word for word what `PushSubscription.toJSON()` gives in the browser.",
+        "properties": {
+          "endpoint": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/SubscriptionKeys"
+          },
+          "expirationTime": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "type": "object"
+      },
+      "SubscriptionKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "p256dh": {
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9_-]+=*$",
+            "type": "string"
+          },
+          "auth": {
+            "maxLength": 30,
+            "pattern": "^[A-Za-z0-9_-]+=*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "type": "object"
+      },
+      "SubscriptionReadSpec": {
+        "additionalProperties": false,
+        "description": "Without the address: whoever has it can send something there.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_date": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_date"
         ],
         "type": "object"
       },

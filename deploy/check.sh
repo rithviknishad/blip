@@ -73,6 +73,7 @@ BLIP_MAP_FILE=city.pmtiles
 BLIP_STT_PROVIDER=elevenlabs
 BLIP_PLANET_URL=http://planet:8080
 BLIP_PLANET_BUILDS_URL=http://planet:8080/builds.json
+BLIP_PUSH_SERVICES=http://push:8090
 ENV
 # The folder of the map is a volume here, because on a Mac every folder can be written by
 # everybody. On Linux it belongs to the person who cloned the repo: number 1234 below.
@@ -84,6 +85,12 @@ services:
   planet:
     image: nginxinc/nginx-unprivileged:1.29-alpine
     volumes: ["$work/planet:/usr/share/nginx/html:ro", "map:/map"]
+  push:
+    image: blip-$run/blip-api:check
+    pull_policy: never
+    command: [python, -I, /push.py]
+    healthcheck: { disable: true }
+    volumes: ["$here/test/push.py:/push.py:ro"]
 volumes:
   map:
 YAML
@@ -100,9 +107,10 @@ pass "docker compose up starts everything, with nothing but .env filled in"
 compose exec -T -e "BLIP_OWNER_PASSWORD=$owner_pass" api python manage.py create_owner "$owner" >/dev/null
 
 # What the images hold. The API image keeps the tests of some third-party packages in .venv.
-ids="$(compose exec -T api id -u) $(compose exec -T web id -u) $(compose exec -T mcp id -u)"
-[ "$ids" = "999 101 1000" ] && pass "the images run as a user that is not root" \
-  || fail "the images run as $ids, the Kubernetes files say 999 101 1000"
+ids=
+for part in api web mcp alerts; do ids+="$(compose exec -T "$part" id -u) "; done
+[ "$ids" = "999 101 1000 999 " ] && pass "the images run as a user that is not root" \
+  || fail "the images run as $ids, the Kubernetes files say 999 101 1000 999"
 leaks=$(compose exec -T api sh -c 'ls -d /app/.env /app/docs 2>/dev/null; find /app -path /app/.venv -prune -o -type d -name tests -print' || true)
 leaks+=$(compose exec -T web find /usr/share/nginx/html /etc/nginx -name '.env*' -o -name tests -o -name docs -o -name '*.pmtiles' -o -name config.json || true)
 [ -z "$leaks" ] && pass "no image holds a .env, a test folder, docs/, a map or settings" || fail "an image holds: $leaks"
@@ -176,6 +184,23 @@ doors="$(code -X POST "$all/mcp") $(code -X POST "$page/mcp")"
   && pass "an agent with a key finds the tools at /mcp. Without a key, or at the page's own port, it finds nothing" \
   || fail "/mcp answers $doors, and with a key: $(agent "$key" | head -c 300)"
 
+# Alerts: one that is due and one test, to a browser whose push service is on this machine.
+browser='"keys":{"p256dh":"BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4","auth":"BTBZMqHH6r4Tts7J_aSIgg"}'
+elsewhere=$(api POST alert/subscription/ "{\"endpoint\":\"http://db:5432/\",$browser}" | grep -c validation_error || true)
+phone=$(api POST alert/subscription/ "{\"endpoint\":\"http://push:8090/checkaddress\",$browser}" | field id)
+mission=$(curl -s "$all/api/v1/mission/" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+  -H "Blip-Command-Id: $(python3 -I -c 'import uuid; print(uuid.uuid4())')" \
+  -d '{"title":"Checkalert","kind":"main","starts_on":"2026-01-01","window_end":"23:41"}' | field id)
+api PUT alert/plan/ "[{\"mission_id\":\"$mission\",\"occurrence_date\":\"2026-01-01\",\"kind\":\"overdue\",\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"about\":\"2026-01-01T23:41\"}]" >/dev/null
+api POST "alert/subscription/$phone/test/" "{\"mission_id\":\"$mission\"}"
+delivered() { compose exec -T push python -I -c 'import urllib.request as r; print(r.urlopen("http://127.0.0.1:8090").read().decode(), end="")' | tr -d '\r'; }
+for _ in $(seq 30); do [ "$(delivered | wc -l)" -ge 2 ] && break; sleep 0.5; done
+compose restart alerts >/dev/null 2>&1
+sleep 6
+[ "$elsewhere" = 1 ] && [ "$(delivered)" = "$(printf 'vapid aes128gcm 1126\nvapid aes128gcm 1126')" ] \
+  && pass "an alert and a test reach the push service once, encrypted, also when alerts is started again" \
+  || fail "the push service got [$(delivered)], and another address was refused $elsewhere times"
+
 # The page may call the one who hears you, and nobody else.
 policy() { head_of "$1/" | grep -i '^content-security-policy' | grep -o "connect-src[^;]*"; }
 [ "$(policy "$page")" = "connect-src 'self' $all  wss://api.elevenlabs.io" ] || [ "$(policy "$page")" = "connect-src 'self' $all wss://api.elevenlabs.io" ] \
@@ -224,10 +249,12 @@ else
   fail "the new API container is not found (address before $old, now $(address))"
 fi
 
-# It is the first process of its container, which gets no signal that it does not ask for.
-since=$SECONDS
-compose stop --timeout 20 maps >/dev/null 2>&1
-[ $((SECONDS - since)) -lt 15 ] && pass "maps stops when it is told to" || fail "maps had to be killed"
+# Each is the first process of its container, which gets no signal that it does not ask for.
+for part in maps alerts; do
+  since=$SECONDS
+  compose stop --timeout 20 "$part" >/dev/null 2>&1
+  [ $((SECONDS - since)) -lt 15 ] && pass "$part stops when it is told to" || fail "$part had to be killed"
+done
 
 # The logs: a search has its words and the middle of the map in its address. An area has its
 # cell, its name, and the box that was cut.
@@ -242,6 +269,12 @@ if grep -q "An area is cut" <<<"$logs" && ! grep -E "728.483|Checktown|75\.937|7
   pass "the logs say that an area was cut, but not which"
 else
   fail "the logs name an area, or nothing was cut"
+fi
+
+if grep -q "Alerts to devices: .*sent" <<<"$logs" && ! grep -E "Checkalert|23:41|checkaddress|push:8090" <<<"$logs"; then
+  pass "the logs say that an alert was sent, but not its title, its time or the address"
+else
+  fail "the logs hold an alert, or none was sent"
 fi
 
 # Backup: encrypted, copied, and restored into a new database with the same rows.

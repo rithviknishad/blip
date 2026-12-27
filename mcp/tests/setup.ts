@@ -4,6 +4,7 @@
  * keys, so what an "Access token" may see and change is done here.
  */
 import { createApp } from "../src/app.ts";
+import type { Alert } from "@/alerts/types";
 import { MockDb } from "@/mocks/db";
 import { createHandlers } from "@/mocks/handlers";
 import {
@@ -161,9 +162,19 @@ export class FakeApi {
     return row?.notes !== "" && "notes" in (JSON.parse(body) as object);
   }
 
-  /** What changed something: the writes, without the reads. */
+  /**
+   * What changed something: the writes, without the reads. A plan of alerts (PUT)
+   * changes no mission or place, and has a test file of its own.
+   */
   get writes() {
-    return this.sent.filter(({ method }) => method !== "GET");
+    return this.sent.filter(({ method }) => !["GET", "PUT"].includes(method));
+  }
+
+  /** Every plan of alerts that came, oldest first. */
+  get plans(): Alert[][] {
+    return this.sent
+      .filter(({ method }) => method === "PUT")
+      .map(({ body }) => JSON.parse(body) as Alert[]);
   }
 }
 
