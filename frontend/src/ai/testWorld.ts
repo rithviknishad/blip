@@ -3,6 +3,7 @@
  * or routine: it is the sample world, invented for the tests.
  */
 import type { DerivedStatus, MissionStatus } from "@/engine/types";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import type {
   MissionKind,
   MissionRead,
@@ -11,6 +12,7 @@ import type {
 import type { Coordinates, PlaceRead } from "@/types/place/place";
 import { joinWorld } from "@/world/joinWorld";
 import type { World, WorldMission } from "@/world/types";
+import sampleChapterFile from "@contracts/sample-chapter.json";
 import sampleWorld from "@contracts/sample-world.json";
 
 export const idOf = (n: number, group = 2) =>
@@ -75,6 +77,9 @@ export function mission(
     after: [],
     estimate_minutes: null,
     notes: "",
+    chapter: null,
+    optional: false,
+    checklist: [],
     created_date: "2026-12-25T04:30:00Z",
     modified_date: "2026-12-25T04:30:00Z",
   };
@@ -95,6 +100,8 @@ export function world(patch: Partial<World> = {}): World {
     local_now: "2026-12-28T06:20",
     timezone: "Asia/Kolkata",
     missions: [],
+    chapters: [],
+    focus: null,
     places: [],
     position: null,
     ...patch,
@@ -108,6 +115,7 @@ export function world(patch: Partial<World> = {}): World {
 export function sampleWorldAt(
   localNow: string,
   position: Coordinates | null = null,
+  { withChapter = false } = {},
 ): World {
   const stamps = {
     created_date: "2026-12-25T04:30:00Z",
@@ -129,16 +137,42 @@ export function sampleWorldAt(
         ...stamps,
       }) as MissionRead,
   );
+  const { chapters, chapterMissions } = sampleChapter(stamps, placeIds);
+  if (withChapter) missions.push(...chapterMissions);
   return {
     ready: true,
     failed: false,
     ...joinWorld({
       missions,
+      chapters: withChapter ? chapters : [],
       places,
       events: [],
       now: new Date(`${localNow}:00+05:30`),
       timezone: sampleWorld.timezone,
       position,
     }),
+  };
+}
+
+/** The chapter of sample-chapter.json, and its missions. */
+export function sampleChapter(
+  stamps: { created_date: string; modified_date: string },
+  placeIds: ReadonlyMap<string, string>,
+) {
+  const { chapter, missions } = sampleChapterFile;
+  const { key: _key, ...rest } = chapter;
+  const ids = new Map(missions.map(({ key, id }) => [key, id]));
+  return {
+    chapters: [{ ...rest, ...stamps }] as ChapterRead[],
+    chapterMissions: missions.map(
+      ({ key: _missionKey, place, after, ...mission }) =>
+        ({
+          ...mission,
+          place: placeIds.get(place) ?? null,
+          after: after.map((key: string) => ids.get(key)),
+          chapter: chapter.id,
+          ...stamps,
+        }) as MissionRead,
+    ),
   };
 }

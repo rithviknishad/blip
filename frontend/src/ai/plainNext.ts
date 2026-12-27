@@ -1,7 +1,9 @@
 /**
  * The mission to show when the AI is off or has failed. Plain rules, no words
- * from the AI. Order: the first rule with a match wins.
+ * from the AI. Order: the first rule with a match wins. In each rule, the missions
+ * of the chapter in focus come first.
  */
+import { byFocus } from "@/engine";
 import type { MissionKind } from "@/types/mission/mission";
 import type { World, WorldMission } from "@/world/types";
 
@@ -31,10 +33,13 @@ function minutesFrom(now: string, local: string) {
 /** The first match, in this order: see docs/packets/phase-1/1q-director-core.md. */
 export function plainNext(world: World): WorldMission | null {
   const missions = world.missions;
+  const focusFirst = byFocus(world.focus?.id ?? null);
   const pick = (
     test: (mission: WorldMission) => boolean,
     order: (a: WorldMission, b: WorldMission) => number = byStartThenTitle,
-  ) => missions.filter(test).sort(order)[0] ?? null;
+  ) =>
+    missions.filter(test).sort((a, b) => focusFirst(a, b) || order(a, b))[0] ??
+    null;
   const status =
     (...names: string[]) =>
     (mission: WorldMission) =>
@@ -60,6 +65,15 @@ export function plainNext(world: World): WorldMission | null {
       minutesFrom(world.local_now, mission.derived.starts_at) <= SOON_MINUTES,
   );
   if (startsSoon) return startsSoon;
+
+  // It can't wait for the chapter: soon it is too late for it.
+  const runsOut = pick(
+    ({ derived: { status, ends_at } }) =>
+      status === "available" &&
+      ends_at !== null &&
+      minutesFrom(world.local_now, ends_at) <= SOON_MINUTES,
+  );
+  if (runsOut) return runsOut;
 
   const otherAvailable = pick(status("available"), (a, b) => {
     const ea = a.derived.ends_at ?? "\uffff";

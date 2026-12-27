@@ -74,6 +74,7 @@ UNKNOWN_ID = "An ID is not in the snapshot and was not made earlier in this answ
 SCRIPT = (
     "Write the answer in English, with Latin letters, except for names in the snapshot."
 )
+UNKNOWN_ITEM = "An item is not on that list. Use its text exactly as it is there."
 FINISHED_MISSION = "A finished mission can only be undone."
 QUESTION_ALONE = "A question is asked alone, or with one place search."
 EMPTY = "Say what was done, or ask one question."
@@ -101,6 +102,7 @@ def check_command(data, snapshot: SnapshotSpec, text: str) -> AICommandReadSpec:
     """
     answer = _shape(data, COMMAND_SCHEMA, AICommandReadSpec)
     _check_command_ids(data, snapshot)
+    _check_items(data["commands"], snapshot)
     _check_not_finished(data["commands"], snapshot)
     _check_undo(data["commands"])
     _check_question(data)
@@ -193,13 +195,16 @@ def _known(value, allowed, refs):
 def _check_command_ids(data, snapshot):
     missions = {str(m.id) for m in snapshot.missions}
     places = {str(p.id) for p in snapshot.places}
+    chapters = {str(c.id) for c in snapshot.chapters}
     refs = set()
     for command in data["commands"]:
         args = command["args"]
         if "mission_id" in args and not _known(args["mission_id"], missions, refs):
             raise Refused(UNKNOWN_ID)
-        if "place_id" in args and not _known(args["place_id"], places, refs):
-            raise Refused(UNKNOWN_ID)
+        for name, known in (("place_id", places), ("chapter_id", chapters)):
+            # Null takes a mission out of its chapter, and has no ID to check.
+            if args.get(name) is not None and not _known(args[name], known, refs):
+                raise Refused(UNKNOWN_ID)
         for mission_id in args.get("after", []):
             if not _known(mission_id, missions, refs):
                 raise Refused(UNKNOWN_ID)
@@ -208,6 +213,19 @@ def _check_command_ids(data, snapshot):
     # The app opens this mission itself, so it cannot be a ref the dispatcher replaces.
     if data["mission_id"] is not None and _norm(data["mission_id"]) not in missions:
         raise Refused(UNKNOWN_ID)
+
+
+def _check_items(commands, snapshot):
+    """The app finds an item by its text, so it has to be one that is there."""
+    lists = {str(owner.id): owner for owner in [*snapshot.missions, *snapshot.chapters]}
+    for command in commands:
+        args = command["args"]
+        if command["name"] != "tick_items":
+            continue
+        owner = lists.get(_norm(args.get("mission_id") or args.get("chapter_id")))
+        texts = {item.text.casefold() for item in owner.checklist} if owner else set()
+        if not {item.strip().casefold() for item in args["items"]} <= texts:
+            raise Refused(UNKNOWN_ITEM)
 
 
 def _check_undo(commands):

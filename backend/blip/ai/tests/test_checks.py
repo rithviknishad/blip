@@ -8,6 +8,7 @@ from blip.ai.spec import CommandName, SnapshotSpec
 from blip.ai.tests.fixtures import (
     DONE,
     FERRY,
+    FESTIVAL,
     GALLERY,
     MARKET,
     PLACE,
@@ -74,6 +75,44 @@ class CommandChecksTest(SimpleTestCase):
         )
         with self.assertRaises(Refused):
             self.check(used_first)
+
+    def test_a_chapter_has_to_be_there_or_to_be_made_first(self):
+        def adding(chapter):
+            return command(
+                "create_mission", title="Dinner", kind="main", chapter_id=chapter
+            )
+
+        trip = command("create_chapter", title="Lisbon trip", ref="new-1")
+        for good in (
+            [adding(FESTIVAL)],
+            [adding(None)],
+            [trip, adding("new-1")],
+            [command("update_mission", mission_id=GALLERY, chapter_id=None)],
+            [command("move_chapter", chapter_id=FESTIVAL, days=1)],
+        ):
+            with self.subTest(good):
+                self.assertEqual(len(self.check(answer(good)).commands), len(good))
+        for bad in (
+            [adding(GALLERY)],
+            [adding("new-1"), trip],
+            [command("delete_chapter", chapter_id=FERRY)],
+        ):
+            with self.subTest(bad), self.assertRaises(Refused):
+                self.check(answer(bad))
+
+    def test_an_item_has_to_be_on_the_list(self):
+        def ticking(*items, **owner):
+            return answer([command("tick_items", items=list(items), **owner)])
+
+        good = ticking("warm jacket", " Paper lanterns", chapter_id=FESTIVAL)
+        self.assertEqual(len(self.check(good).commands), 1)
+        for bad in (
+            ticking("Jacket", chapter_id=FESTIVAL),
+            ticking("Warm jacket", mission_id=FERRY),
+            ticking("Warm jacket"),
+        ):
+            with self.subTest(bad), self.assertRaises(Refused):
+                self.check(bad)
 
     def test_a_place_id_must_be_a_place(self):
         with self.assertRaises(Refused):

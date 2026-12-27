@@ -3,7 +3,12 @@
  * Built only by `src/ai/snapshot.ts`. The server rejects unknown keys.
  */
 import type { CommandName } from "@/commands/schemas";
-import type { LocalDateTime, LockReason, MissionStatus } from "@/engine/types";
+import type {
+  ChapterStatus,
+  LocalDateTime,
+  LockReason,
+  MissionStatus,
+} from "@/engine/types";
 import type { MissionKind, Recurrence } from "@/types/mission/mission";
 import type { PlaceCategory } from "@/types/place/place";
 
@@ -11,6 +16,11 @@ export interface SnapshotDay {
   date: string;
   start: string | null;
   end: string | null;
+}
+
+export interface SnapshotItem {
+  text: string;
+  ticked: boolean;
 }
 
 export interface SnapshotMission {
@@ -30,6 +40,22 @@ export interface SnapshotMission {
   /** Rough, such as "about 2 km". */
   distance: string | null;
   estimate_minutes: number | null;
+  /** Chapter ID. */
+  chapter: string | null;
+  optional: boolean;
+  checklist: SnapshotItem[];
+}
+
+export interface SnapshotChapter {
+  id: string;
+  title: string;
+  status: Exclude<ChapterStatus, "finished">;
+  in_focus: boolean;
+  starts_on: string;
+  ends_on: string | null;
+  /** How many missions still have to be done in it. */
+  to_do: number;
+  checklist: SnapshotItem[];
 }
 
 export interface SnapshotPlace {
@@ -48,6 +74,7 @@ export interface Snapshot {
   timezone: string;
   missions: SnapshotMission[];
   places: SnapshotPlace[];
+  chapters: SnapshotChapter[];
 }
 
 /** Checked against the engine before it is shown. */

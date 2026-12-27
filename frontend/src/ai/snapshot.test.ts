@@ -49,6 +49,51 @@ describe("buildSnapshot on the sample world", () => {
   });
 });
 
+describe("buildSnapshot with a chapter", () => {
+  const snapshot = buildSnapshot(
+    sampleWorldAt("2026-12-28T06:20", null, { withChapter: true }),
+  );
+
+  it("shows it with what is left to do, and its list without IDs", () => {
+    expect(snapshot.chapters).toEqual([
+      {
+        id: "a0000000-0000-4000-8000-000000000001",
+        title: "Lantern festival",
+        status: "running",
+        in_focus: true,
+        starts_on: "2026-12-28",
+        ends_on: "2026-12-30",
+        to_do: 3,
+        checklist: [
+          { text: "Paper lanterns", ticked: true },
+          { text: "Camera with a full battery", ticked: false },
+          { text: "Warm jacket", ticked: false },
+        ],
+      },
+    ]);
+  });
+
+  it("says of a mission whose chapter it is, and lists those first", () => {
+    const [first] = snapshot.missions;
+    expect(first.chapter).toBe(snapshot.chapters[0].id);
+    const sketch = snapshot.missions.find(
+      ({ title }) => title === "Sketch the fishing nets",
+    );
+    expect(sketch).toMatchObject({ optional: true, checklist: [] });
+    const ferry = snapshot.missions.find(
+      ({ title }) => title === "Catch the ferry",
+    );
+    expect(ferry).toMatchObject({ chapter: null, optional: false });
+  });
+
+  it("leaves out one that is over", () => {
+    const later = sampleWorldAt("2027-01-05T06:20", null, {
+      withChapter: true,
+    });
+    expect(buildSnapshot(later).chapters).toEqual([]);
+  });
+});
+
 describe("buildSnapshot on hand-made missions", () => {
   it("then by the next date, when neither is today", () => {
     const later = mission(1, {

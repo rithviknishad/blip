@@ -39,6 +39,13 @@ class SnapshotDaySpec(Spec):
     end: LocalTime | None
 
 
+class SnapshotItemSpec(Spec):
+    """Of a checklist. An item is like a title, so the AI may read it (ADR 0029)."""
+
+    text: str
+    ticked: bool
+
+
 class SnapshotMissionSpec(Spec):
     id: UUID
     title: str
@@ -54,6 +61,21 @@ class SnapshotMissionSpec(Spec):
     place: str | None = Field(description="The name, not the ID.")
     distance: str | None = Field(description="Rough, such as 'about 2 km'.")
     estimate_minutes: EstimateMinutes | None
+    # An app that was open during an update sends none of these three.
+    chapter: UUID | None = None
+    optional: bool = False
+    checklist: list[SnapshotItemSpec] = []
+
+
+class SnapshotChapterSpec(Spec):
+    id: UUID
+    title: str
+    status: Literal["coming", "running"]
+    in_focus: bool
+    starts_on: LocalDate
+    ends_on: LocalDate | None
+    to_do: int = Field(ge=0, description="Missions that still have to be done in it.")
+    checklist: list[SnapshotItemSpec]
 
 
 class SnapshotPlaceSpec(Spec):
@@ -83,6 +105,7 @@ class SnapshotSpec(Spec):
     timezone: str
     missions: list[SnapshotMissionSpec]
     places: list[SnapshotPlaceSpec]
+    chapters: list[SnapshotChapterSpec] = []
 
 
 class EarlierTurnSpec(Spec):
@@ -106,6 +129,11 @@ class CommandName(StrEnum):
     update_mission = "update_mission"
     set_days = "set_days"
     delete_mission = "delete_mission"
+    create_chapter = "create_chapter"
+    update_chapter = "update_chapter"
+    move_chapter = "move_chapter"
+    delete_chapter = "delete_chapter"
+    tick_items = "tick_items"
     save_place = "save_place"
     delete_place = "delete_place"
     start_navigation = "start_navigation"

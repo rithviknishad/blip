@@ -1,10 +1,40 @@
 import { plainLine } from "@/ai/plainLine";
 import { plainNext } from "@/ai/plainNext";
 import { idOf, mission, world } from "@/ai/testWorld";
+import type { World, WorldMission } from "@/world/types";
 import { describe, expect, it } from "vitest";
 
 const NOW = "2026-12-28T06:20";
 const at = (time: string) => `2026-12-28T${time}`;
+
+describe("plainNext with a chapter in focus", () => {
+  const chapter = idOf(1, 7);
+  const focus = { id: chapter } as World["focus"];
+  const open = (n: number, patch: Parameters<typeof mission>[1] = {}) =>
+    mission(n, { derived: { status: "available" }, ...patch });
+  const next = (...missions: WorldMission[]) =>
+    plainNext(world({ local_now: NOW, missions, focus }))?.id;
+
+  it("takes its missions first, but never against a rule above", () => {
+    const own = open(2, { chapter });
+    expect(next(open(1), own)).toBe(idOf(2));
+    expect(next(open(1, { kind: "main" }), own)).toBe(idOf(1));
+    expect(
+      next(open(1, { kind: "main" }), open(3, { kind: "main", chapter }), own),
+    ).toBe(idOf(3));
+    expect(next(open(1, { derived: { status: "overdue" } }), own)).toBe(
+      idOf(1),
+    );
+  });
+
+  it("does not let something run out for it", () => {
+    const own = open(2, { chapter });
+    const until = (ends_at: string) =>
+      open(1, { derived: { status: "available", ends_at } });
+    expect(next(until(at("08:20")), own)).toBe(idOf(1));
+    expect(next(until(at("08:21")), own)).toBe(idOf(2));
+  });
+});
 
 describe("plainNext: each rule wins over the rule below it", () => {
   it("active over overdue", () => {

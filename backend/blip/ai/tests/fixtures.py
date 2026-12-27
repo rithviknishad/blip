@@ -8,6 +8,7 @@ DONE = "20000000-0000-4000-8000-000000000003"
 SKIPPED = "20000000-0000-4000-8000-000000000004"
 PLACE = "20000000-0000-4000-8000-000000000101"
 MARKET = "20000000-0000-4000-8000-000000000102"  # a name in Malayalam script
+FESTIVAL = "a0000000-0000-4000-8000-000000000001"  # a chapter, running and in focus
 
 
 def mission(mission_id, title, status, starts_at=None, ends_at=None):
@@ -69,6 +70,21 @@ def snapshot(**changes):
                 "category": "shop",
                 "distance": "about 1 km",
             },
+        ],
+        "chapters": [
+            {
+                "id": FESTIVAL,
+                "title": "Lantern festival",
+                "status": "running",
+                "in_focus": True,
+                "starts_on": "2026-12-28",
+                "ends_on": "2026-12-30",
+                "to_do": 3,
+                "checklist": [
+                    {"text": "Warm jacket", "ticked": False},
+                    {"text": "Paper lanterns", "ticked": True},
+                ],
+            }
         ],
     }
     value.update(changes)

@@ -35,6 +35,9 @@ SNAPSHOT = {
             "place": "Harbour ferry jetty",
             "distance": "about 2 km",
             "estimate_minutes": 30,
+            "chapter": None,
+            "optional": False,
+            "checklist": [{"text": "Ticket", "ticked": False}],
         }
     ],
     "places": [
@@ -46,6 +49,18 @@ SNAPSHOT = {
             "distance": "about 2 km",
         }
     ],
+    "chapters": [
+        {
+            "id": ID,
+            "title": "Lantern festival",
+            "status": "running",
+            "in_focus": True,
+            "starts_on": "2026-12-28",
+            "ends_on": "2026-12-30",
+            "to_do": 3,
+            "checklist": [],
+        }
+    ],
 }
 
 
@@ -54,12 +69,22 @@ class SnapshotTest(SimpleTestCase):
         spec = SnapshotSpec.model_validate(SNAPSHOT)
         self.assertEqual(spec.model_dump(mode="json"), SNAPSHOT)
 
+    def test_an_app_from_before_there_were_chapters_is_understood(self):
+        snapshot = deepcopy(SNAPSHOT)
+        del snapshot["chapters"]
+        for name in ("chapter", "optional", "checklist"):
+            del snapshot["missions"][0][name]
+        spec = SnapshotSpec.model_validate(snapshot)
+        self.assertEqual((spec.chapters, spec.missions[0].checklist), ([], []))
+
     def test_anything_extra_is_refused(self):
         for path in (
             [],
             ["missions", 0],
             ["missions", 0, "next_days", 0],
+            ["missions", 0, "checklist", 0],
             ["places", 0],
+            ["chapters", 0],
         ):
             for name in ("latitude", "notes", "address"):
                 snapshot = deepcopy(SNAPSHOT)
