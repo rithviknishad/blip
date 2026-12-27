@@ -6,6 +6,12 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 /** The one live map. Null until it is on screen. */
 export const mapAtom = atom<MapLibreMap | null>(null);
 
+/**
+ * Another object each time that other ground is unlocked. Null until the map knows
+ * what is, so that nobody takes it for locked before.
+ */
+export const groundAtom = atom<object | null>(null);
+
 /** The tilt the map opens with. */
 export const MAP_PITCH = 60;
 

@@ -1,4 +1,10 @@
-import { cutTile, readTile, type Box, type VectorTile } from "@/map/vectorTile";
+import {
+  cutTile,
+  readTile,
+  textOf,
+  type Box,
+  type VectorTile,
+} from "@/map/vectorTile";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PMTiles } from "pmtiles";
@@ -55,6 +61,25 @@ const spots = Array.from({ length: 400 }, (_, i) => [
   (i % 20) * 204.8 + 101.37,
   Math.floor(i / 20) * 204.8 + 99.61,
 ]) as [number, number][];
+
+describe("readTile", () => {
+  it("reads one layer, and is the same as in the whole tile", () => {
+    const whole = cutTile(tile, {});
+    const roads = readTile(whole, "roads");
+    expect(roads).toHaveLength(1);
+    expect(roads[0]).toEqual(layerOf(readTile(whole), "roads"));
+    expect(readTile(whole, "nothing")).toEqual([]);
+  });
+
+  it("gives the values as text", () => {
+    const values = layerOf(tile, "roads").values.map(textOf);
+    expect(values).toContain("major_road");
+    expect(textOf(new Uint8Array([56, 1]))).toBe("true");
+    expect(textOf(new Uint8Array([56, 0]))).toBe("false");
+    // A number: nothing that a street is asked for.
+    expect(textOf(new Uint8Array([40, 7]))).toBe("");
+  });
+});
 
 describe("cutTile", () => {
   it("writes the whole tile as it was read", () => {

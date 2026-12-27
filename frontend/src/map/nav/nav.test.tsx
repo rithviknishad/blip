@@ -1,9 +1,11 @@
 import { positionAtom, positionStateAtom } from "@/atoms/position";
-import { mapAtom } from "@/map/mapAtom";
+import { groundAtom, mapAtom } from "@/map/mapAtom";
 import { NavLayer } from "@/map/nav/NavLayer";
 import { startWatching, stopWatching } from "@/map/nav/watchPosition";
+import { wayAtom } from "@/map/route/wayAtom";
 import type { WorldMission } from "@/world/types";
 import { act, fireEvent, render } from "@testing-library/react";
+import type { MultiLineString } from "geojson";
 import { getDefaultStore } from "jotai";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +18,7 @@ const { FakeMarker, markers } = vi.hoisted(() => {
     element: HTMLElement;
     lngLat: [number, number] | null = null;
     map: unknown = null;
+    opacity = "1";
     constructor({ element }: { element?: HTMLElement }) {
       this.element = element ?? document.createElement("div");
       markers.push(this);
@@ -32,6 +35,10 @@ const { FakeMarker, markers } = vi.hoisted(() => {
       this.map = null;
       return this;
     }
+    setOpacity(opacity: string) {
+      this.opacity = opacity;
+      return this;
+    }
     getElement() {
       return this.element;
     }
@@ -40,6 +47,9 @@ const { FakeMarker, markers } = vi.hoisted(() => {
 });
 
 vi.mock("maplibre-gl", () => ({ Marker: FakeMarker }));
+
+const findWay = vi.hoisted(() => vi.fn());
+vi.mock("@/map/route/findWay", () => ({ findWay }));
 
 const store = getDefaultStore();
 
@@ -51,13 +61,26 @@ function fakeMap() {
   let styleReady = false;
   const sources = new Map<string, { setData: ReturnType<typeof vi.fn> }>();
   const layers = new Map<string, unknown>();
-  const onceHandlers: Array<() => void> = [];
+  const handlers: Array<[string, () => void]> = [];
   return {
     getContainer: () => container,
-    getStyle: () => (styleReady ? {} : undefined),
-    once: (_event: string, handler: () => void) => onceHandlers.push(handler),
-    on: vi.fn(),
-    off: vi.fn(),
+    getStyle: () =>
+      styleReady ? { layers: [{ id: "names", type: "symbol" }] } : undefined,
+    isSourceLoaded: () => true,
+    moveLayer: vi.fn(),
+    setPaintProperty: vi.fn(),
+    on: (event: string, handler: () => void) =>
+      void handlers.push([event, handler]),
+    off: (event: string, handler: () => void) => {
+      const at = handlers.findIndex(
+        ([name, one]) => name === event && one === handler,
+      );
+      if (at >= 0) handlers.splice(at, 1);
+    },
+    fire(event: string) {
+      for (const [name, handler] of [...handlers])
+        if (name === event) handler();
+    },
     getSource: (id: string) => sources.get(id),
     addSource: vi.fn((id: string) => sources.set(id, { setData: vi.fn() })),
     removeSource: vi.fn((id: string) => sources.delete(id)),
@@ -74,7 +97,7 @@ function fakeMap() {
     /** The style arrives, and MapLibre runs what was waiting for it. */
     loadStyle() {
       styleReady = true;
-      for (const handler of onceHandlers.splice(0)) handler();
+      this.fire("style.load");
     },
     sources,
     layers,
@@ -136,9 +159,11 @@ beforeEach(() => {
   );
   map = fakeMap();
   store.set(mapAtom, map as unknown as MapLibreMap);
+  store.set(groundAtom, {});
   store.set(positionAtom, null);
   store.set(positionStateAtom, "idle");
   markers.length = 0;
+  findWay.mockResolvedValue("none");
   geolocation.watchPosition.mockClear();
   geolocation.clearWatch.mockClear();
   Object.defineProperty(navigator, "geolocation", {
@@ -255,99 +280,210 @@ describe("watching the position", () => {
   });
 });
 
-describe("the waypoint, the position dot and the distance", () => {
-  it("adds both layers once the style is there, and not before", () => {
+/** Shows the layer, and waits until the search for a way is over. */
+async function show(distance: number | null = 700) {
+  const view = render(<NavLayer target={mission(distance)} />);
+  await act(async () => {});
+  return view;
+}
+/** The lines that a source has been given last. */
+const linesOf = (id = "blip-waypoint") =>
+  (map.sources.get(id)?.setData.mock.lastCall?.[0] as MultiLineString)
+    .coordinates;
+const labelOf = () =>
+  markers.find(({ element }) => element.classList.contains("wp"));
+
+/** From the user to the mission, around one corner. */
+const STREETS = [
+  [77.5901, 12.97],
+  [77.6, 12.97],
+  [77.6, 12.9799],
+];
+
+describe("the line, the position dot and the distance", () => {
+  beforeEach(() => {
     startWatching();
     watchCallbacks().success(12.97, 77.59);
-    render(<NavLayer target={mission(700)} />);
+  });
+
+  it("adds the layers once the style is there, and under the names", async () => {
+    await show();
     expect(map.addSource).not.toHaveBeenCalled();
 
     act(() => map.loadStyle());
-    expect(map.addSource).toHaveBeenCalledTimes(1);
+    expect([...map.sources.keys()]).toEqual([
+      "blip-waypoint",
+      "blip-waypoint-dots",
+    ]);
     expect([...map.layers.keys()]).toEqual([
+      "blip-waypoint-glow",
+      "blip-waypoint-dots",
       "blip-waypoint-edge",
       "blip-waypoint-line",
     ]);
+    for (const [, before] of map.addLayer.mock.calls as unknown[][])
+      expect(before).toBe("names");
   });
 
-  it("updates the data as the position moves, and adds nothing twice", () => {
-    startWatching();
-    watchCallbacks().success(12.97, 77.59);
-    const { rerender } = render(<NavLayer target={mission(700)} />);
+  it("is straight without a way, and follows the position", async () => {
+    await show();
+    act(() => map.loadStyle());
+    const added = map.addLayer.mock.calls.length;
+
+    act(() => watchCallbacks().success(12.971, 77.591));
+
+    expect(map.addSource).toHaveBeenCalledTimes(2);
+    expect(map.addLayer).toHaveBeenCalledTimes(added);
+    expect(linesOf()).toEqual([
+      [
+        [77.591, 12.971],
+        [77.6, 12.98],
+      ],
+    ]);
+    expect(linesOf("blip-waypoint-dots")).toEqual([]);
+  });
+
+  it("follows the streets, with dots at both ends, and says how long it is", async () => {
+    findWay.mockResolvedValue(STREETS);
+    act(() => map.loadStyle());
+    await show();
+
+    expect(linesOf()).toEqual([STREETS]);
+    expect(linesOf("blip-waypoint-dots")).toEqual([
+      [[77.59, 12.97], STREETS[0]],
+      [STREETS[2], [77.6, 12.98]],
+    ]);
+    // Not the 700 m of the straight line.
+    expect(labelOf()?.element.textContent).toBe("2.2 km");
+  });
+
+  it("looks again when other ground is unlocked", async () => {
+    await show();
+    expect(findWay).toHaveBeenCalledTimes(1);
+    findWay.mockResolvedValue(STREETS);
+    await act(async () => store.set(groundAtom, {}));
+    expect(findWay).toHaveBeenCalledTimes(2);
+    expect(store.get(wayAtom)?.metres).toBeGreaterThan(2000);
+  });
+
+  it("draws no straight line while the map does not know its ground", async () => {
+    store.set(groundAtom, null);
+    act(() => map.loadStyle());
+    await show();
+    expect(findWay).not.toHaveBeenCalled();
+    expect(store.get(wayAtom)).toBeNull();
+    await act(async () => store.set(groundAtom, {}));
+    expect(findWay).toHaveBeenCalledTimes(1);
+    expect(linesOf()).toHaveLength(1);
+  });
+
+  it("removes the line when the target becomes null", async () => {
+    const { rerender } = await show();
     act(() => map.loadStyle());
 
-    watchCallbacks().success(12.971, 77.591);
-    rerender(<NavLayer target={mission(650)} />);
+    rerender(<NavLayer target={null} />);
+    expect(linesOf()).toEqual([]);
+    expect(labelOf()?.map).toBeNull();
+  });
 
-    expect(map.addSource).toHaveBeenCalledTimes(1);
-    expect(map.addLayer).toHaveBeenCalledTimes(2);
-    const source = map.sources.get("blip-waypoint");
-    expect(source?.setData).toHaveBeenLastCalledWith(
+  it("draws no line without a position", async () => {
+    act(() => store.set(positionAtom, null));
+    await show();
+    act(() => map.loadStyle());
+    expect(findWay).not.toHaveBeenCalled();
+    expect(map.addSource).toHaveBeenCalledWith(
+      "blip-waypoint",
       expect.objectContaining({
-        geometry: {
-          type: "LineString",
-          coordinates: [
-            [77.591, 12.971],
-            [77.6, 12.98],
-          ],
-        },
+        type: "geojson",
+        data: { type: "MultiLineString", coordinates: [] },
       }),
     );
   });
 
-  it("removes the line when the target becomes null", () => {
-    startWatching();
-    watchCallbacks().success(12.97, 77.59);
-    const { rerender } = render(<NavLayer target={mission(700)} />);
+  it("removes the layers and the source when it unmounts, and forgets the way", async () => {
+    findWay.mockResolvedValue(STREETS);
+    const { unmount } = await show();
     act(() => map.loadStyle());
-
-    rerender(<NavLayer target={null} />);
-    expect(map.sources.get("blip-waypoint")?.setData).toHaveBeenLastCalledWith({
-      type: "FeatureCollection",
-      features: [],
-    });
-  });
-
-  it("draws no line without a position", () => {
-    render(<NavLayer target={mission(700)} />);
-    act(() => map.loadStyle());
-    expect(map.addSource).toHaveBeenCalledWith("blip-waypoint", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    });
-  });
-
-  it("removes both layers and the source when it unmounts", () => {
-    startWatching();
-    watchCallbacks().success(12.97, 77.59);
-    const { unmount } = render(<NavLayer target={mission(700)} />);
-    act(() => map.loadStyle());
+    expect(store.get(wayAtom)).not.toBeNull();
 
     unmount();
-    expect(map.removeLayer).toHaveBeenCalledWith("blip-waypoint-edge");
-    expect(map.removeLayer).toHaveBeenCalledWith("blip-waypoint-line");
-    expect(map.removeSource).toHaveBeenCalledWith("blip-waypoint");
+    expect(map.layers.size).toBe(0);
+    expect(map.sources.size).toBe(0);
+    expect(store.get(wayAtom)).toBeNull();
   });
 
-  it("puts the dot and the distance above the haze, at the right spots", () => {
-    startWatching();
-    watchCallbacks().success(12.97, 77.59);
-    render(<NavLayer target={mission(700)} />);
+  it("puts the dot and the distance above the haze, at the right spots", async () => {
+    await show();
 
     const dot = markers.find(({ element }) => element.classList.contains("me"));
     expect(dot?.element.classList.contains("z-2")).toBe(true);
     expect(dot?.map).toBe(map);
     expect(dot?.lngLat).toEqual([77.59, 12.97]);
 
-    const label = markers.find(({ element }) =>
-      element.classList.contains("wp"),
-    );
+    const label = labelOf();
     expect(label?.element.classList.contains("z-2")).toBe(true);
     expect(label?.element.textContent).toBe("700 m");
     expect(label?.map).toBe(map);
     const [lng, lat] = label?.lngLat ?? [0, 0];
     expect(lng).toBeCloseTo((77.59 + 77.6) / 2);
     expect(lat).toBeCloseTo((12.97 + 12.98) / 2);
+  });
+});
+
+describe("a new line", () => {
+  /** What the layer shows now: undefined is all of it. */
+  const gradient = () =>
+    (map.setPaintProperty.mock.calls as unknown[][]).findLast(
+      ([id, name]) => id === "blip-waypoint-line" && name === "line-gradient",
+    )?.[2];
+
+  beforeEach(() => {
+    startWatching();
+    watchCallbacks().success(12.97, 77.59);
+    act(() => map.loadStyle());
+  });
+
+  it("runs from the user to the goal in 600 ms, and the distance comes on the way", async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
+      frames.push(frame),
+    );
+    vi.spyOn(performance, "now").mockReturnValue(1000);
+    const at = (ms: number) =>
+      frames.splice(0).forEach((frame) => frame(1000 + ms));
+    await show();
+    expect(gradient()).toBeDefined();
+    expect(labelOf()?.opacity).toBe("0");
+    at(60);
+    expect(labelOf()?.opacity).toBe("0");
+    at(300);
+    expect(labelOf()?.opacity).toBe("1");
+    at(590);
+    expect(gradient()).toBeDefined();
+    at(601);
+    expect(gradient()).toBeUndefined();
+    expect(frames).toEqual([]);
+
+    // Moving along it does not start it again.
+    map.setPaintProperty.mockClear();
+    act(() => watchCallbacks().success(12.971, 77.591));
+    expect(map.setPaintProperty).not.toHaveBeenCalled();
+    expect(frames).toEqual([]);
+  });
+
+  it("is just there with reduced motion", async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (media) =>
+        ({
+          matches: media.includes("reduced-motion"),
+          media,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    await show();
+    expect(gradient()).toBeUndefined();
+    expect(labelOf()?.opacity).toBe("1");
   });
 });
 

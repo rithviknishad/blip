@@ -1,8 +1,9 @@
 import { setConfig } from "@/config";
 import { cellRect } from "@/map/areas";
 import type { LockedLayer } from "@/map/locked/LockedLayer";
+import { groundAtom } from "@/map/mapAtom";
 import type * as Tiles from "@/map/tiles";
-import { groundOf, setUnlocked } from "@/map/tiles";
+import { groundOf, setUnlocked, type Unlocked } from "@/map/tiles";
 import { useCity, useUnlocked } from "@/map/useUnlocked";
 import { db, server } from "@/mocks/server";
 import type { AreaRead, Cell } from "@/types/area/area";
@@ -10,7 +11,9 @@ import { queryClient } from "@/Utils/request/queryClient";
 import { endSession, startSession } from "@/Utils/request/session";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { getDefaultStore } from "jotai";
 import type { Map as MapLibreMap } from "maplibre-gl";
+import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +27,7 @@ vi.mock("@/map/tiles", async (original) => {
   };
 });
 
+const store = getDefaultStore();
 const HOME = cellRect("10/728/483");
 const HOME_FILE = `${window.location.origin}/tiles/areas/10-728-483-20261224.pmtiles`;
 const NEXT: Cell = "10/729/483";
@@ -157,6 +161,36 @@ describe("useUnlocked", () => {
     await waitFor(() => expect(lastOpen()).toHaveLength(2));
     act(() => endSession());
     expect(lastOpen()).toEqual([city]);
+  });
+
+  it("says when the ground is known, and when it is another one", async () => {
+    const seen: number[] = [];
+    // What the tiles were cut for when somebody was told.
+    const stop = store.sub(groundAtom, () => {
+      if (store.get(groundAtom)) seen.push(lastOpen()?.length ?? 0);
+    });
+    const { stage } = fakeStage();
+    signIn();
+    const { unmount, rerender } = renderHook(
+      ({ city }) => useUnlocked(stage, city),
+      { wrapper, initialProps: { city: null as Unlocked | null } },
+    );
+    expect(store.get(groundAtom)).toBeNull();
+    await waitFor(() => expect(seen).toEqual([1]));
+    rerender({ city: { rect: [1, 2, 3, 4], url: "city" } });
+    expect(seen).toEqual([1, 2]);
+    unmount();
+    expect(store.get(groundAtom)).toBeNull();
+    stop();
+  });
+
+  it("does not wait for a server that is out of reach", async () => {
+    server.use(http.get("*/area/", () => HttpResponse.error()));
+    const { stage } = fakeStage();
+    signIn();
+    renderHook(() => useUnlocked(stage, null), { wrapper });
+    await waitFor(() => expect(store.get(groundAtom)).not.toBeNull());
+    expect(setUnlocked).not.toHaveBeenCalled();
   });
 
   it("does not ask before the sign-in", async () => {

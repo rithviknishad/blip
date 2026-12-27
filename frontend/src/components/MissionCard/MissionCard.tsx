@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useDistanceTo } from "@/map/route/wayAtom";
 import { queries } from "@/Utils/request/queries";
 import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
@@ -150,12 +151,13 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
         : CircleDotIcon;
 
   const distance = mission.distance_m;
+  const wayThere = useDistanceTo()(place, distance);
   const parts = [
     place ? place.name : t("anywhere"),
     place && distance !== null
       ? distance <= place.arrival_radius_m
         ? t("you_are_here")
-        : distanceText(distance)
+        : distanceText(wayThere ?? distance)
       : null,
     mission.estimate_minutes !== null
       ? t("estimate", { minutes: mission.estimate_minutes })
