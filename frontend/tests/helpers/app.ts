@@ -170,6 +170,13 @@ export function quietConsole(page: Page, allowed: RegExp[] = []) {
       logged.push(text);
   });
   page.on("pageerror", (error) => logged.push(`uncaught: ${error.message}`));
+  // A page that is left while its map still starts takes the map's workers with it, and
+  // Safari's engine logs that. On a page that stays, it is an error like any other.
+  const cutOff = /Worker failed to load\. Check that the worker URL is correct/;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame())
+      while (cutOff.test(logged.at(-1) ?? "")) logged.pop();
+  });
   return () => expect(logged, "console output").toEqual([]);
 }
 
