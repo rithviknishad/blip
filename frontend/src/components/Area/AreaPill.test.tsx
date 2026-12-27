@@ -2,21 +2,25 @@ import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { AreaPill } from "@/components/Area/AreaPill";
 import { recall, remember } from "@/components/Area/auto/memory";
 import { keepNoticesAtom } from "@/components/Area/useKeptAreas";
+import { CLOSED } from "@/components/Voice/state";
 import { setConfig } from "@/config";
 import { cellBounds } from "@/map/areas";
 import { mapAtom } from "@/map/mapAtom";
 import { db, server } from "@/mocks/server";
+import { play } from "@/sound/play";
 import type { AreaRead, Cell } from "@/types/area/area";
 import { reportOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import { queryClient } from "@/Utils/request/queryClient";
 import { endSession, startSession } from "@/Utils/request/session";
+import { voiceAtom } from "@/voice/conversation/voiceAtom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getDefaultStore } from "jotai";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** What the map of the world and an area know, and when the streets are there. */
@@ -41,7 +45,11 @@ vi.mock("@/components/Area/lights", () => ({
   },
 }));
 
+vi.mock("@/sound/play", () => ({ play: vi.fn() }));
+
 const store = getDefaultStore();
+/** What was heard so far. */
+const heard = () => vi.mocked(play).mock.calls.map(([name]) => name);
 const CELL = "10/5/5";
 /** Where the whole screen looks. */
 let cell: Cell;
@@ -99,6 +107,7 @@ beforeEach(() => {
   store.set(mapInsetsAtom, { left: 0, bottom: 0 });
   store.set(pickingAtom, false);
   store.set(keepNoticesAtom, []);
+  vi.mocked(play).mockClear();
   startSession({
     access: `mock-access.${Date.now() + 60_000}.x`,
     refresh: "mock-refresh.x",
@@ -129,7 +138,10 @@ describe("locked ground", () => {
     // Until the streets are there, it is not open.
     await waitFor(() => expect(openings).toHaveLength(1));
     expect(screen.getByRole("status")).toHaveTextContent(/^Unlocking$/);
+    // It is heard with the mist that breaks up, and not with the tap.
+    expect(heard()).toEqual([]);
     act(() => openings[0]!());
+    expect(heard()).toEqual(["area"]);
     expect(screen.getByRole("status")).toHaveTextContent("Area unlocked");
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull(), {
       timeout: 4000,
@@ -184,6 +196,19 @@ describe("locked ground", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("waits while there is a notice, and while I talk to Blip", async () => {
+    renderPill();
+    await pill();
+    act(() => void toast("Post the parcel saved", { id: "one" }));
+    await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+    act(() => void toast.dismiss("one"));
+    await pill();
+    act(() => store.set(voiceAtom, { type: "silent" }));
+    expect(screen.queryByRole("button")).toBeNull();
+    act(() => store.set(voiceAtom, CLOSED));
+    await pill();
+  });
+
   it("is not offered where the map file of an old installation is", async () => {
     setConfig({ api_url: "http://api.test", tiles_url: "/tiles/city.pmtiles" });
     renderPill();
@@ -207,6 +232,8 @@ describe("a failure", () => {
     const user = renderPill();
     expect(await screen.findByText("Lisbon didn't unlock")).toBeVisible();
     expect(screen.getByText(words)).toBeVisible();
+    // It failed on another day, so it is seen and not heard.
+    expect(heard()).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Unlocking Lisbon")).toBeVisible();
     expect(db.state.areas.at(-1)).toMatchObject({ error: null });
@@ -235,6 +262,7 @@ describe("a failure", () => {
     await user.click(await pill());
     expect(await screen.findByText("This area didn't unlock")).toBeVisible();
     expect(screen.getByText("Remove one first.")).toBeVisible();
+    expect(heard()).toEqual(["wrong"]);
     moveTo("10/9/9");
     expect(await pill()).toBeVisible();
     moveTo(CELL);
@@ -242,6 +270,29 @@ describe("a failure", () => {
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Unlocking")).toBeVisible();
   });
+});
+
+it("is heard once when an area fails that was on its way, and not when I look there again", async () => {
+  db.state.areas.push(area({ state: "waiting", file: null }));
+  renderPill();
+  await screen.findByText("Unlocking");
+  sessionStorage.setItem(
+    "blip.mock.area",
+    JSON.stringify([{ body: { state: "failed", error: "too_big" } }]),
+  );
+  await listNow(); // cutting
+  await listNow(); // failed
+  await screen.findByText("This area didn't unlock");
+  // The list changes for another reason.
+  db.state.areas.push(area({ id: crypto.randomUUID(), cell: "10/9/9" }));
+  await listNow();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(heard()).toEqual(["wrong"]);
+  moveTo("10/7/7");
+  await pill();
+  moveTo(CELL);
+  await screen.findByText("This area didn't unlock");
+  expect(heard()).toEqual(["wrong"]);
 });
 
 it("goes from open to on its way when the server cuts an area again", async () => {

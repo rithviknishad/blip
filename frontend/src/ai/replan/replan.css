@@ -1,4 +1,4 @@
-/* Only one large thing is open at a time. The card of a mission waits behind the question. */
-body:has(.replan) main > .card {
+/* Only one large thing is open at a time. The card of a mission or of an offer waits behind the question. */
+body:has(.replan) .card:not(.replan) {
   display: none;
 }

@@ -13,6 +13,8 @@ import { passThroughOutbox } from "@/commands/outbox";
 import { withQueue } from "@/commands/outbox/withQueue";
 import { deriveWorld } from "@/engine";
 import { getDevicePosition } from "@/lib/geolocation";
+import { play } from "@/sound/play";
+import { soundOf } from "@/sound/soundOf";
 import { queryClient } from "@/Utils/request/queryClient";
 import { getDefaultStore } from "jotai";
 
@@ -36,6 +38,10 @@ export const { dispatch, dispatchBatch } = createDispatcher(
     locate: getDevicePosition,
     searchNear: () => getDefaultStore().get(mapCentreAtom),
     openDirections,
+    onDone: (batch) => {
+      const sound = soundOf(batch);
+      if (sound) void play(sound);
+    },
     deriveWorld,
     now: () => new Date(),
     newId: () => crypto.randomUUID(),

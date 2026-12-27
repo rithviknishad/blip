@@ -1,3 +1,4 @@
+import { dropAudio, holdAudio, wake } from "@/voice/audio/context";
 import workletUrl from "@/voice/audio/pcm-worklet.js?worker&url";
 import { SAMPLE_RATE } from "@/voice/audio/resample";
 import { VoiceError } from "@/voice/types";
@@ -7,32 +8,17 @@ export interface Microphone {
   close: () => void;
 }
 
-interface Sound {
-  context: AudioContext;
-  /** The code of the audio thread. It is loaded once. */
-  ready: Promise<void>;
-}
+/** The code of the audio thread. A context loads it once. */
+const loaded = new WeakMap<AudioContext, Promise<void>>();
 
-/** A browser allows only a few of these, so every conversation uses the same one. */
-let shared: Sound | null = null;
-
-function openSound(): Sound {
-  if (shared) return shared;
-  const context = new AudioContext();
-  const sound = { context, ready: context.audioWorklet.addModule(workletUrl) };
-  sound.ready.catch(() => {
-    // The next tap tries again.
-    if (shared === sound) shared = null;
-    void context.close();
-  });
-  shared = sound;
-  return sound;
-}
-
-/** It stops by itself in the background, and on iOS for a call. */
-function wake(context: AudioContext) {
-  if (context.state === "running" || context.state === "closed") return;
-  context.resume().catch(() => undefined);
+function loadWorklet(context: AudioContext) {
+  const before = loaded.get(context);
+  if (before) return before;
+  const ready = context.audioWorklet.addModule(workletUrl);
+  // It doesn't try again itself, so the next tap gets another context.
+  ready.catch(() => dropAudio(context));
+  loaded.set(context, ready);
+  return ready;
 }
 
 /** From 0 to 1. Speech is far from the loudest possible sound, so it is raised. */
@@ -50,8 +36,8 @@ export async function openMicrophone(
   onLevel?: (level: number) => void,
 ): Promise<Microphone> {
   // Started in the tap too, but not awaited yet.
-  const { context, ready } = openSound();
-  wake(context);
+  const { context, release } = holdAudio();
+  const ready = loadWorklet(context);
 
   let stream: MediaStream;
   try {
@@ -64,6 +50,7 @@ export async function openMicrophone(
       },
     });
   } catch (error) {
+    release();
     const denied = (error as Error).name === "NotAllowedError";
     throw new VoiceError(denied ? "permission_denied" : "no_microphone", error);
   }
@@ -73,6 +60,7 @@ export async function openMicrophone(
     await ready;
   } catch (error) {
     stopTracks();
+    release();
     throw new VoiceError("network", error);
   }
 
@@ -100,8 +88,7 @@ export async function openMicrophone(
       worklet.port.postMessage("close");
       source.disconnect();
       worklet.disconnect();
-      // Rests until the next tap. A microphone that is open by then wakes it.
-      context.suspend().catch(() => undefined);
+      release();
     },
   };
 }

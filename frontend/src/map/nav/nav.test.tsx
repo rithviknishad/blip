@@ -1,3 +1,4 @@
+import { mapInsetsAtom } from "@/atoms/map";
 import { positionAtom, positionStateAtom } from "@/atoms/position";
 import { groundAtom, mapAtom } from "@/map/mapAtom";
 import { NavLayer } from "@/map/nav/NavLayer";
@@ -524,6 +525,17 @@ describe("the edge arrow", () => {
   it("is not drawn while the target is on the map", () => {
     render(<NavLayer target={mission(700)} />);
     expect(map.getContainer().querySelector(".edge")).toBeNull();
+  });
+
+  it("is not drawn where a high sheet leaves no room, and comes back after it", () => {
+    map.getBounds = () => ({ contains: () => false });
+    const arrow = () => map.getContainer().querySelector(".edge");
+    act(() => store.set(mapInsetsAtom, { left: 0, bottom: 710 }));
+    render(<NavLayer target={mission(700)} />);
+    expect(arrow()).toBeNull();
+    act(() => store.set(mapInsetsAtom, { left: 0, bottom: 300 }));
+    expect(arrow()).not.toBeNull();
+    act(() => store.set(mapInsetsAtom, { left: 0, bottom: 0 }));
   });
 
   it("is not drawn without a distance", () => {

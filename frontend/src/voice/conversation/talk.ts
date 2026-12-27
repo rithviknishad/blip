@@ -145,15 +145,6 @@ function deleteQuestion({ commands }: ConfirmRequest, world: World) {
   return count ? `${ask} ${i18n.t("place:delete_body_used", { count })}` : ask;
 }
 
-/**
- * The panel says the reply, so the notice says something else: what `apply`
- * knows about a single change, and no more than "Done" about several.
- */
-function noticeFor({ batch }: Extract<Outcome, { type: "done" }>) {
-  const isMany = (batch?.results.length ?? 0) > 1;
-  return isMany ? i18n.t("mission:status_done") : "";
-}
-
 class Talk {
   private readonly stopped = new AbortController();
   private gate = createSpeechGate();
@@ -502,12 +493,8 @@ class Talk {
     switch (outcome.type) {
       case "done":
         this.earlier = [];
-        apply(
-          { ...outcome, reply: noticeFor(outcome) },
-          world,
-          navigate,
-          words,
-        );
+        // The panel says the reply.
+        apply({ ...outcome, reply: "" }, world, navigate, words);
         resetDirector(); // Nor does the line under the objective.
         this.forgetWords();
         if (!goesOn) this.answer(outcome, speech);
@@ -539,12 +526,12 @@ class Talk {
         this.keepWords(words);
         speech?.drop();
         text = failureText(outcome, world.local_now);
-        if (goesOn) toastWithUndo(text, outcome.undo);
+        if (goesOn) toastWithUndo(text, outcome.undo, "failed");
         else {
           this.sayInstead(text);
           // A part of it was done. The notice offers to take that back.
           if (outcome.undo)
-            toastWithUndo(i18n.t("director:failed"), outcome.undo);
+            toastWithUndo(i18n.t("director:failed"), outcome.undo, "failed");
         }
         break;
       case "declined":

@@ -24,19 +24,22 @@ import { useOldCity, useSight } from "@/components/Area/useSight";
 import { Button } from "@/components/ui/button";
 import { commandErrorText } from "@/lib/commandErrors";
 import { cn } from "@/lib/utils";
+import { play } from "@/sound/play";
 import type { AreaRead, Cell } from "@/types/area/area";
 import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
+import { isTalkingAtom } from "@/voice/conversation/voiceAtom";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom, useAtomValue } from "jotai";
 import { LockOpenIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSonner } from "sonner";
 
 /** The part of the screen that the map buttons leave free on a phone. */
 const PLACE =
-  "glass max-w-[calc(100%-54px)] justify-self-start rounded-lg text-left group-has-[input:focus]/bottom:max-lg:hidden lg:max-w-full lg:justify-self-center";
+  "glass max-w-[calc(100%-54px)] justify-self-start rounded-lg text-left group-has-[.tries]/bottom:hidden group-has-[input:focus]/bottom:max-lg:hidden lg:max-w-full lg:justify-self-center";
 
 export function AreaPill() {
   const { t } = useTranslation(["area", "map"]);
@@ -54,6 +57,8 @@ export function AreaPill() {
   );
   const picking = useAtomValue(pickingAtom);
   const insets = useAtomValue(mapInsetsAtom);
+  const isTalking = useAtomValue(isTalkingAtom);
+  const { toasts } = useSonner();
 
   const ground =
     sight && areas && city !== undefined ? sayAbout(sight, areas, city) : null;
@@ -62,7 +67,9 @@ export function AreaPill() {
     ...worldCities(cells[0] ?? "10/0/0"),
     enabled: ground !== null,
   });
-  if (picking || insets.bottom > 0) return null;
+  // Whatever else has to be said comes first.
+  const isBusy = isTalking || toasts.length > 0;
+  if (picking || insets.bottom > 0 || isBusy) return null;
 
   const nameOf = (list: readonly Cell[]) =>
     areas?.find(({ cell, name }) => name && list.includes(cell))?.name ||
@@ -78,6 +85,7 @@ export function AreaPill() {
       { source: "map" },
     );
     if (result.ok) wanted(cells);
+    else void play("wrong");
     setTap(result.ok ? null : { on, error: result.error });
   };
 

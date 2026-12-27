@@ -1,5 +1,6 @@
 #!/bin/sh
-# The Place and Day journeys in Safari's engine, against the real API on another origin.
+# The Place, Day and Together journeys in Safari's engine, against the real API on
+# another origin.
 # Uses a database that exists only for this run. Needs `npm run build` in frontend/.
 #
 #   scripts/check-e2e-real.sh live   The exit test with the real AI instead. It needs the
@@ -52,11 +53,14 @@ export BLIP_E2E_PASSWORD BLIP_E2E_API="http://127.0.0.1:$port"
 
 cd backend
 uv run --locked python manage.py migrate --verbosity 0
-# Two accounts: place.spec needs one with no places, day.spec needs the sample world.
-export BLIP_E2E_SAMPLE_USERNAME=sample
+# place.spec needs an account with no places. day.spec and together.spec need the sample
+# world, each one for itself, because they run at the same time and change it.
+export BLIP_E2E_SAMPLE_USERNAME=sample BLIP_E2E_TOGETHER_USERNAME=together
 BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_USERNAME"
 BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_SAMPLE_USERNAME"
 uv run --locked python manage.py load_sample_world "$BLIP_E2E_SAMPLE_USERNAME" --starts "$starts"
+BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_TOGETHER_USERNAME"
+uv run --locked python manage.py load_sample_world "$BLIP_E2E_TOGETHER_USERNAME" --starts "$starts" --new-ids
 # Not `uv run`: that is a parent process, and killing it would leave the server running.
 .venv/bin/python manage.py runserver --noreload "127.0.0.1:$port" >"$log" 2>&1 &
 server=$!

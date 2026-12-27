@@ -32,6 +32,7 @@ test("the look, the AI and signing out", async ({ page }, info) => {
       "Blip's AI",
       "Offer side missions",
       "Alerts",
+      "Sound",
       "Agents",
       "Places",
       "Timezone",

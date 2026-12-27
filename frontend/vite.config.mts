@@ -115,7 +115,11 @@ function testPages(): Plugin {
         write: false,
         target: "es2023",
         assetsDir: `${folder}/assets`,
-        rolldownOptions: { input: path.join(here, folder, "audio.html") },
+        rolldownOptions: {
+          input: ["audio.html", "sounds.html"].map((page) =>
+            path.join(here, folder, page),
+          ),
+        },
       },
     });
     const { output } = result as Extract<typeof result, { output: unknown }>;

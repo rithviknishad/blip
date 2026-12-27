@@ -4,6 +4,7 @@ import { say } from "@/ai/side-missions/say";
 import { cardSlotAtom } from "@/atoms/hud";
 import { mapInsetsAtom } from "@/atoms/map";
 import { MissionIcon } from "@/components/Common/MissionIcon";
+import { heightOf } from "@/components/Hud/useReach";
 import { Button } from "@/components/ui/button";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
@@ -14,9 +15,6 @@ import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-
-/** The gap between the command bar and the bottom of the phone screen. */
-const BOTTOM_GAP = 18;
 
 /** One offer: what, why, how far, and yes or no. Stands where a mission's card does. */
 export function OfferCard({ offer, world }: { offer: Offer; world: World }) {
@@ -37,7 +35,7 @@ export function OfferCard({ offer, world }: { offer: Offer; world: World }) {
     const observer = new ResizeObserver(() => {
       // Hidden while the user types. The map stays where it is.
       if (card.current?.offsetHeight)
-        setInsets({ left: 0, bottom: stack.offsetHeight + BOTTOM_GAP });
+        setInsets({ left: 0, bottom: heightOf(stack) });
     });
     observer.observe(card.current);
     observer.observe(stack);

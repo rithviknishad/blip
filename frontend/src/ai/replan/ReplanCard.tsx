@@ -8,6 +8,7 @@ import "@/ai/replan/replan.css";
 import { cardSlotAtom } from "@/atoms/hud";
 import { mapInsetsAtom } from "@/atoms/map";
 import { MissionIcon } from "@/components/Common/MissionIcon";
+import { heightOf } from "@/components/Hud/useReach";
 import { Button } from "@/components/ui/button";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -16,8 +17,6 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-/** The gap between the command bar and the bottom of a phone screen. */
-const BOTTOM_GAP = 18;
 /** More changes than this may not fit, so the list can be scrolled by key. */
 const FIT = 4;
 
@@ -151,7 +150,7 @@ function OnTheBar({
     const stack = slot.parentElement;
     if (!stack) return;
     const observer = new ResizeObserver(() =>
-      setInsets({ left: 0, bottom: stack.offsetHeight + BOTTOM_GAP }),
+      setInsets({ left: 0, bottom: heightOf(stack) }),
     );
     observer.observe(stack);
     return () => {

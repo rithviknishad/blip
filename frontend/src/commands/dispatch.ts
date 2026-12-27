@@ -272,12 +272,14 @@ export function createDispatcher(deps: DispatchDeps) {
       if (result.ok) remember(command, result.data, made);
       results.push(result);
     }
-    return {
+    const batch: BatchResult = {
       batch_id,
       ok: results.every((result) => result.ok),
       results,
       undo: undoHandle(batchWrites, "batch", source),
     };
+    deps.onDone?.(batch);
+    return batch;
   }
 
   /** Runs one command. */

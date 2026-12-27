@@ -1,27 +1,56 @@
+import { GAP, reachAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { useIsDocked } from "@/hooks/useMediaQuery";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useCallback } from "react";
 import { Toaster as Sonner } from "sonner";
 
-/** The command bar with its space below. On a phone the legend is above it. */
-const BAR = 84;
-const LEGEND = 54;
+/** Picking a spot has its own buttons at the top and at the bottom. Pixels. */
+const PICKING = 92;
 /** A panel higher than this part of the screen leaves no room above it. */
 const HIGH = 0.6;
 
 /** Where a notice stands clear of everything that can be tapped. */
 function usePlace(): { top?: string; bottom?: string } {
   const docked = useIsDocked();
-  // Picking a spot has its own buttons at the top and at the bottom.
   const picking = useAtomValue(pickingAtom);
   const { bottom: panel } = useAtomValue(mapInsetsAtom);
-  if (docked) return { bottom: `${picking ? 92 : BAR}px` };
-  if (picking) return { top: "calc(var(--safe-t) + 92px)" };
-  if (panel > window.innerHeight * HIGH)
-    return { top: "calc(var(--safe-t) + 12px)" };
-  // A card or a low sheet takes the place of the bar and the legend.
-  if (panel > 0) return { bottom: `${panel + 12}px` };
-  return { bottom: `calc(var(--safe-b) + ${BAR + LEGEND}px)` };
+  const { bottom } = useAtomValue(reachAtom);
+  if (picking)
+    return docked
+      ? { bottom: `${PICKING}px` }
+      : { top: `calc(var(--safe-t) + ${PICKING}px)` };
+  if (!docked && panel > window.innerHeight * HIGH)
+    return { top: `calc(var(--safe-t) + ${GAP}px)` };
+  // On the bar with all that stands on it now, or on a low sheet.
+  const under = Math.max(bottom, panel);
+  return { bottom: `calc(max(var(--safe-b), ${under}px) + ${GAP}px)` };
+}
+
+/** Tells the parts of the HUD how high the notice at the bottom is. */
+function useNoticeHeight() {
+  const setReach = useSetAtom(reachAtom);
+  return useCallback(
+    (list: HTMLElement | null) => {
+      if (!list) return;
+      const measure = () => {
+        const front = list.querySelector<HTMLElement>(
+          "[data-front=true][data-y-position=bottom]:not([data-removed=true])",
+        );
+        const notice = front?.offsetHeight ?? 0;
+        setReach((all) => (all.notice === notice ? all : { ...all, notice }));
+      };
+      const observer = new MutationObserver(measure);
+      const attributeFilter = ["data-front", "data-removed", "style"];
+      observer.observe(list, {
+        childList: true,
+        subtree: true,
+        attributeFilter,
+      });
+      return () => observer.disconnect();
+    },
+    [setReach],
+  );
 }
 
 /**
@@ -31,8 +60,10 @@ function usePlace(): { top?: string; bottom?: string } {
 export function Toaster() {
   const place = usePlace();
   const docked = useIsDocked();
+  const list = useNoticeHeight();
   return (
     <Sonner
+      ref={list}
       theme="dark"
       position={place.top ? "top-center" : "bottom-center"}
       visibleToasts={1}

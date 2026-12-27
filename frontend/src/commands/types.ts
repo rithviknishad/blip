@@ -136,6 +136,8 @@ export interface DispatchDeps {
    */
   searchNear: () => Coordinates | null;
   openDirections: (url: string) => void;
+  /** Hears of every request that ran, once. */
+  onDone?: (batch: BatchResult) => void;
   deriveWorld: (input: DeriveWorldInput) => DerivedWorld;
   now: () => Date;
   newId: () => string;

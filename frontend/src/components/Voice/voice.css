@@ -7,7 +7,7 @@
     animation: rise var(--t-mid) var(--ease-out);
   }
   /* The bar becomes the panel. Hidden, not removed: words that were typed stay. */
-  .bottom:has(.voice) :is(.legend, .bar, .tries) {
+  .bottom:has(.voice) > section:not(.voice) :is(.legend, .bar, .tries, p) {
     display: none;
   }
 

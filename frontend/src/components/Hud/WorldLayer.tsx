@@ -1,4 +1,6 @@
 import { plainNext } from "@/ai/plainNext";
+import { planAtom } from "@/ai/replan/confirmPlan";
+import { openOfferAtom } from "@/ai/side-missions/memory";
 import { SideMissions } from "@/ai/side-missions/SideMissions";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
@@ -28,6 +30,8 @@ export function WorldLayer() {
     strict: false,
     select: (params) => params.missionId ?? null,
   });
+  const offer = useAtomValue(openOfferAtom);
+  const plan = useAtomValue(planAtom);
   useIdle();
   useFlyToMeOnce(world);
 
@@ -51,7 +55,7 @@ export function WorldLayer() {
         }
       />
       <SideMissions />
-      <NavLayer target={target} />
+      <NavLayer target={target} hasCard={!!(selectedId ?? offer ?? plan)} />
       <Arrivals />
       <Visited />
     </>

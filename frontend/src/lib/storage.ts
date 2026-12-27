@@ -12,4 +12,6 @@ export const STORAGE_KEYS = {
   noticing: "blip.offer-side-missions",
   autoAreas: "blip.auto-areas",
   unlockAhead: "blip.unlock-ahead",
+  sound: "blip.sound",
+  vibration: "blip.vibration",
 } as const;

@@ -7,6 +7,8 @@
  */
 import { plainLine } from "@/ai/plainLine";
 import { plainNext } from "@/ai/plainNext";
+import { planAtom } from "@/ai/replan/confirmPlan";
+import { confirmAtom } from "@/atoms/confirm";
 import { BlipMark } from "@/components/Common/BlipMark";
 import { useBrief } from "@/components/Director/useBrief";
 import {
@@ -27,6 +29,9 @@ export function Brief() {
   const { state } = useDirector();
   const shownAt = useAtomValue(lineShownAtAtom);
   const brief = useBrief();
+  const plan = useAtomValue(planAtom);
+  const question = useAtomValue(confirmAtom);
+  const isAsking = plan !== null || question !== null;
   // The clock, as last looked at. A timer looks again when the line is due to leave.
   const [now, setNow] = useState(() => Date.now());
 
@@ -49,7 +54,9 @@ export function Brief() {
   // The objective right above says the same, so this line is only read out.
   let repeats = false;
   if (lineLive && state.line) text = state.line;
-  else if (state.phase === "thinking") text = `${t("thinking")}…`;
+  // The question that waits for a yes has a card or a dialog of its own.
+  else if (state.phase === "thinking")
+    text = isAsking ? null : `${t("thinking")}…`;
   else if (!world.ready || world.missions.length === 0) text = null;
   else if (brief) text = `${brief.headline} ${brief.reason}`;
   else {

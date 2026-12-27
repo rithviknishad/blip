@@ -1,6 +1,7 @@
 import type { Sight } from "@/components/Area/sight";
 import { cellAt } from "@/map/areas";
 import { mapAtom } from "@/map/mapAtom";
+import { play } from "@/sound/play";
 import type { AreaRead } from "@/types/area/area";
 import { useAtomValue } from "jotai";
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ export function useOpening(
   const [seen, setSeen] = useState(areas);
   const [opened, setOpened] = useState<readonly AreaRead[] | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [failures, setFailures] = useState(0);
 
   if (areas !== seen) {
     setSeen(areas);
@@ -33,11 +35,19 @@ export function useOpening(
       ({ cell, state }) =>
         state === "ready" && wasOnItsWay.has(cell) && inView.has(cell),
     );
+    const isLost = ({ cell, state }: AreaRead) =>
+      state === "failed" && wasOnItsWay.has(cell) && inView.has(cell);
+    if (areas?.some(isLost)) setFailures((count) => count + 1);
     if (now?.length) {
       setOpened(now);
       setIsOpen(false);
     }
   }
+
+  // The pill says why. It is heard once, and not each time that I look there.
+  useEffect(() => {
+    if (failures) void play("wrong");
+  }, [failures]);
 
   useEffect(() => {
     if (!map || !opened) return;
@@ -49,6 +59,7 @@ export function useOpening(
       if (gone) return;
       stop = lightUp(map, cells, () => {
         setIsOpen(true);
+        void play("area");
         timer = setTimeout(() => setOpened(null), SAY_MS);
       });
     });

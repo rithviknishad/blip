@@ -46,6 +46,20 @@ class LoadSampleWorldTest(TestCase):
         self.assertEqual(list(stall.after.all()), [ferry])
         self.assertIsNone(Mission.objects.get(title="Change the water filter").place)
 
+    def test_a_second_account_gets_ids_of_its_own(self):
+        self.load()
+        second = User(username="second")
+        second.set_password("a long test password")
+        second.save()
+        call_command("load_sample_world", "second", "--new-ids", stdout=StringIO())
+        for model in (Place, Mission):
+            ids = set(model.objects.values_list("external_id", flat=True))
+            self.assertEqual(len(ids), model.objects.count())
+            self.assertEqual(
+                model.objects.filter(owner__username="second").count(),
+                model.objects.filter(owner=self.user).count(),
+            )
+
     def test_starts_moves_every_date(self):
         self.load("--starts", "2027-01-04")
         ferry = Mission.objects.get(external_id=FERRY)

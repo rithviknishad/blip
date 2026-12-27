@@ -110,8 +110,11 @@ h1,h2,h3,p{margin:0}svg{display:block}
  .btn.go kbd{background:rgb(23 21 28 / .08);box-shadow:none;color:inherit}
 }
 @media (max-width:1023.9px){kbd{display:none}.legend .w{display:none}
- /* A notice stands where the map buttons are, so they step up. */
- .side{transition:translate var(--t-mid) var(--ease-out),opacity var(--t-slow)}body:has([data-sonner-toast]) .side{translate:0 -116px}
+ /* A card or a notice pushes the map buttons up. */
+ .side{transition:bottom var(--t-mid) var(--ease-out),opacity var(--t-slow)}
+ /* A high panel leaves room for one thing above it, and a notice comes first. */
+ body:has([data-sonner-toast][data-y-position=top]) .top:has(.objective){visibility:hidden}
+ [data-sonner-toast][data-y-position=top] [data-title]{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
  /* What I could say takes their place while I type. */
  body:has(.tries) .side{opacity:0;visibility:hidden}}
 @media (max-width:359.9px){.obj-tag{gap:7px;padding-right:10px}.acts{flex-wrap:wrap}}

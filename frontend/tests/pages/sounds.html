@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Opened by tests/journeys/together.spec.ts only. It is not part of the app. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sounds</title>
+  </head>
+  <body>
+    <script type="module">
+      import { schedule, SOUND_NAMES } from "@/sound/sounds";
+
+      const RATE = 48_000;
+      /** Above this, a sound is sharp. Hertz. */
+      const SHARP = 4_000;
+      /** -60 dBFS. Nobody hears less. */
+      const FAINT = 0.001;
+
+      /** Calculates a sound without playing it. `above` leaves only the high part. */
+      async function render(name, above = 0) {
+        const context = new OfflineAudioContext(2, RATE * 1.5, RATE);
+        let out = context.destination;
+        // Two in a row, so that nothing of the high part's neighbours is left.
+        for (let i = 0; above && i < 2; i++) {
+          const filter = context.createBiquadFilter();
+          filter.type = "highpass";
+          filter.frequency.value = above;
+          filter.connect(out);
+          out = filter;
+        }
+        schedule(context, name, out, 0);
+        const buffer = await context.startRendering();
+        return [0, 1].map((side) => buffer.getChannelData(side));
+      }
+
+      const loudest = (sides) =>
+        Math.max(
+          ...sides.map((side) =>
+            side.reduce((most, value) => Math.max(most, Math.abs(value)), 0),
+          ),
+        );
+      const power = (sides) =>
+        sides.reduce(
+          (sum, side) =>
+            side.reduce((part, value) => part + value * value, sum),
+          0,
+        );
+      const dB = (value) => 20 * Math.log10(value);
+
+      async function measure(name) {
+        const sides = await render(name);
+        const heard = (side) =>
+          side.findLastIndex((value) => Math.abs(value) > FAINT);
+        return {
+          name,
+          ms: Math.round((Math.max(...sides.map(heard)) / RATE) * 1000),
+          peak: Number(dB(loudest(sides)).toFixed(1)),
+          /** The first and the last thing that is not silence, and the largest step. */
+          first: Math.abs(sides[0][0]),
+          last: Math.abs(sides[0].at(-1)),
+          step: loudest(
+            sides.map((side) =>
+              side.map((value, i) => value - (side[i - 1] ?? 0)),
+            ),
+          ),
+          high: Math.round(
+            dB(Math.sqrt(power(await render(name, SHARP)) / power(sides))),
+          ),
+        };
+      }
+
+      window.sounds = {
+        render,
+        measure: () => Promise.all(SOUND_NAMES.map(measure)),
+      };
+    </script>
+  </body>
+</html>

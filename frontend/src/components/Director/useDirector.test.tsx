@@ -1,7 +1,12 @@
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
 import { planAtom } from "@/ai/replan/confirmPlan";
 import { idOf, mission } from "@/ai/testWorld";
-import { barTextAtom, hiddenKindsAtom, showOnMapAtom } from "@/atoms/hud";
+import {
+  barTextAtom,
+  completedTitleAtom,
+  hiddenKindsAtom,
+  showOnMapAtom,
+} from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
 import { CommandError, dispatch, type BatchResult } from "@/commands";
 import {
@@ -246,6 +251,7 @@ describe("outcome: failed", () => {
     expect(toast).toHaveBeenCalledWith(
       "Can't reach Blip. Check that your private network is on.",
       null,
+      "failed",
     );
   });
 
@@ -259,6 +265,7 @@ describe("outcome: failed", () => {
     expect(toast).toHaveBeenCalledWith(
       `This month's AI budget is used up. It resets on 1 January.`,
       null,
+      "failed",
     );
   });
 
@@ -277,6 +284,7 @@ describe("outcome: failed", () => {
     expect(toast).toHaveBeenCalledWith(
       "That didn't go through. Your words are still here.",
       null,
+      "failed",
     );
   });
 
@@ -290,7 +298,11 @@ describe("outcome: failed", () => {
       error,
       undo,
     });
-    expect(toast).toHaveBeenCalledWith("The place is not there.", undo);
+    expect(toast).toHaveBeenCalledWith(
+      "The place is not there.",
+      undo,
+      "failed",
+    );
   });
 });
 
@@ -384,6 +396,7 @@ describe("limits and repeats", () => {
     expect(toast).toHaveBeenCalledWith(
       "That didn't go through. Your words are still here.",
       null,
+      "failed",
     );
     vi.useRealTimers();
   });
@@ -608,6 +621,52 @@ describe("round 2: notices for every write", () => {
       }),
     );
     expect(toast).toHaveBeenCalledWith("Catch the ferry saved", undo);
+  });
+
+  it("the notice names what changed, and Blip's words stand under the objective only", async () => {
+    const hook = setup();
+    const moved = { name: "update_mission", ok: true, data: mission(1) };
+    const reply = "The first one is later now.";
+    await run(hook, "Later", done({ reply, batch: batch([moved]) }));
+    expect(toast).toHaveBeenCalledWith("Mission 1 saved", undo);
+    expect(store.get(directorAtom).line).toBe(reply);
+
+    await run(hook, "Both", done({ reply, batch: batch([moved, moved]) }));
+    expect(toast).toHaveBeenLastCalledWith("Done", undo);
+  });
+
+  it.each([
+    ["complete", "Mission 1 done", "Mission 1"],
+    ["skip", "Mission 1 skipped", null],
+    ["start_navigation", "Mission 1 started", null],
+  ])(
+    "%s by sentence says so as the card does, with the banner when it is finished",
+    async (name, words, banner) => {
+      store.set(completedTitleAtom, null);
+      const event = { mission: idOf(1) };
+      const data = name === "start_navigation" ? { event } : event;
+      await run(
+        setup(),
+        "The first one",
+        done({ reply: "Fine.", batch: batch([{ name, ok: true, data }]) }),
+      );
+      expect(toast).toHaveBeenCalledWith(words, undo);
+      expect(store.get(completedTitleAtom)).toBe(banner);
+    },
+  );
+
+  it("an area has no way back, so Blip's line says enough", async () => {
+    const unlock = { name: "unlock_area", ok: true, data: [] };
+    await run(
+      setup(),
+      "Unlock Lisbon",
+      done({
+        reply: "Unlocking Lisbon.",
+        batch: { ...batch([unlock]), undo: null },
+      }),
+    );
+    expect(toast).not.toHaveBeenCalled();
+    expect(store.get(directorAtom).line).toBe("Unlocking Lisbon.");
   });
 
   it("a delete with no reply says what was deleted, with Undo", async () => {

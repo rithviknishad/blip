@@ -1,5 +1,6 @@
 import { briefKey } from "@/ai/brief";
 import { plainLine } from "@/ai/plainLine";
+import { planAtom } from "@/ai/replan/confirmPlan";
 import { idOf, mission, world as worldOf } from "@/ai/testWorld";
 import { aiOnAtom } from "@/atoms/settings";
 import { Brief } from "@/components/Director/Brief";
@@ -65,6 +66,17 @@ afterEach(() => {
 });
 
 describe("Brief", () => {
+  it("doesn't say that it thinks while a plan waits for my yes", () => {
+    state.world = worldOf({ missions: [ferry] });
+    store.set(directorAtom, (now) => ({ ...now, phase: "thinking" }));
+    renderBrief();
+    expect(screen.getByText("Thinking…")).toBeVisible();
+    act(() => store.set(planAtom, { effects: [], answer: vi.fn() }));
+    expect(screen.queryByText("Thinking…")).toBeNull();
+    act(() => store.set(planAtom, null));
+    expect(screen.getByText("Thinking…")).toBeVisible();
+  });
+
   it("shows the plain line at once, then the brief replaces it", async () => {
     state.world = worldOf({ missions: [ferry] });
     server.use(

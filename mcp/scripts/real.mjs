@@ -170,9 +170,8 @@ assert.equal(map.isError, undefined, map.text);
 const areas = (await api("GET", "area/", access)).body.results;
 assert.ok(areas.length > 0);
 assert.ok(areas.every(({ name }) => name === "Lantern Lending Library"));
-const forKey = (await api("GET", "area/", key)).body;
-assert.ok(forKey.results.every(({ cell, file }) => cell === null && !file));
-said.push(JSON.stringify(forKey));
+// Not even the list: areas come by themselves on a ride, so their names say where I was.
+assert.equal((await api("GET", "area/", key)).status, 403);
 const byCell = { cell: areas[0].cell, name: "" };
 assert.equal((await api("POST", "area/", key, byCell)).status, 403);
 for (const { cell } of areas) assert.ok(!said.join().includes(cell));

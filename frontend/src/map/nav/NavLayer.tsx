@@ -11,10 +11,12 @@ import { useAtomValue } from "jotai";
 export interface NavLayerProps {
   /** The mission that is under way, or null. */
   target: WorldMission | null;
+  /** The card of a mission or of an offer is open. */
+  hasCard?: boolean;
 }
 
 /** The user's position, the line to the mission and the edge arrow. Packet 1N, 3G. */
-export function NavLayer({ target }: NavLayerProps) {
+export function NavLayer({ target, hasCard = false }: NavLayerProps) {
   useWatchPosition();
   const position = useAtomValue(positionAtom);
   const place = target?.place_read ?? null;
@@ -25,7 +27,10 @@ export function NavLayer({ target }: NavLayerProps) {
     <>
       <Me position={position} />
       <Waypoint drawn={drawn} distance={distance} />
-      <EdgeArrow target={target && { ...target, distance_m: distance }} />
+      <EdgeArrow
+        target={target && { ...target, distance_m: distance }}
+        hasCard={hasCard}
+      />
     </>
   );
 }

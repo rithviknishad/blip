@@ -1,9 +1,10 @@
-import { flatMapAtom } from "@/atoms/hud";
+import { flatMapAtom, floorAtom, GAP, reachAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom, positionStateAtom } from "@/atoms/position";
 import { startFlatAtom } from "@/atoms/settings";
+import { useIsDocked } from "@/hooks/useMediaQuery";
 import type { DevicePosition } from "@/lib/geolocation";
-import { MAP_PITCH, frameMap, mapAtom } from "@/map/mapAtom";
+import { frameMap, MAP_PITCH, mapAtom } from "@/map/mapAtom";
 import { startWatching } from "@/map/nav/watchPosition";
 import { useAtom, useAtomValue, useStore } from "jotai";
 import { LocateFixedIcon } from "lucide-react";
@@ -33,6 +34,9 @@ export function MapControls() {
   const map = useAtomValue(mapAtom);
   const picking = useAtomValue(pickingAtom);
   const insets = useAtomValue(mapInsetsAtom);
+  const docked = useIsDocked();
+  const { notice } = useAtomValue(reachAtom);
+  const floor = useAtomValue(floorAtom);
   const position = useAtomValue(positionAtom);
   const positionState = useAtomValue(positionStateAtom);
   const [flat, setFlat] = useAtom(flatMapAtom);
@@ -78,9 +82,10 @@ export function MapControls() {
     }
   }, [map, position, positionState, fly, t]);
 
+  // On a phone a card and a notice push them up, so that they stand right above.
+  const isPushed = !docked && (insets.bottom > 0 || notice > 0);
   // No room between the list button and a high panel.
-  const free = window.innerHeight - insets.bottom;
-  if (picking || (insets.bottom > 0 && free < ROOM)) return null;
+  if (picking || (isPushed && window.innerHeight - floor < ROOM)) return null;
 
   const toggleFlat = () => {
     const next = !flat;
@@ -116,8 +121,7 @@ export function MapControls() {
   return (
     <div
       className="side glass fade"
-      // A card on a phone pushes them up, so that they stand right above it.
-      style={insets.bottom > 0 ? { bottom: insets.bottom + 10 } : undefined}
+      style={isPushed ? { bottom: floor + GAP } : undefined}
     >
       <button
         type="button"

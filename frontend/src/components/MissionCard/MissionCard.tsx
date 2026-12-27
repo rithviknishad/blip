@@ -3,6 +3,7 @@ import { mapInsetsAtom } from "@/atoms/map";
 import { directionsUrl } from "@/commands";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { MissionIcon } from "@/components/Common/MissionIcon";
+import { heightOf } from "@/components/Hud/useReach";
 import { statusLine } from "@/components/MissionCard/statusLine";
 import { useTapGuard } from "@/components/MissionCard/tapGuard";
 import { useMissionActions } from "@/components/MissionCard/useMissionActions";
@@ -27,9 +28,6 @@ import { useTranslation } from "react-i18next";
 /** The keys of the two main actions. The buttons show the letter as a hint. */
 export const START_KEY = "s";
 export const DONE_KEY = "d";
-
-/** The gap between the command bar and the bottom of the phone screen. */
-const BOTTOM_GAP = 18;
 
 /** One mission, over the map. Packet 1G. */
 export function MissionCard() {
@@ -81,7 +79,7 @@ function CardShell({
     const observer = new ResizeObserver(() => {
       // Hidden while the user types. The map stays where it is.
       if (card.offsetHeight === 0) return;
-      setInsets({ left: 0, bottom: stack.offsetHeight + BOTTOM_GAP });
+      setInsets({ left: 0, bottom: heightOf(stack) });
     });
     observer.observe(card);
     observer.observe(stack);

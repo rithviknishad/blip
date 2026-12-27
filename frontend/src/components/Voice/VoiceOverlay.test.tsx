@@ -290,9 +290,12 @@ it("tells the map on a phone what it covers, until it closes", async () => {
       disconnect() {}
     },
   );
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(124);
   const bottom = document.body.appendChild(document.createElement("div"));
   bottom.className = "bottom";
+  // Its top edge is 142 pixels above the bottom of the screen.
+  vi.spyOn(bottom, "getBoundingClientRect").mockReturnValue({
+    top: window.innerHeight - 142,
+  } as DOMRect);
   const insets = () => getDefaultStore().get(mapInsetsAtom).bottom;
   const { unmount } = render(
     <FakeVoice cues={[{ at: 0, event: { type: "open" } }]} />,

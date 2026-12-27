@@ -33,6 +33,25 @@ describe("freeArea", () => {
     ).toEqual({ left: 168, top: 170, right: 266, bottom: 844 - 344 });
   });
 
+  it("makes room for a long line of Blip at the top", () => {
+    const insets = { left: 0, top: 204, bottom: 0 };
+    expect(freeArea({ size: phone, insets, docked: false }).top).toBe(230);
+    expect(
+      freeArea({ size: phone, insets: { ...insets, top: 58 }, docked: false }),
+    ).toEqual(area);
+  });
+
+  it("stays beside the card on the right of a wide screen, and not of a phone", () => {
+    const insets = { left: 0, bottom: 0 };
+    const size = { width: 1440, height: 900 };
+    // The card is 356 wide with its gap, and half of the arrow about 45.
+    const { right } = freeArea({ size, insets, docked: true, hasCard: true });
+    expect(right).toBeLessThanOrEqual(1440 - 356 - 45);
+    expect(
+      freeArea({ size: phone, insets, docked: false, hasCard: true }),
+    ).toEqual(area);
+  });
+
   it("keeps the default when the panel needs less", () => {
     expect(
       freeArea({

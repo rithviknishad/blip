@@ -1177,6 +1177,7 @@ describe("a failure", () => {
     expect(toast).toHaveBeenCalledWith(
       expect.stringMatching(/go through/),
       null,
+      "failed",
     );
     expect(view()).toMatchObject({ type: "listening", words: "And water the" });
   });
@@ -1186,7 +1187,7 @@ describe("a failure", () => {
     answers({ type: "failed", reason: "commands", error: null, undo });
     await start();
     await talkTo("Post the parcel and pick up another");
-    expect(toast).toHaveBeenCalledWith(expect.any(String), undo);
+    expect(toast).toHaveBeenCalledWith(expect.any(String), undo, "failed");
   });
 });
 

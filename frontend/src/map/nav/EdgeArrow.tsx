@@ -1,3 +1,4 @@
+import { floorAtom, reachAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
@@ -10,15 +11,26 @@ import { Navigation2Icon } from "lucide-react";
 import { useEffect, useReducer } from "react";
 import { createPortal } from "react-dom";
 
+/** Half of its height. Pixels. */
+const HALF = 16;
+
 const turn = (degrees: number) => ((degrees % 360) + 360) % 360;
 
 /**
  * An arrow at the edge of the map that points to the active mission while it
  * is out of view. A tap frames the mission.
  */
-export function EdgeArrow({ target }: { target: WorldMission | null }) {
+export function EdgeArrow({
+  target,
+  hasCard,
+}: {
+  target: WorldMission | null;
+  hasCard: boolean;
+}) {
   const map = useAtomValue(mapAtom);
   const insets = useAtomValue(mapInsetsAtom);
+  const { top } = useAtomValue(reachAtom);
+  const bottom = useAtomValue(floorAtom);
   const picking = useAtomValue(pickingAtom);
   const docked = useIsDocked();
   // A move of the map draws again; the placement is worked out while drawing.
@@ -50,7 +62,15 @@ export function EdgeArrow({ target }: { target: WorldMission | null }) {
 
   const goal = { latitude, longitude };
   const { clientWidth: width, clientHeight: height } = map.getContainer();
-  const area = freeArea({ size: { width, height }, insets, docked });
+  const area = freeArea({
+    size: { width, height },
+    insets: { left: insets.left, top, bottom },
+    docked,
+    hasCard,
+  });
+  // Between a high panel and the objective there is no room for it.
+  if (area.top - HALF < top || area.bottom + HALF > height - bottom)
+    return null;
   const centre = map.getCenter();
   const bearing = bearingBetween(
     { latitude: centre.lat, longitude: centre.lng },

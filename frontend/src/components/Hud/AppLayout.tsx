@@ -11,6 +11,7 @@ import { CompleteBanner } from "@/components/Hud/CompleteBanner";
 import { Legend } from "@/components/Hud/Legend";
 import { ListButton } from "@/components/Hud/ListButton";
 import { ObjectiveTag } from "@/components/Hud/ObjectiveTag";
+import { useReach } from "@/components/Hud/useReach";
 import { WorldLayer } from "@/components/Hud/WorldLayer";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,8 @@ export function AppLayout() {
   const inSheet = !useMatches({
     select: (matches) => OVER_THE_MAP.includes(matches.at(-1)?.routeId ?? ""),
   });
+  const top = useReach("top");
+  const bottom = useReach("bottom");
   const covered = picking || (inSheet && !docked);
   return (
     <>
@@ -46,6 +49,7 @@ export function AppLayout() {
       {docked && <Board />}
       {/* While a spot is picked, the hint for it stands here. */}
       <header
+        ref={top}
         hidden={picking}
         className={cn(
           // On a small screen the day has no room beside the objective.
@@ -54,7 +58,8 @@ export function AppLayout() {
           inSheet && "lg:left-106",
         )}
       >
-        <div className="objective glass max-w-full">
+        {/* Never as far as the card on the right. */}
+        <div className="objective glass max-w-full lg:max-w-[calc(100%-256px)]">
           <ObjectiveTag />
           {/* A sheet of a phone would cut it in half. */}
           <div hidden={inSheet && !docked}>
@@ -66,6 +71,7 @@ export function AppLayout() {
       <MapControls />
       {/* Stands on the on-screen keyboard. */}
       <div
+        ref={bottom}
         className={cn(
           "group/bottom bottom mb-(--keyboard)",
           inSheet && "lg:left-106",

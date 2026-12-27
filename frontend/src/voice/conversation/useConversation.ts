@@ -1,3 +1,4 @@
+import { openOfferAtom } from "@/ai/side-missions/memory";
 import type { VoiceState } from "@/components/Voice/state";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { queries } from "@/Utils/request/queries";
@@ -7,7 +8,7 @@ import { voiceAtom } from "@/voice/conversation/voiceAtom";
 import { useWorld } from "@/world/useWorld";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
 
 /**
@@ -18,6 +19,7 @@ export function useConversation(): VoiceState {
   const world = useWorld();
   const navigate = useNavigate();
   const docked = useIsDocked();
+  const setOffer = useSetAtom(openOfferAtom);
   const hasCard = useRouterState({
     select: ({ location }) => location.pathname.startsWith("/missions/"),
   });
@@ -28,10 +30,12 @@ export function useConversation(): VoiceState {
   useEffect(() => {
     // One large thing at a time, and new markers need the room.
     const makeRoom = () => {
-      if (hasCard && !docked) void navigate({ to: "/" });
+      if (docked) return;
+      setOffer(null);
+      if (hasCard) void navigate({ to: "/" });
     };
     setScreen({ world, navigate, makeRoom });
-  }, [world, navigate, hasCard, docked]);
+  }, [world, navigate, hasCard, docked, setOffer]);
   useEffect(() => () => setScreen(null), []);
 
   // Loaded before the first tap, which has to open the microphone at once.

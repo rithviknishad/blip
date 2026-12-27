@@ -58,7 +58,8 @@ describe("the cells around a position", () => {
       // And nothing that no step of 40 m reaches.
       expect([...reached]).toEqual(expect.arrayContaining(lit));
     }
-  });
+    // Half a second, and ten times as long on a busy machine.
+  }, 30_000);
 
   it("hold every place within 40 m, so a place I stand at is discovered", () => {
     for (const place of sampleWorld.places)

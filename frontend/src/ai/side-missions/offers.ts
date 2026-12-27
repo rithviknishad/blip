@@ -308,7 +308,7 @@ export async function accept(offer: Offer): Promise<boolean> {
       failed && !failed.ok
         ? commandErrorText(failed.error)
         : i18n.t("director:failed");
-    toastWithUndo(text, batch.undo);
+    toastWithUndo(text, batch.undo, "failed");
     return false;
   }
   drop(offer);

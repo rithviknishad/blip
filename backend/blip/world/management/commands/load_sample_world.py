@@ -1,6 +1,7 @@
 import json
 from datetime import date, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -37,8 +38,13 @@ class Command(BaseCommand):
             default=SAMPLE_MONDAY,
             help="The date that stands for the sample's Monday, 2026-12-28.",
         )
+        parser.add_argument(
+            "--new-ids",
+            action="store_true",
+            help="For one more account in a database that has the sample's own IDs.",
+        )
 
-    def handle(self, *args, username, starts, **options):
+    def handle(self, *args, username, starts, new_ids, **options):
         if settings.SETTINGS_MODULE == "config.settings.production":
             msg = "The sample world is never loaded in production."
             raise CommandError(msg)
@@ -56,6 +62,9 @@ class Command(BaseCommand):
 
         sample = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))
         days = (starts - SAMPLE_MONDAY).days
+        if new_ids:
+            for item in [*sample["places"], *sample["missions"]]:
+                item["id"] = uuid4()
         with transaction.atomic():
             user.timezone = sample["timezone"]
             user.save(update_fields=["timezone"])

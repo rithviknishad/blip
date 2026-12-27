@@ -27,6 +27,7 @@ import { signOut } from "@/lib/router/auth";
 import { ForgetToo } from "@/map/visited/ForgetToo";
 import { memory } from "@/map/visited/memory";
 import { VisitedRow } from "@/map/visited/VisitedRow";
+import { SoundRows } from "@/sound/SoundRows";
 import type { UserRead } from "@/types/user/user";
 import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
@@ -205,6 +206,7 @@ export function SettingsSheet() {
                 (device.state === "on" ? t("alerts:on") : t("alerts:off"))
               }
             />
+            <SoundRows />
             <LinkRow
               to="/settings/agents"
               name={t("agents:title")}

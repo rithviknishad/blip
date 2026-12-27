@@ -110,6 +110,32 @@ describe("checking", () => {
   });
 });
 
+describe("who hears of it", () => {
+  const add = (name: string) => ({
+    name: "save_place",
+    args: { name, use_current_location: true },
+  });
+
+  it("each request once, also with several commands, and also when it failed", async () => {
+    const onDone = vi.fn();
+    const { dispatch, dispatchBatch } = setUp({ onDone });
+    const both = await dispatchBatch([add("A"), add("B")]);
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(both);
+    await dispatch("delete_place", { place_id: crypto.randomUUID() });
+    expect(onDone).toHaveBeenCalledTimes(2);
+    expect(onDone.mock.lastCall?.[0]).toMatchObject({ ok: false });
+  });
+
+  it("not of what never ran", async () => {
+    const onDone = vi.fn();
+    const confirm = () => Promise.resolve(false);
+    const { dispatch, dispatchBatch } = setUp({ onDone, confirm });
+    await dispatch("delete_place", { place_id: place.id }, { source: "text" });
+    await dispatchBatch([{ name: "no_such_command", args: {} }]);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
 describe("the yes", () => {
   it("stops everything when the user says no", async () => {
     const { dispatchBatch, sent, deps } = setUp({

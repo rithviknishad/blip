@@ -92,9 +92,31 @@ Changes that need a yes (`delete_*`, or an update to more than one mission) show
 
 Space comes in 4 px steps: 10 px between floating panels and the screen edge on phones, 12 px on desktop, 14 to 16 px inside panels. The smallest target is 44 px, main actions and the mic 48 px, the bar 56 px high. Inputs are at least 16 px, or iOS zooms the page.
 
-Only one large thing is open at a time: a card, a sheet, the voice panel or a confirmation. Opening one closes the last. A card is at most 62% of the height and scrolls inside, with its buttons pinned.
+Only one large thing is open at a time: a card, a sheet, the voice panel or a confirmation. Opening one closes the last. "Who comes first" below has the order. A card is at most 62% of the height and scrolls inside, with its buttons pinned.
 
 **Desktop keys:** `/` focuses the bar, `Escape` closes the open panel, `M` switches 2D and 3D, `L` goes to me, `S` starts the open mission, `D` marks it done, `1` `2` `3` show or hide a kind. Keys do nothing while typing, except `Escape`.
+
+## Who comes first
+
+Several parts can have something to say in the same moment. No part covers another one, and the first of these wins:
+
+| | What | What gives way |
+|---|---|---|
+| 1 | A question in a dialog | Everything. It stands over the whole screen |
+| 2 | A plan that waits for a yes | Any other card. It comes back after the answer |
+| 3 | A sheet | A card, the bar and a conversation. On a wide screen only the card and the board |
+| 4 | The voice panel | The bar, the filter and the pill. On a phone also a card, until an answer opens one |
+| 5 | The card of a mission or of a "?" | The other card, the filter and the pill |
+| 6 | A notice | The pill. The map buttons step up. Above a high sheet or card also the objective |
+| 7 | Answers and ideas above the bar | The pill, and on a phone the map buttons |
+| 8 | The pill about areas | Nothing. It is there when nobody else needs the place |
+
+- Of several notices the newest is seen. The others wait behind it, as long as their time runs. One that comes by itself and has no button, such as "Discovered", waits until there is no other.
+- Blip offers a "?" by itself only when none of the first five is open, and no question of Blip.
+- The mission-complete banner goes over all of it for 1.8 s and takes no tap.
+- Of the five sounds the newest is heard. Nothing is heard while Blip listens or talks.
+
+`reachAtom` in `frontend/src/atoms/hud.ts` says how far the parts at the top and at the bottom come into the screen. Whatever stands on them asks there, and never counts pixels itself.
 
 ## Motion
 

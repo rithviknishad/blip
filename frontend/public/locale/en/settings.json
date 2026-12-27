@@ -16,6 +16,8 @@
   "ai_off": "Off",
   "ai_limit": "Budget used up",
   "ai_spend": "{{spent}} of {{limit}} this month",
+  "sound": "Sound",
+  "vibration": "Vibration",
   "privacy": "Your position stays on this device. The AI sees place names and rough distances, never coordinates.",
   "places": "Places",
   "sign_out": "Sign out",

@@ -16,6 +16,7 @@ export interface Area {
 /** Parts of the map that a panel covers, in pixels from each edge. */
 export interface FreeInsets {
   left: number;
+  top?: number;
   bottom: number;
 }
 
@@ -27,27 +28,33 @@ export interface EdgeArrowPlacement extends Point {
 /** Room kept free on each side: left, top, right, bottom. */
 const PHONE = { left: 68, top: 170, right: 124, bottom: 170 };
 const DOCKED = { left: 456, top: 130, right: 68, bottom: 110 };
-/** A panel's own minimum on the left and at the bottom. */
+/** The card of a mission stands on the right. */
+const CARD_RIGHT = 411;
+/** A panel's own minimum on the left, at the top and at the bottom. */
 const PANEL_LEFT = 68;
+const PANEL_TOP = 26;
 const PANEL_BOTTOM = 44;
 
 /**
- * The rectangle the arrow may use. A panel can need more room on the left and
- * at the bottom than the default, so the larger of the two wins.
+ * The rectangle the arrow may use. A panel can need more room than the default, so
+ * the larger of the two wins.
  */
 export function freeArea({
   size,
   insets,
   docked,
+  hasCard = false,
 }: {
   size: { width: number; height: number };
   insets: FreeInsets;
   docked: boolean;
+  hasCard?: boolean;
 }): Area {
   const base = docked ? DOCKED : PHONE;
   let left = Math.max(base.left, insets.left + PANEL_LEFT);
-  let right = size.width - base.right;
-  let top = base.top;
+  const card = docked && hasCard ? CARD_RIGHT : 0;
+  let right = size.width - Math.max(base.right, card);
+  let top = Math.max(base.top, (insets.top ?? 0) + PANEL_TOP);
   let bottom =
     size.height - Math.max(base.bottom, insets.bottom + PANEL_BOTTOM);
   // With no room left, both edges sit in the middle, so the arrow never

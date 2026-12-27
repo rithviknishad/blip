@@ -6,12 +6,18 @@
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
 import { confirmPlan } from "@/ai/replan/confirmPlan";
 import type { EarlierTurn } from "@/ai/types";
-import { barTextAtom, hiddenKindsAtom, showOnMapAtom } from "@/atoms/hud";
+import {
+  barTextAtom,
+  completedTitleAtom,
+  hiddenKindsAtom,
+  showOnMapAtom,
+} from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
 import { dispatch, type BatchResult } from "@/commands";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { AiStatus } from "@/types/ai/ai";
+import type { EventRead } from "@/types/event/event";
 import {
   MISSION_KINDS,
   type MissionKind,
@@ -152,7 +158,24 @@ function removedTitles(before: World): string[] {
     .map(({ title }) => title);
 }
 
-/** The notice for a batch. Every write has one, so there is always something to undo. */
+/** What a notice says about these, as the buttons of the card do. */
+const SAID = {
+  complete: "mission:completed_notice",
+  skip: "mission:skipped_notice",
+  start_navigation: "mission:started_notice",
+} as const;
+
+/** The mission that one of these was about, by the event that it left. */
+function titleIn(before: World, data: unknown) {
+  const { event = data } = data as { event?: EventRead };
+  const { mission } = event as EventRead;
+  return before.missions.find(({ id }) => id === mission)?.title ?? "";
+}
+
+/**
+ * The notice for a batch. Every write has one, so there is always something to undo.
+ * It names what changed. Blip's own line stands under the objective already.
+ */
 function noticeForBatch(batch: BatchResult, before: World, reply: string) {
   const ok = batch.results.filter((result) => result.ok);
   const only = batch.results.length === 1 && ok.length === 1 ? ok[0] : null;
@@ -170,7 +193,11 @@ function noticeForBatch(batch: BatchResult, before: World, reply: string) {
   ).length;
   if (created === 1) return i18n.t("director:added_one");
   if (created > 1) return i18n.t("director:added_many", { count: created });
-  if (reply) return reply;
+  if (batch.results.length > 1) return i18n.t("mission:status_done");
+  if (only && only.name in SAID)
+    return i18n.t(SAID[only.name as keyof typeof SAID], {
+      title: titleIn(before, only.data),
+    });
   const removed = removedTitles(before);
   if (removed.length === 1)
     return i18n.t("mission:deleted", { title: removed[0] });
@@ -179,7 +206,7 @@ function noticeForBatch(batch: BatchResult, before: World, reply: string) {
     return i18n.t("mission:saved", {
       title: (updated.data as MissionRead).title,
     });
-  return i18n.t("mission:status_done");
+  return reply || i18n.t("mission:status_done");
 }
 
 export function failureText(
@@ -216,10 +243,18 @@ export function apply(
           hiddenKindsAtom,
           store.get(hiddenKindsAtom).filter((kind) => !kinds.has(kind)),
         );
-        toastWithUndo(
-          noticeForBatch(outcome.batch, before, outcome.reply),
-          outcome.batch.undo,
+        // However it is said, a finished mission has its moment.
+        const done = outcome.batch.results.find(
+          ({ name }) => name === "complete",
         );
+        if (done?.ok) store.set(completedTitleAtom, titleIn(before, done.data));
+        // Without a way back, such as for an area, Blip's line says enough.
+        const { undo } = outcome.batch;
+        if (undo || !outcome.reply)
+          toastWithUndo(
+            noticeForBatch(outcome.batch, before, outcome.reply),
+            undo,
+          );
         update({ phase: "idle", text: "", earlier: [], answers: [] });
         showLine(outcome.reply || null);
         return true;
@@ -261,7 +296,11 @@ export function apply(
       return true;
     }
     case "failed":
-      toastWithUndo(failureText(outcome, before.local_now), outcome.undo);
+      toastWithUndo(
+        failureText(outcome, before.local_now),
+        outcome.undo,
+        "failed",
+      );
       return false;
     case "declined":
     case "cancelled":
@@ -382,7 +421,7 @@ export async function runTap(
   busy = null;
   if (!saved.ok) {
     restore(before);
-    toastWithUndo(commandErrorText(saved.error), null);
+    toastWithUndo(commandErrorText(saved.error), null, "failed");
     return null;
   }
   savedPlaces.set(result.osm_id, saved.data.id);

@@ -5,6 +5,7 @@
  */
 import { mapInsetsAtom } from "@/atoms/map";
 import { BlipMark } from "@/components/Common/BlipMark";
+import { heightOf } from "@/components/Hud/useReach";
 import { Button } from "@/components/ui/button";
 import { isLatin } from "@/components/Voice/heard";
 import type { VoiceAnswer, VoiceState } from "@/components/Voice/state";
@@ -23,8 +24,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-/** The gap between the panel and the bottom of a phone screen. */
-const BOTTOM_GAP = 18;
 /** Up to this many answers are large buttons. More become a row to swipe. */
 const LARGE_ANSWERS = 2;
 const BARS = 7;
@@ -361,8 +360,7 @@ function useMapInsets(panel: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const stack = panel.current?.closest<HTMLElement>(".bottom");
     if (docked || !stack) return;
-    const measure = () =>
-      setInsets({ left: 0, bottom: stack.offsetHeight + BOTTOM_GAP });
+    const measure = () => setInsets({ left: 0, bottom: heightOf(stack) });
     const observer = new ResizeObserver(measure);
     observer.observe(stack);
     return () => {

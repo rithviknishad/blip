@@ -8,31 +8,49 @@ import {
 
 import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
 
+/** `sample` and `together` have the sample world, for one journey each. */
+type Account = "empty" | "sample" | "together";
+const USERNAMES = {
+  empty: "BLIP_E2E_USERNAME",
+  sample: "BLIP_E2E_SAMPLE_USERNAME",
+  together: "BLIP_E2E_TOGETHER_USERNAME",
+} as const;
+
 /**
- * The mock server takes any name and password. `sample` is the account that
- * has the sample world (`make check-e2e-real`); the default has no places.
+ * The mock server takes any name and password. The accounts are those of
+ * `make check-e2e-real`. The default has no places.
  */
-export function credentials(
-  { project }: TestInfo,
-  account: "empty" | "sample" = "empty",
-) {
+export function credentials({ project }: TestInfo, account: Account = "empty") {
   if (project.name !== "real") return { username: "player", password: "mock" };
-  const username =
-    account === "sample"
-      ? process.env.BLIP_E2E_SAMPLE_USERNAME
-      : process.env.BLIP_E2E_USERNAME;
+  const username = process.env[USERNAMES[account]];
   const password = process.env.BLIP_E2E_PASSWORD;
   if (!username || !password)
     throw new Error("Set BLIP_E2E_USERNAME and BLIP_E2E_PASSWORD.");
   return { username, password };
 }
 
+/** The sounds of the app are played, but not on the speakers of this computer. */
+const muteSpeakers = (page: Page) =>
+  page.addInitScript(() => {
+    type Connect = (this: AudioNode, to: AudioNode) => AudioNode;
+    const connect = AudioNode.prototype.connect as Connect;
+    const muted: Connect = function (to) {
+      if (!(to instanceof AudioDestinationNode)) return connect.call(this, to);
+      const silent = this.context.createGain();
+      silent.gain.value = 0;
+      connect.call(silent, to);
+      return connect.call(this, silent);
+    };
+    AudioNode.prototype.connect = muted as typeof AudioNode.prototype.connect;
+  });
+
 export async function signIn(
   page: Page,
   info: TestInfo,
-  account: "empty" | "sample" = "empty",
+  account: Account = "empty",
 ) {
   const { username, password } = credentials(info, account);
+  await muteSpeakers(page);
   // The page goes on to the sign-in by itself, and Safari's engine then takes
   // waiting for the first address to load for an error.
   await page.goto("/", { waitUntil: "commit" });
