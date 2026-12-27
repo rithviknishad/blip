@@ -64,9 +64,16 @@ test("the board stays away while a spot is picked for a form", async ({
     "Lighthouse",
   );
 
+  // The app puts the focus back on the button of the pin. Before that, it would take it
+  // from the field again.
+  await expect(
+    page.getByRole("button", { name: /^(Drop a|Move the) pin$/ }),
+  ).toBeFocused();
   // Escape leaves the field, and then the form: that one asks first.
-  await page.getByLabel("Name", { exact: true }).focus();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.focus();
   await page.keyboard.press("Escape");
+  await expect(name).not.toBeFocused();
   await page.keyboard.press("Escape");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Discard changes?");

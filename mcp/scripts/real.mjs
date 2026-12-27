@@ -227,8 +227,15 @@ ok("an ended key fails at once");
 const text = said.join("\n");
 for (const { latitude, longitude } of [...sample.places, noodles])
   for (const value of [latitude, longitude])
-    for (const digits of [2, 3, 4, 5])
-      assert.ok(!text.includes(value.toFixed(digits)), "a position got out");
+    for (const digits of [2, 3, 4, 5]) {
+      // Not after another digit: 19.97 seconds, in the time of an answer, are no 9.97.
+      const spot = new RegExp(
+        `(?<!\\d)${value.toFixed(digits).replace(".", "\\.")}`,
+      );
+      const at = text.search(spot);
+      const around = text.slice(Math.max(0, at - 60), at + 30);
+      assert.ok(at < 0, `a position got out: ${around}`);
+    }
 ok(`no position in ${said.length} answers`);
 
 await Promise.all(
