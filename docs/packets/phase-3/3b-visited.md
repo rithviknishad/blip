@@ -21,8 +21,8 @@ Goal: the city fills with traces of where I went, on this phone only.
 - `frontend/tests/journeys/visited.spec.ts`
 
 ## Build
-1. There is one kind of darkness on the map: locked (3H). Visited ground is therefore not less dark, but warmer: a soft glow of the look's own colour under the streets, about 60 m around where I was.
-2. Cells of the zoom 17 grid, as a set of numbers in IndexedDB, packed by zoom 10 cell. A year of daily movement stays under 2 MB. Written at most every 30 s, and when the page is hidden.
+1. There is one kind of darkness on the map: locked (3H). Visited ground is therefore not less dark, but warmer: a soft glow of the look's own colour under the streets, about 40 m around where I was.
+2. Cells of the zoom 18 grid, as a set of numbers in IndexedDB, packed by zoom 10 cell. A year of daily movement stays under 2 MB. Written at most every 30 s, and when the page is hidden.
 3. Only positions that count for 3A, and only at under 40 m a second.
 4. A place whose cell is visited for the first time gets one quiet notice, "Discovered: Spice market", and a small mark in the place list.
 5. Settings, "Where you've been": the size as "3.2 km² discovered", a switch to stop, export as GeoJSON to a file, and delete, which asks first.

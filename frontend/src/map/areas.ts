@@ -24,11 +24,12 @@ export type Rect = readonly [
   bottom: number,
 ];
 
-const xOf = (longitude: number) => ((longitude + 180) / 360) * GRID;
-const yOf = (latitude: number) =>
+/** From degrees to cells of the grid, and back. */
+export const xOf = (longitude: number) => ((longitude + 180) / 360) * GRID;
+export const yOf = (latitude: number) =>
   ((1 - Math.asinh(Math.tan((latitude * Math.PI) / 180)) / Math.PI) / 2) * GRID;
-const longitudeOf = (x: number) => (x / GRID) * 360 - 180;
-const latitudeOf = (y: number) =>
+export const longitudeOf = (x: number) => (x / GRID) * 360 - 180;
+export const latitudeOf = (y: number) =>
   (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / GRID))) * 180) / Math.PI;
 
 const around = (x: number) => ((x % GRID) + GRID) % GRID;

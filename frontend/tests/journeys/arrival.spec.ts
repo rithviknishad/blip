@@ -51,7 +51,9 @@ async function spyOnPage(page: Page) {
         for (const node of addedNodes)
           if (node instanceof Element)
             for (const title of node.querySelectorAll("[data-title]"))
-              spy.notices.push(title.textContent ?? "");
+              // New ground on the way has a notice too: see visited.spec.ts.
+              if (!title.textContent?.startsWith("Discovered: "))
+                spy.notices.push(title.textContent ?? "");
     }).observe(document, { childList: true, subtree: true });
   });
 }

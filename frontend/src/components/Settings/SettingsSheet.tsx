@@ -23,6 +23,9 @@ import { HudSheet, SheetBody, SheetHeader } from "@/components/ui/hud-sheet";
 import { Segments } from "@/components/ui/segments";
 import { Select } from "@/components/ui/select";
 import { signOut } from "@/lib/router/auth";
+import { ForgetToo } from "@/map/visited/ForgetToo";
+import { memory } from "@/map/visited/memory";
+import { VisitedRow } from "@/map/visited/VisitedRow";
 import type { UserRead } from "@/types/user/user";
 import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
@@ -55,6 +58,7 @@ export function SettingsSheet() {
     "alerts",
     "area",
     "suggest",
+    "visited",
     "common",
   ]);
   const navigate = useNavigate();
@@ -63,6 +67,7 @@ export function SettingsSheet() {
   const waiting = useWaiting();
   const ids = { look: useId(), timezone: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
+  const [forgetToo, setForgetToo] = useState(false);
   const [saving, setSaving] = useState(false);
   // Set when the user signs out, so an answer still on its way changes nothing.
   const left = useRef(false);
@@ -88,6 +93,11 @@ export function SettingsSheet() {
   const close = () => void navigate({ to: "/" });
 
   const leave = async () => {
+    try {
+      if (forgetToo) await memory.forgetAndClose();
+    } catch {
+      return void toast.error(t("visited:failed"));
+    }
     left.current = true;
     await waiting.discard();
     await signOut();
@@ -161,6 +171,7 @@ export function SettingsSheet() {
               onCheckedChange={setStartFlat}
             />
             <LinkRow to="/settings/areas" name={t("area:title")} />
+            <VisitedRow />
           </Group>
 
           <Group title={t("group_blip")}>
@@ -247,6 +258,7 @@ export function SettingsSheet() {
                   </span>
                 )}
               </AlertDialogDescription>
+              <ForgetToo checked={forgetToo} onCheckedChange={setForgetToo} />
               <AlertDialogFooter>
                 <Button
                   variant="danger"

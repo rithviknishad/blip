@@ -23,6 +23,7 @@ import { Route as AppSettingsIndexRouteImport } from "./routes/_app/settings/ind
 import { Route as AppSettingsAgentsRouteImport } from "./routes/_app/settings/agents";
 import { Route as AppSettingsAlertsRouteImport } from "./routes/_app/settings/alerts";
 import { Route as AppSettingsAreasRouteImport } from "./routes/_app/settings/areas";
+import { Route as AppSettingsVisitedRouteImport } from "./routes/_app/settings/visited";
 import { Route as AppMissionsMissionIdIndexRouteImport } from "./routes/_app.missions.$missionId.index";
 import { Route as AppMissionsMissionIdEditRouteImport } from "./routes/_app.missions.$missionId.edit";
 import { Route as AppPlacesPlaceIdIndexRouteImport } from "./routes/_app.places.$placeId.index";
@@ -96,6 +97,11 @@ const AppSettingsAreasRoute = AppSettingsAreasRouteImport.update({
   path: "/settings/areas",
   getParentRoute: () => AppRoute,
 } as any);
+const AppSettingsVisitedRoute = AppSettingsVisitedRouteImport.update({
+  id: "/settings/visited",
+  path: "/settings/visited",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppMissionsMissionIdIndexRoute =
   AppMissionsMissionIdIndexRouteImport.update({
     id: "/missions/$missionId/",
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   "/settings/agents": typeof AppSettingsAgentsRoute;
   "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
+  "/settings/visited": typeof AppSettingsVisitedRoute;
   "/missions/": typeof AppMissionsIndexRoute;
   "/places/": typeof AppPlacesIndexRoute;
   "/settings/": typeof AppSettingsIndexRoute;
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   "/settings/agents": typeof AppSettingsAgentsRoute;
   "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
+  "/settings/visited": typeof AppSettingsVisitedRoute;
   "/missions": typeof AppMissionsIndexRoute;
   "/places": typeof AppPlacesIndexRoute;
   "/settings": typeof AppSettingsIndexRoute;
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   "/_app/settings/agents": typeof AppSettingsAgentsRoute;
   "/_app/settings/alerts": typeof AppSettingsAlertsRoute;
   "/_app/settings/areas": typeof AppSettingsAreasRoute;
+  "/_app/settings/visited": typeof AppSettingsVisitedRoute;
   "/_app/missions/": typeof AppMissionsIndexRoute;
   "/_app/places/": typeof AppPlacesIndexRoute;
   "/_app/settings/": typeof AppSettingsIndexRoute;
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | "/settings/agents"
     | "/settings/alerts"
     | "/settings/areas"
+    | "/settings/visited"
     | "/missions/"
     | "/places/"
     | "/settings/"
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | "/settings/agents"
     | "/settings/alerts"
     | "/settings/areas"
+    | "/settings/visited"
     | "/missions"
     | "/places"
     | "/settings"
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | "/_app/settings/agents"
     | "/_app/settings/alerts"
     | "/_app/settings/areas"
+    | "/_app/settings/visited"
     | "/_app/missions/"
     | "/_app/places/"
     | "/_app/settings/"
@@ -338,6 +350,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppSettingsAreasRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/settings/visited": {
+      id: "/_app/settings/visited";
+      path: "/settings/visited";
+      fullPath: "/settings/visited";
+      preLoaderRoute: typeof AppSettingsVisitedRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/missions/$missionId/": {
       id: "/_app/missions/$missionId/";
       path: "/missions/$missionId";
@@ -396,6 +415,7 @@ interface AppRouteChildren {
   AppSettingsAgentsRoute: typeof AppSettingsAgentsRoute;
   AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute;
   AppSettingsAreasRoute: typeof AppSettingsAreasRoute;
+  AppSettingsVisitedRoute: typeof AppSettingsVisitedRoute;
   AppMissionsIndexRoute: typeof AppMissionsIndexRoute;
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute;
   AppMissionsMissionIdEditRoute: typeof AppMissionsMissionIdEditRoute;
@@ -409,6 +429,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAgentsRoute: AppSettingsAgentsRoute,
   AppSettingsAlertsRoute: AppSettingsAlertsRoute,
   AppSettingsAreasRoute: AppSettingsAreasRoute,
+  AppSettingsVisitedRoute: AppSettingsVisitedRoute,
   AppMissionsIndexRoute: AppMissionsIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppMissionsMissionIdEditRoute: AppMissionsMissionIdEditRoute,

@@ -9,6 +9,7 @@ import { Arrivals } from "@/location/Arrivals";
 import { frameMap, mapAtom } from "@/map/mapAtom";
 import { MissionMarkers } from "@/map/markers/MissionMarkers";
 import { NavLayer } from "@/map/nav/NavLayer";
+import { Visited } from "@/map/visited/Visited";
 import type { World, WorldMission } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
@@ -52,6 +53,7 @@ export function WorldLayer() {
       <SideMissions />
       <NavLayer target={target} />
       <Arrivals />
+      <Visited />
     </>
   );
 }
