@@ -10,7 +10,7 @@
     "gps_denied": "Blip can't see where you are. Turn on location for this app in your device settings.", "gps_weak": "Your position is rough right now, about {{metres}} m.", "gps_waiting": "Finding you"
   },
   "hud": {
-    "all_clear": "All clear", "now": "Now", "until": "Until {{time}}", "open": "Open", "overdue": "Overdue", "all_missions": "All missions",
+    "all_clear": "All clear", "now": "Now", "until": "Until {{time}}", "overdue": "Overdue", "all_missions": "All missions",
     "main": "Main", "chores": "Chores", "explore": "Explore", "left": "{{kind}}, {{count}} left",
     "mission_complete": "Mission complete", "unlocked": "Unlocked: {{title}}", "undo": "Undo", "undone": "Undone",
     "offline_plain_next": "Next: {{title}}, {{time}}", "plain_now": "Now: {{title}}", "plain_overdue": "Overdue: {{title}}", "server_unreachable": "Can't reach Blip. Check that your private network is on.",

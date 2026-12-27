@@ -121,7 +121,7 @@ afterEach(() => {
 });
 
 describe("the objective", () => {
-  it("says what is on now, overdue, upcoming, open and until when", () => {
+  it("says what is on now, overdue, upcoming, any time and until when", () => {
     const cases: [WorldMission, RegExp][] = [
       [mission("a", "Catch the ferry", "main", "active"), /Now/],
       [mission("b", "Post the parcel", "chore", "overdue"), /Overdue/],
@@ -132,7 +132,13 @@ describe("the objective", () => {
         }),
         /6:40 AM/,
       ],
-      [mission("d", "Read a book", "exploration", "available"), /Open/],
+      [mission("d", "Read a book", "exploration", "available"), /Any time$/],
+      [
+        mission("d", "Read a book", "exploration", "available", {
+          ends_at: "2026-12-29T00:00",
+        }),
+        /Any time today$/,
+      ],
       [
         mission("e", "Read a book", "exploration", "available", {
           ends_at: "2026-12-28T12:00",

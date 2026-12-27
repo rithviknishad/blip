@@ -55,6 +55,10 @@ export function endText(local: LocalDateTime, now: LocalDateTime) {
   return dayText(dayBefore.toISOString().slice(0, 16), now);
 }
 
+/** Whether it ends with this day, so that any time today will do. */
+export const isAnyTimeToday = (end: LocalDateTime, now: LocalDateTime) =>
+  end.endsWith("T00:00") && endText(end, now) === dayText(now, now);
+
 /** "6:40 AM" today, or else "tomorrow, 10:00 AM". */
 export function whenText(local: LocalDateTime, now: LocalDateTime) {
   const time = timeText(local.slice(11), "en");

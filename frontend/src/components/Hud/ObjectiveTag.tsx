@@ -2,7 +2,7 @@ import { plainNext } from "@/ai/plainNext";
 import { barTextAtom, briefNextAtom } from "@/atoms/hud";
 import { BlipMark } from "@/components/Common/BlipMark";
 import { MissionIcon } from "@/components/Common/MissionIcon";
-import { distanceText, endText, whenText } from "@/lib/format";
+import { distanceText, endText, isAnyTimeToday, whenText } from "@/lib/format";
 import { bearingBetween } from "@/lib/geo";
 import { mapAtom } from "@/map/mapAtom";
 import { useDistanceTo } from "@/map/route/wayAtom";
@@ -96,7 +96,7 @@ function ObjectiveLink({
   world: World;
   bearing: number;
 }) {
-  const { t } = useTranslation("hud");
+  const { t } = useTranslation(["hud", "mission"]);
   const { derived, place_read: place } = mission;
   const now = world.local_now;
   const distance = useDistanceTo()(place, mission.distance_m);
@@ -106,9 +106,11 @@ function ObjectiveLink({
   else if (derived.status === "overdue") when = t("overdue");
   else if (derived.status === "upcoming" && derived.starts_at)
     when = whenText(derived.starts_at, now);
-  else if (derived.ends_at)
-    when = t("until", { time: endText(derived.ends_at, now) });
-  else when = t("open");
+  // The same words as in the list and on the card.
+  else if (!derived.ends_at) when = t("mission:status_any_time");
+  else if (isAnyTimeToday(derived.ends_at, now))
+    when = t("mission:status_any_time_today");
+  else when = t("until", { time: endText(derived.ends_at, now) });
 
   return (
     <Link

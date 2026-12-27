@@ -1,6 +1,6 @@
 import { addDays, dateOf } from "@/engine/time";
 import type { LocalDateTime } from "@/engine/types";
-import { dayText, endText, whenText } from "@/lib/format";
+import { dayText, endText, isAnyTimeToday, whenText } from "@/lib/format";
 import type { World, WorldMission } from "@/world/types";
 
 export type StatusTone = "plain" | "warn" | "bad";
@@ -72,8 +72,7 @@ export function statusLine(mission: WorldMission, world: World): StatusLine {
     case "available": {
       const end = derived.ends_at;
       if (!end) return plain("status_any_time");
-      if (end === `${addDays(dateOf(now), 1)}T00:00`)
-        return plain("status_any_time_today");
+      if (isAnyTimeToday(end, now)) return plain("status_any_time_today");
       return {
         key: "status_available_until",
         values: { time: endText(end, now) },

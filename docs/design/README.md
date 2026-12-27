@@ -63,7 +63,7 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | The world changes with the hour | Sunset colours from 5:30, day from 6:45, sunset again from 17:15, night from 19:00, in the user's timezone. Settings can fix one |
 | Markers I can read at a glance | 44 px of art in a 56 px touch target. Kind is the shape: diamond, rounded square, notched circle. State is fill and badge: clock, lock, "!", check, white ring |
 | One current objective | One panel at the top: title, time or "Open", distance, and an arrow that turns with the map and the phone |
-| A waypoint | A straight coral line with a dark edge and the distance on it. Off screen, an arrow sits at the edge with the distance |
+| A waypoint | A coral line along the streets with a dark edge, a soft glow and the distance on it. It draws itself when a mission starts. Straight where no way is known. Off screen, an arrow sits at the edge and has the distance instead |
 | Missions unlock | The new marker loses its lock and bounces once, and a notice says "Unlocked: ..." with Undo |
 | A legend that filters | One strip with the count left for each kind. A tap hides that kind on the map and in lists, and the chip dims and its text is struck through |
 | A mission-complete moment | A slanted sun banner across the map for 1.8 s, `pointer-events: none`, announced with `role="status"` |

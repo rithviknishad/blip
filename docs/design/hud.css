@@ -82,6 +82,8 @@ h1,h2,h3,p{margin:0}svg{display:block}
 .mk-ring{transform-origin:32px 30px;animation:pulse 1.5s infinite}
 .me{width:30px;height:30px}.me i{position:absolute;inset:6px;border-radius:50%;background:var(--me);border:3px solid var(--ink);box-shadow:0 0 0 1px rgb(8 7 10 / .35),0 2px 8px rgb(8 7 10 / .4)}.me::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:rgb(90 208 242 / .2)}
 .wp{padding:2px 8px;border-radius:var(--radius-sm);background:var(--route);color:var(--ink-on-bright);font-size:var(--text-sm);font-weight:650;font-variant-numeric:tabular-nums}
+/* The arrow at the edge has the distance already. */
+#map:has(.edge) .wp{opacity:0!important}
 .edge{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;height:32px;padding:0 10px 0 6px;border-radius:16px;background:var(--route);color:var(--ink-on-bright);font-size:var(--text-sm);font-weight:650;font-variant-numeric:tabular-nums;box-shadow:var(--glow-route)}.edge::after{content:"";position:absolute;inset:-8px}.edge svg{width:18px;height:18px}
 .credit{position:absolute;z-index:2;left:calc(var(--safe-l) + 12px);bottom:calc(var(--safe-b) + 1px);font-size:10.5px;line-height:15px;color:var(--ink);text-decoration:none;text-shadow:0 0 3px var(--hud),0 0 5px var(--hud),0 0 8px var(--hud);transition:opacity var(--t-mid)}
 /* On a phone a notice stands where the credit is. It comes back in seconds. */
