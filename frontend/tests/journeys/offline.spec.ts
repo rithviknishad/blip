@@ -62,16 +62,19 @@ test("offline: the map, the missions and the plain line stay, and changes wait",
       { intervals: [400] },
     )
     .toBe(true);
-  // The world comes whole, after the first map is drawn.
+  // The world comes whole, after the first map is drawn, and so does the area.
   await expect
     .poll(() =>
       page.evaluate(async () =>
-        (await (await caches.open("blip-map-files-v1")).keys()).map(
-          ({ url }) => new URL(url).pathname,
-        ),
+        (await (await caches.open("blip-map-files-v1")).keys())
+          .map(({ url }) => new URL(url).pathname)
+          .sort(),
       ),
     )
-    .toEqual(["/tiles/world.pmtiles"]);
+    .toEqual([
+      "/tiles/areas/10-728-483-20261224.pmtiles",
+      "/tiles/world.pmtiles",
+    ]);
   // A part of the map that no panel covers, before and after.
   const clip = docked(page)
     ? { x: 400, y: 300, width: 900, height: 360 }

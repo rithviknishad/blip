@@ -5,6 +5,7 @@
  * which also brings the query cache up to date (`outbox/saved.ts`). It never
  * asks for a yes: the dispatcher has done that already.
  */
+import { removeArea, setHomeArea, unlockArea } from "@/commands/areas";
 import type { CommandName } from "@/commands/schemas";
 import {
   CommandError,
@@ -229,6 +230,11 @@ export const registry: Registry = {
 
   arrive: ({ mission_id, occurrence_date }, context) =>
     record(context, "arrived", mission_id, occurrence_date),
+
+  // Areas are no places or missions: no headers, no event, no undo.
+  unlock_area: (args, { deps }) => unlockArea(args, deps, findSearchResult),
+  remove_area: (args, { deps }) => removeArea(args, deps),
+  set_home_area: (args, { deps }) => setHomeArea(args, deps),
 
   async undo({ event_id }, context) {
     if (event_id) return undoEvent(context, event_id, "event");

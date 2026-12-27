@@ -40,6 +40,18 @@ describe("commandsNeedingYes", () => {
     expect(commandsNeedingYes([place], "form")).toEqual([place]);
   });
 
+  it("asks before an area goes, and before the AI moves the home", () => {
+    const gone: ValidCommand = { name: "remove_area", args: {} };
+    const home: ValidCommand = { name: "set_home_area", args: {} };
+    const unlock: ValidCommand = { name: "unlock_area", args: {} };
+    for (const source of ["text", "voice", "suggestion"] as const)
+      expect(commandsNeedingYes([gone, home, unlock], source)).toEqual([
+        gone,
+        home,
+      ]);
+    expect(commandsNeedingYes([gone, home, unlock], "form")).toEqual([gone]);
+  });
+
   it("asks when the AI changes more than one mission", () => {
     const both = [update("a"), update("b")];
     expect(commandsNeedingYes(both, "text")).toEqual(both);

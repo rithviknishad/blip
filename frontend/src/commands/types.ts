@@ -9,6 +9,7 @@ import type {
   DerivedWorld,
   DeriveWorldInput,
 } from "@/engine/types";
+import type { AreaRead } from "@/types/area/area";
 import type { EventRead, EventSource } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type {
@@ -31,6 +32,11 @@ export interface CommandData {
   complete: EventRead;
   skip: EventRead;
   arrive: EventRead;
+  /** The areas that were asked for. Most are not ready yet. */
+  unlock_area: AreaRead[];
+  remove_area: null;
+  /** The new home, which can lie on several cells. */
+  set_home_area: AreaRead[];
   /** The events that were undone. */
   undo: EventRead[];
   find_place: PlaceSearchResult[];

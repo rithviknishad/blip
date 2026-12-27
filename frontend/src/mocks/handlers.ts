@@ -286,12 +286,18 @@ export function createHandlers(db: MockDb): HttpHandler[] {
       return { body: db.state.user };
     }),
 
-    /* Areas. Each look at the list takes one that is on its way a step further. */
+    /* Areas. Each look at the list takes one that is on its way a step further,
+       to the next failure that a test has queued or else to the end. */
     route("get", "area/", (call) => {
       const answer = list(call, structuredClone(db.state.areas));
       for (const area of db.state.areas) {
         if (area.state === "waiting") area.state = "cutting";
         else if (area.state === "cutting") {
+          const failure = nextQueued("blip.mock.area");
+          if (failure) {
+            Object.assign(area, failure.body);
+            continue;
+          }
           const file = `areas/${area.cell.replaceAll("/", "-")}-20261224.pmtiles`;
           Object.assign(area, { state: "ready", bytes: 6_075_293, file });
         }

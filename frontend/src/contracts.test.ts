@@ -135,10 +135,10 @@ describe("the mock server", () => {
 });
 
 describe("the command contract", () => {
-  it("shows the AI no position", () => {
+  it("shows the AI no position, and no part of the grid", () => {
     const text = JSON.stringify(commandContract);
-    expect(Object.keys(commandContract.$defs)).toHaveLength(12);
-    expect(text).not.toMatch(/"(position|latitude|longitude)"/);
+    expect(Object.keys(commandContract.$defs)).toHaveLength(15);
+    expect(text).not.toMatch(/"(position|latitude|longitude|cells?)"/);
   });
 
   it("accepts the commands of the example reply", () => {

@@ -56,7 +56,7 @@ export function useCity(attempt: number) {
 }
 
 /** Calls back once, when the detail in view is loaded. Returns how to stop. */
-function whenDetailed(map: MapLibreMap, then: () => void) {
+export function whenDetailed(map: MapLibreMap, then: () => void) {
   const stop = () => {
     clearTimeout(timer);
     map.off("sourcedata", check);

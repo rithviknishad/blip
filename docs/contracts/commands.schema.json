@@ -87,6 +87,33 @@
     {
       "type": "object",
       "properties": {
+        "name": { "const": "unlock_area" },
+        "args": { "$ref": "#/$defs/unlock_area" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "remove_area" },
+        "args": { "$ref": "#/$defs/remove_area" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "set_home_area" },
+        "args": { "$ref": "#/$defs/set_home_area" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
         "name": { "const": "undo" },
         "args": { "$ref": "#/$defs/undo" }
       },
@@ -735,6 +762,58 @@
         }
       },
       "required": ["mission_id"],
+      "additionalProperties": false
+    },
+    "unlock_area": {
+      "description": "Unlock the map of a part of the world, about 30 km wide, with all its streets. It then works without a connection too. Use it when the user asks for the map of a city or of the area around a place. Give exactly one of `place_name`, `place_id` or `search_result_id`. It takes a minute, so never say that it is ready.",
+      "x-blip": { "confirm": "never", "read_only": false },
+      "type": "object",
+      "properties": {
+        "place_name": {
+          "description": "The name of a city or a place, with the country if the user said it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "place_id": {
+          "description": "ID of a saved place from the snapshot.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "search_result_id": {
+          "description": "The `osm_id` of a result that `find_place` returned.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "remove_area": {
+      "description": "Remove an unlocked part of the map. Use it only when the user asks for it. Give `area_name`.",
+      "x-blip": { "confirm": "always", "read_only": false },
+      "type": "object",
+      "properties": {
+        "area_name": {
+          "description": "The name of the area, as the user says it, such as a city.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "additionalProperties": false
+    },
+    "set_home_area": {
+      "description": "Choose which unlocked part of the map is the home area, the one that always stays. Give `area_name`.",
+      "x-blip": { "confirm": "if_ai", "read_only": false },
+      "type": "object",
+      "properties": {
+        "area_name": {
+          "description": "The name of the area, as the user says it, such as a city.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
       "additionalProperties": false
     },
     "undo": {

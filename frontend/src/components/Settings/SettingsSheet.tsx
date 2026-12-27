@@ -48,7 +48,7 @@ function zonesWith(saved: string): string[] {
 
 /** Look, timezone, AI and signing out. Packet 1M. */
 export function SettingsSheet() {
-  const { t } = useTranslation(["settings", "agents", "common"]);
+  const { t } = useTranslation(["settings", "agents", "area", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -204,6 +204,19 @@ export function SettingsSheet() {
                 className={cn(inline, "rounded-md focus-ring")}
               >
                 <span className={name}>{t("places")}</span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4.5 text-ink-faint"
+                />
+              </Link>
+            </div>
+
+            <div data-row className={block}>
+              <Link
+                to="/settings/areas"
+                className={cn(inline, "rounded-md focus-ring")}
+              >
+                <span className={name}>{t("area:title")}</span>
                 <ChevronRightIcon
                   aria-hidden
                   className="size-4.5 text-ink-faint"

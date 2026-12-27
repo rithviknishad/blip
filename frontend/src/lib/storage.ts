@@ -7,4 +7,5 @@ export const STORAGE_KEYS = {
   startFlat: "blip.start-flat",
   aiOn: "blip.ai-on",
   queries: "blip.queries",
+  keptAreas: "blip.kept-areas",
 } as const;
