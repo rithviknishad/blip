@@ -258,7 +258,12 @@ done
 
 # The logs: a search has its words and the middle of the map in its address. An area has its
 # cell, its name, and the box that was cut.
-searched=$(curl -s -o /dev/null -w "%{http_code}" "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6")
+# Each process of nginx keeps the address of the API for 10 seconds, and it was just changed.
+for _ in $(seq 15); do
+  searched=$(curl -s -o /dev/null -w "%{http_code}" "$all/api/v1/place/search_external/?q=findme&near=12.3,45.6")
+  [ "$searched" = 502 ] || break
+  sleep 1
+done
 # A line can take a moment from the container to Docker.
 for _ in $(seq 20); do
   logs=$(compose logs 2>&1)
