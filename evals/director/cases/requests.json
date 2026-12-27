@@ -1720,5 +1720,401 @@
     }
    ]
   }
+ },
+ {
+  "id": "chapter-exams",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "All of January is my exam month. Make a chapter for it.",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_chapter",
+     "args": {
+      "title": {
+       "contains": "exam"
+      },
+      "starts_on": "2027-01-01",
+      "ends_on": "2027-01-31",
+      "ref": {
+       "any_of": [
+        "new-1",
+        null
+       ]
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-trip",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "earlier": [],
+  "text": "I'm on a trip to Lisbon from the 8th to the 10th of January. On the first evening there is dinner at 8, and on the 9th I want to see the tower, if there is time. Pack a raincoat.",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_chapter",
+     "args": {
+      "ref": {
+       "contains": "new-"
+      },
+      "title": {
+       "contains": "lisbon"
+      },
+      "starts_on": "2027-01-08",
+      "ends_on": "2027-01-10",
+      "checklist": [
+       {
+        "contains": "raincoat"
+       }
+      ]
+     }
+    },
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "dinner"
+      },
+      "kind": {
+       "any_of": [
+        "main",
+        "exploration"
+       ]
+      },
+      "starts_on": "2027-01-08",
+      "window_start": "20:00",
+      "chapter_id": {
+       "ref_of": 0
+      },
+      "ref": {
+       "any_of": [
+        null,
+        {
+         "contains": "new-"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "tower"
+      },
+      "kind": "exploration",
+      "starts_on": "2027-01-09",
+      "chapter_id": {
+       "ref_of": 0
+      },
+      "optional": true,
+      "ref": {
+       "any_of": [
+        null,
+        {
+         "contains": "new-"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "unlock_area",
+     "args": {
+      "place_name": {
+       "contains": "lisbon"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-new-mission",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "For the festival, buy candles tomorrow",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "candle"
+      },
+      "kind": "chore",
+      "starts_on": "2026-12-29",
+      "chapter_id": {
+       "chapter": "festival"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-optional",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "If there is time during the festival, I'd like to take pictures of the boats on Tuesday",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "any_of": [
+        {
+         "contains": "picture"
+        },
+        {
+         "contains": "photo"
+        },
+        {
+         "contains": "boat"
+        }
+       ]
+      },
+      "kind": "exploration",
+      "starts_on": "2026-12-29",
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "optional": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-errand",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "Buy milk tomorrow",
+  "expect": {
+   "commands": [
+    {
+     "name": "create_mission",
+     "args": {
+      "title": {
+       "contains": "milk"
+      },
+      "kind": "chore",
+      "starts_on": "2026-12-29"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-packed",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "The warm jacket is in the bag",
+  "expect": {
+   "commands": [
+    {
+     "name": "tick_items",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "items": [
+       "Warm jacket"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-list-more",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "Put tea on the packing list for the festival",
+  "expect": {
+   "commands": [
+    {
+     "name": "update_chapter",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "checklist": [
+       "Paper lanterns",
+       "Camera with a full battery",
+       "Warm jacket",
+       {
+        "contains": "tea"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-mission-list",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "I also need gloves for hanging the lanterns",
+  "expect": {
+   "commands": [
+    {
+     "name": "update_mission",
+     "args": {
+      "mission_id": {
+       "mission": "pier"
+      },
+      "checklist": [
+       "Scissors",
+       "Step ladder",
+       {
+        "contains": "gloves"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-day-later",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "The whole festival is a day later",
+  "expect": {
+   "commands": [
+    {
+     "name": "move_chapter",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "days": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-over",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "The festival is over for me, close it",
+  "expect": {
+   "commands": [
+    {
+     "name": "update_chapter",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "ended": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-ml-later",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "ലാന്റേൺ ഫെസ്റ്റിവൽ രണ്ട് ദിവസം വൈകും",
+  "expect": {
+   "commands": [
+    {
+     "name": "move_chapter",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "days": 2
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "chapter-latin-packed",
+  "group": "chapter",
+  "now": "2026-12-28T06:20",
+  "events": [],
+  "extra_missions": [],
+  "extra_places": [],
+  "chapter": true,
+  "earlier": [],
+  "text": "camera pack cheythu",
+  "expect": {
+   "commands": [
+    {
+     "name": "tick_items",
+     "args": {
+      "chapter_id": {
+       "chapter": "festival"
+      },
+      "items": [
+       "Camera with a full battery"
+      ]
+     }
+    }
+   ]
+  }
  }
 ]

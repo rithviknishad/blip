@@ -11,8 +11,10 @@ The grammar of `expect` (data, not code):
 - {"absent": true}: null, empty, or left out.
 - {"mission": "<key>"} and {"place": "<key>"}: the ID of that mission or place in the
   sample world, or in the case's `extra_missions` or `extra_places`.
+- {"chapter": "festival"}: the ID of the chapter of sample-chapter.json, in a case that has
+  `"chapter": true`.
 - {"ref_of": <n>}: the `ref` that command n of the same answer gave to a new mission
-  or place. Used by `after` and `place_id` when a later command points at an earlier one.
+  place or chapter. Used by `after`, `place_id` and `chapter_id` when a later command points at an earlier one.
 - A list must have the same length and match item by item. A dict must not hold any
   key that is not listed, unless its value is null (so an unmentioned field is an error).
 - `commands` lists the commands in order. `question` and `mission_id` are checked too.
@@ -28,6 +30,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = json.loads((ROOT / "docs/contracts/sample-world.json").read_text(encoding="utf-8"))
+FESTIVAL = json.loads(
+    (ROOT / "docs/contracts/sample-chapter.json").read_text(encoding="utf-8")
+)
+CHAPTERS = {FESTIVAL["chapter"]["key"]: FESTIVAL["chapter"]["id"]}
 
 GROUPS = (
     "new-mission",
@@ -44,12 +50,18 @@ GROUPS = (
     "malayalam-latin",
     "hidden-order",
     "travel",
+    "chapter",
 )
 COMMAND_NAMES = {
     "create_mission",
     "update_mission",
     "set_days",
     "delete_mission",
+    "create_chapter",
+    "update_chapter",
+    "move_chapter",
+    "delete_chapter",
+    "tick_items",
     "save_place",
     "delete_place",
     "start_navigation",
@@ -61,7 +73,7 @@ COMMAND_NAMES = {
     "unlock_area",
 }
 EVENT_VERBS = {"started", "arrived", "completed", "skipped"}
-SPECIAL = {"any_of", "contains", "absent", "mission", "place", "ref_of"}
+SPECIAL = {"any_of", "contains", "absent", "mission", "place", "chapter", "ref_of"}
 OPEN = {"active", "overdue", "available", "upcoming"}
 REQUIRED_REQUEST = ("id", "group", "now", "text", "expect")
 REQUIRED_SNAPSHOT = ("id", "now", "next")
@@ -72,6 +84,9 @@ def ids_for(case):
     """Every key of this case (sample world plus its own extras) with its ID."""
     missions = {m["key"]: m["id"] for m in SAMPLE["missions"]}
     places = {p["key"]: p["id"] for p in SAMPLE["places"]}
+    # Without the chapter, its missions are not in the snapshot either.
+    for mission in FESTIVAL["missions"] if case.get("chapter") else []:
+        missions[mission["key"]] = mission["id"]
     for mission in case.get("extra_missions", []):
         missions[mission["key"]] = mission["id"]
     for place in case.get("extra_places", []):
@@ -115,6 +130,9 @@ def match(value, spec, ctx):
         if kind == "place":
             want = ctx["places"].get(arg)
             return (value == want, f"wanted place {arg!r}, got {value!r}")
+        if kind == "chapter":
+            want = CHAPTERS.get(arg)
+            return (value == want, f"wanted chapter {arg!r}, got {value!r}")
         if kind == "ref_of":
             want = ctx["refs"][arg] if arg < len(ctx["refs"]) else None
             return (want is not None and value == want, f"wanted the ref of command {arg}")
@@ -151,6 +169,9 @@ def _without_defaults(args, wanted, today):
         "cancelled": False,
         "occurrence_date": today,
         "starts_on": today,
+        "optional": False,
+        "with_missions": False,
+        "ticked": True,
     }
     return {
         key: value
@@ -229,6 +250,8 @@ def _check_spec(spec, missions, places, where, problems):
             problems.append(f"{where}: no mission {arg!r}")
         elif kind == "place" and arg not in places:
             problems.append(f"{where}: no place {arg!r}")
+        elif kind == "chapter" and arg not in CHAPTERS:
+            problems.append(f"{where}: no chapter {arg!r}")
         elif kind == "ref_of" and not isinstance(arg, int):
             problems.append(f"{where}: ref_of is a command number")
         return

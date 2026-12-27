@@ -12,6 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildSnapshot } from "@/ai/snapshot";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
@@ -43,10 +44,15 @@ interface Case {
   events?: { mission: string; verb: string; date: string; time: string }[];
   extra_missions?: SampleMission[];
   extra_places?: SamplePlace[];
+  /** Whether the chapter of sample-chapter.json and its missions are there. */
+  chapter?: boolean;
 }
 
 const sample = JSON.parse(
   readFileSync(join(ROOT, "docs/contracts/sample-world.json"), "utf8"),
+);
+const festival = JSON.parse(
+  readFileSync(join(ROOT, "docs/contracts/sample-chapter.json"), "utf8"),
 );
 const TIMEZONE: string = sample.timezone;
 const POSITION = sample.position;
@@ -86,6 +92,11 @@ function missionRead(
   } as unknown as MissionRead;
 }
 
+function chapterRead(): ChapterRead {
+  const { key: _key, ...rest } = festival.chapter;
+  return { ...rest, created_date: STAMP, modified_date: STAMP } as ChapterRead;
+}
+
 function buildOne(c: Case) {
   const places: PlaceRead[] = [
     ...sample.places.map((p: SamplePlace) => placeRead(p, p.id)),
@@ -93,6 +104,12 @@ function buildOne(c: Case) {
   ];
   const missionsRaw: SampleMission[] = [
     ...sample.missions,
+    ...(c.chapter
+      ? festival.missions.map((m: SampleMission) => ({
+          ...m,
+          chapter: festival.chapter.id,
+        }))
+      : []),
     ...(c.extra_missions ?? []),
   ];
   // Two tables: a place and a mission may have the same key, as "gallery" does.
@@ -127,6 +144,7 @@ function buildOne(c: Case) {
   const joined = joinWorld({
     missions,
     places,
+    chapters: c.chapter ? [chapterRead()] : [],
     events,
     now: new Date(`${c.now}:00${OFFSET}`),
     timezone: TIMEZONE,
