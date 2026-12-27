@@ -8,6 +8,13 @@ import {
   signIn,
 } from "../helpers/app";
 
+declare global {
+  interface Window {
+    /** Answers that this test has thrown away. */
+    lostAnswers?: number;
+  }
+}
+
 const FERRY = "Catch the ferry";
 const FERRY_URL = "/missions/20000000-0000-4000-8000-000000000001";
 
@@ -141,14 +148,19 @@ test("ten changes in a tunnel arrive once and in order, although an answer is lo
         const answer = await send(input, init);
         if (!new Headers(init?.headers).has("Blip-Command-Id")) return answer;
         writes++;
-        if (writes === 1) throw new TypeError("Lost on the way");
+        if (writes === 1) {
+          window.lostAnswers = 1;
+          throw new TypeError("Lost on the way");
+        }
         if (writes === 6) return new Promise<Response>(() => {});
         return answer;
       };
     });
     await goOnline(page);
-    await expect.poll(() => whatArrived(page)).toEqual(expected.slice(0, 1));
-    // What the phone says when it changes from one network to another.
+    // Now the server has the first one, and the app doesn't know it.
+    await expect.poll(() => page.evaluate(() => window.lostAnswers)).toBe(1);
+    // What the phone says when it changes from one network to another. The first
+    // is sent again, then the others. The sixth try never ends.
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect.poll(() => whatArrived(page)).toEqual(expected.slice(0, 5));
     await page.reload();

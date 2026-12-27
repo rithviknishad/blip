@@ -183,7 +183,15 @@ test("a walk past three places: two arrivals, and Done", async ({
 
   await test.step("each arrival is sent once, and no request holds a coordinate", async () => {
     const requests = await spied(page, "requests");
-    const arrivals = requests.filter((text) => text.includes('"arrived"'));
+    // This clock runs fast, so a request can run out of time here and be sent
+    // again. It then has the same command ID, and the server does nothing twice.
+    const byCommand = new Map(
+      requests
+        .filter((text) => text.includes('"arrived"'))
+        .map((text) => [/"blip-command-id","([^"]+)"/.exec(text)?.[1], text]),
+    );
+    expect([...byCommand.keys()]).not.toContain(undefined);
+    const arrivals = [...byCommand.values()];
     expect(arrivals).toHaveLength(2);
     for (const text of arrivals)
       expect(text).toContain('["blip-source","gps"]');
