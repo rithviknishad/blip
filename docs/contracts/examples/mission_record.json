@@ -3,6 +3,7 @@
   "verb": "started",
   "mission": "20000000-0000-4000-8000-000000000001",
   "place": null,
+  "chapter": null,
   "occurrence_date": "2026-12-28",
   "occurred_at": "2026-12-28T00:50:00Z",
   "source": "map",

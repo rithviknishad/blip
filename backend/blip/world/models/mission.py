@@ -34,6 +34,16 @@ class Mission(BaseModel):
     )
     estimate_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     notes = models.TextField(default="", blank=True)
+    chapter = models.ForeignKey(
+        "world.Chapter",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="missions",
+    )
+    # The chapter is complete without it. Means nothing outside of a chapter.
+    optional = models.BooleanField(default=False)
+    checklist = models.JSONField(default=list, blank=True)
 
     def __str__(self):
         return self.title

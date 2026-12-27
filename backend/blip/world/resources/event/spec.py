@@ -28,6 +28,7 @@ class EventReadSpec(ResourceSpec):
     verb: EventVerb
     mission: UUID | None
     place: UUID | None
+    chapter: UUID | None
     occurrence_date: LocalDate | None
     occurred_at: datetime
     source: CommandSource
@@ -38,9 +39,9 @@ class EventReadSpec(ResourceSpec):
 
     @classmethod
     def perform_extra_serialization(cls, mapping, obj):
-        """Lists should use select_related on these three."""
+        """Lists should use select_related on these four."""
         super().perform_extra_serialization(mapping, obj)
-        for link in ("mission", "place", "reverts"):
+        for link in ("mission", "place", "chapter", "reverts"):
             linked = getattr(obj, link)
             mapping[link] = linked.external_id if linked else None
 

@@ -35,6 +35,11 @@ DOORS = {
     "mission-detail": Door(WRITE),
     "mission-set-days": Door(WRITE),
     "mission-record": Door(WRITE),
+    "mission-tick": Door(WRITE),
+    "chapter-list": Door(WRITE),
+    "chapter-detail": Door(WRITE),
+    "chapter-move": Door(WRITE),
+    "chapter-tick": Door(WRITE),
     "event-list": Door(),
     "event-undo": Door(WRITE),
     # By its name, and never by its cell: otherwise a key could try out where areas are.

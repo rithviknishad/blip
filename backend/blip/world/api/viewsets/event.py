@@ -37,7 +37,7 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
         events = AuthorizationController.call("get_events", self.request.user)
         if self.action == "list":
             events = self.filter_events(events)
-        links = events.select_related("mission", "place", "reverts")
+        links = events.select_related("mission", "place", "chapter", "reverts")
         if self.counted:
             # New ones come last, so no page changes while the next one is loaded.
             return links.order_by("occurred_at", "id")
@@ -65,8 +65,12 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
     def serialize_list(self, instance):
         event = super().serialize_list(instance)
         if self.counted:
-            # The client cannot look up the kind of a mission that was deleted.
-            event["kind"] = instance.mission.kind if instance.mission else None
+            # The client cannot look up a mission that was deleted.
+            mission = instance.mission
+            event["kind"] = mission.kind if mission else None
+            event["optional"] = bool(
+                mission and mission.optional and mission.chapter_id
+            )
         return event
 
     @extend_schema(
@@ -88,7 +92,8 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
                 "counted",
                 OpenApiTypes.BOOL,
                 description="Only what was not undone, oldest first. Each event also "
-                "has the `kind` of its mission, which may be deleted by now.",
+                "has the `kind` of its mission, which may be deleted by now, and whether that "
+                "was `optional` in a chapter.",
             ),
         ]
     )
@@ -111,6 +116,7 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
             undo_changes(event, self.request.user)
             new.reverts = event
             new.mission, new.place = event.mission, event.place
+            new.chapter = event.chapter
             new.occurrence_date = event.occurrence_date
             new.save()
         body = UndoResultSpec(events=[EventReadSpec.serialize(new) for new in undone])

@@ -1,0 +1,67 @@
+{
+  "chapter": {
+    "title": "Lantern festival",
+    "starts_on": "2026-12-29",
+    "ends_on": "2026-12-31",
+    "focused_at": null,
+    "ended_at": null,
+    "checklist": [
+      {
+        "id": "b0000000-0000-4000-8000-000000000001",
+        "text": "Paper lanterns",
+        "ticked_for": "2026-12-28"
+      },
+      {
+        "id": "b0000000-0000-4000-8000-000000000002",
+        "text": "Camera with a full battery",
+        "ticked_for": null
+      },
+      {
+        "id": "b0000000-0000-4000-8000-000000000003",
+        "text": "Warm jacket",
+        "ticked_for": null
+      }
+    ],
+    "id": "a0000000-0000-4000-8000-000000000001",
+    "created_date": "2026-12-25T04:30:00Z",
+    "modified_date": "2026-12-28T00:50:00Z"
+  },
+  "missions": [
+    {
+      "title": "Hang lanterns at the jetty",
+      "kind": "main",
+      "place": "10000000-0000-4000-8000-000000000001",
+      "starts_on": "2026-12-29",
+      "ends_on": null,
+      "due_on": null,
+      "window_start": "16:00",
+      "window_end": "18:00",
+      "recurrence": {
+        "type": "once"
+      },
+      "after": [
+        "20000000-0000-4000-8000-000000000021"
+      ],
+      "estimate_minutes": 60,
+      "notes": "",
+      "chapter": "a0000000-0000-4000-8000-000000000001",
+      "optional": false,
+      "checklist": [
+        {
+          "id": "b0000000-0000-4000-8000-000000000011",
+          "text": "Scissors",
+          "ticked_for": null
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000012",
+          "text": "Step ladder",
+          "ticked_for": null
+        }
+      ],
+      "id": "20000000-0000-4000-8000-000000000022",
+      "overrides": [],
+      "created_date": "2026-12-25T04:30:00Z",
+      "modified_date": "2026-12-28T00:50:00Z"
+    }
+  ]
+}

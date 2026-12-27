@@ -13,6 +13,9 @@
   "after": [],
   "estimate_minutes": 30,
   "notes": "",
+  "chapter": null,
+  "optional": false,
+  "checklist": [],
   "id": "20000000-0000-4000-8000-000000000001",
   "overrides": [
     {

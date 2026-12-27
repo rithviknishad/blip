@@ -144,6 +144,62 @@
     "file": "auth_token_refresh.json"
   },
   {
+    "operation_id": "chapter_list",
+    "method": "GET",
+    "path": "/api/v1/chapter/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_list.json"
+  },
+  {
+    "operation_id": "chapter_create",
+    "method": "POST",
+    "path": "/api/v1/chapter/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_create.json"
+  },
+  {
+    "operation_id": "chapter_retrieve",
+    "method": "GET",
+    "path": "/api/v1/chapter/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_retrieve.json"
+  },
+  {
+    "operation_id": "chapter_partial_update",
+    "method": "PATCH",
+    "path": "/api/v1/chapter/{id}/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_partial_update.json"
+  },
+  {
+    "operation_id": "chapter_destroy",
+    "method": "DELETE",
+    "path": "/api/v1/chapter/{id}/",
+    "status": 204,
+    "content_type": null,
+    "file": null
+  },
+  {
+    "operation_id": "chapter_move",
+    "method": "POST",
+    "path": "/api/v1/chapter/{id}/move/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_move.json"
+  },
+  {
+    "operation_id": "chapter_tick",
+    "method": "POST",
+    "path": "/api/v1/chapter/{id}/tick/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "chapter_tick.json"
+  },
+  {
     "operation_id": "event_list",
     "method": "GET",
     "path": "/api/v1/event/",
@@ -214,6 +270,14 @@
     "status": 200,
     "content_type": "application/json",
     "file": "mission_set_days.json"
+  },
+  {
+    "operation_id": "mission_tick",
+    "method": "POST",
+    "path": "/api/v1/mission/{id}/tick/",
+    "status": 200,
+    "content_type": "application/json",
+    "file": "mission_tick.json"
   },
   {
     "operation_id": "place_list",

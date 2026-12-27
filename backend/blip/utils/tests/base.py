@@ -10,7 +10,7 @@ from model_bakery import baker
 from rest_framework.test import APITestCase
 
 from blip.users.models import User
-from blip.world.models import Event, Mission, Place
+from blip.world.models import Chapter, Event, Mission, Place
 
 
 class BlipAPITestBase(APITestCase):
@@ -40,6 +40,17 @@ class BlipAPITestBase(APITestCase):
             "source": "pin",
         }
         return Place.objects.create(**defaults | kwargs)
+
+    def create_chapter(self, **kwargs):
+        defaults = {
+            "owner": self.user,
+            "title": "Lantern weekend",
+            "starts_on": "2027-01-01",
+            "ends_on": "2027-01-03",
+        }
+        chapter = Chapter.objects.create(**defaults | kwargs)
+        chapter.refresh_from_db()  # dates given as text become dates
+        return chapter
 
     def create_mission(self, **kwargs):
         after = kwargs.pop("after", [])

@@ -13,7 +13,9 @@ from blip.world.api.viewsets.base import (
     UpdateMixin,
 )
 from blip.world.api.viewsets.command import CommandMixin
+from blip.world.api.viewsets.tick import TickMixin
 from blip.world.models import Mission
+from blip.world.resources.checklist import TickSpec
 from blip.world.resources.event.spec import EventReadSpec, EventVerb, RecordSpec
 from blip.world.resources.mission.spec import (
     MissionCreateSpec,
@@ -25,6 +27,7 @@ from blip.world.undo import set_after, waits_for_itself
 
 
 class MissionViewSet(
+    TickMixin,
     CommandMixin,
     CreateMixin,
     RetrieveMixin,
@@ -44,7 +47,9 @@ class MissionViewSet(
     def get_queryset(self):
         missions = AuthorizationController.call("get_missions", self.request.user)
         return (
-            missions.select_related("place").prefetch_related("after").order_by("-id")
+            missions.select_related("place", "chapter")
+            .prefetch_related("after")
+            .order_by("-id")
         )
 
     def authorize_create(self, spec):
@@ -136,6 +141,12 @@ class MissionViewSet(
         instance.updated_by = self.request.user
         instance.save()
         return Response(self.serialize_retrieve(instance))
+
+    @extend_schema(request=TickSpec, responses=MissionReadSpec)
+    @action(detail=True, methods=["post"])
+    def tick(self, request, *args, **kwargs):
+        """Tick items of the checklist for a date, or take the ticks off."""
+        return self.run_tick()
 
     @extend_schema(request=RecordSpec, responses=EventReadSpec)
     @action(detail=True, methods=["post"])

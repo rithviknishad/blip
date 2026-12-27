@@ -7,7 +7,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 from blip.users.models import User
-from blip.world.models import Mission, Place
+from blip.world.models import Chapter, Mission, Place
 
 FERRY = "20000000-0000-4000-8000-000000000001"
 STALL = "20000000-0000-4000-8000-000000000002"
@@ -95,3 +95,16 @@ class LoadSampleWorldTest(TestCase):
         ):
             self.load()
         self.assertFalse(Place.objects.exists())
+
+    def test_with_the_chapter(self):
+        self.load("--chapter", "--starts", "2027-01-04")
+        chapter = Chapter.objects.get()
+        self.assertEqual(
+            (chapter.starts_on, chapter.ends_on), (date(2027, 1, 4), date(2027, 1, 6))
+        )
+        self.assertEqual(chapter.checklist[0]["ticked_for"], "2027-01-04")
+        optional = Mission.objects.filter(chapter=chapter, optional=True)
+        self.assertEqual(
+            [mission.title for mission in optional], ["Sketch the fishing nets"]
+        )
+        self.assertEqual(Mission.objects.filter(chapter=chapter).count(), 4)

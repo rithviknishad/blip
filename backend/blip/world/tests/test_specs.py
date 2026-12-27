@@ -48,6 +48,9 @@ class MissionSpecTest(SpecTestMixin, SimpleTestCase):
                 "after": [],
                 "estimate_minutes": None,
                 "notes": "",
+                "chapter": None,
+                "optional": False,
+                "checklist": [],
             },
         )
 
@@ -119,6 +122,7 @@ class MissionSpecTest(SpecTestMixin, SimpleTestCase):
             "window_start",
             "window_end",
             "estimate_minutes",
+            "chapter",
         }
         for name in MissionUpdateSpec.model_fields:
             with self.subTest(name):

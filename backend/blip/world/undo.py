@@ -13,7 +13,9 @@ from django.utils import timezone
 
 from blip.security.agents import check_unseen_undo
 from blip.utils.exceptions import CycleError
-from blip.world.models import Mission, Place
+from blip.world.models import Chapter, Mission, Place
+from blip.world.resources.chapter.spec import ChapterUpdateSpec
+from blip.world.resources.checklist import checklist_before
 from blip.world.resources.event.spec import EventVerb
 from blip.world.resources.mission.spec import MissionUpdateSpec
 from blip.world.resources.place.spec import PlaceUpdateSpec
@@ -25,7 +27,7 @@ def undo_changes(event, user):
     """Call it inside a transaction. The caller writes the `undone` event."""
     if event.verb not in ROW_VERBS:
         return
-    kind = "place" if event.place_id else "mission"
+    kind = next(name for name in RESTORE if getattr(event, f"{name}_id"))
     RESTORE[kind](event, user)
 
 
@@ -40,6 +42,66 @@ def clear_place_of_missions(place, user):
     return cleared
 
 
+def clear_chapter_of_missions(chapter, user):
+    """The same for a chapter."""
+    missions = Mission.objects.filter(owner=chapter.owner, chapter=chapter)
+    cleared = [
+        {"id": str(mission.external_id)}
+        for mission in missions.select_for_update().order_by("id")
+    ]
+    missions.update(chapter=None, updated_by=user, modified_date=timezone.now())
+    return cleared
+
+
+def restore_chapter(event, user):
+    # The chapter may be deleted now, so not `objects`.
+    chapter = Chapter.all_objects.select_for_update().get(pk=event.chapter_id)
+    chapter.updated_by = user
+    if event.verb == EventVerb.created:
+        clear_chapter_of_missions(chapter, user)
+        chapter.delete()
+    elif event.verb == EventVerb.deleted:
+        chapter.deleted = False
+        chapter.save()
+        ids = [mission["id"] for mission in event.before["missions"]]
+        # A mission that is in another chapter by now stays there.
+        Mission.objects.filter(
+            owner=event.owner, external_id__in=ids, chapter=None
+        ).update(chapter=chapter, updated_by=user, modified_date=timezone.now())
+    elif "moved" in event.before:
+        restore_chapter_fields(event, chapter, event.result["body"]["chapter"])
+        restore_moved(event, user)
+    else:
+        restore_chapter_fields(event, chapter, event.result["body"])
+
+
+def restore_chapter_fields(event, chapter, after):
+    before = event.before["chapter"]
+    changed = changed_fields(before, after, ChapterUpdateSpec)
+    changed.pop("checklist", None)
+    spec = ChapterUpdateSpec.model_validate(changed)
+    spec.de_serialize(chapter)
+    chapter.checklist = checklist_before(
+        before["checklist"], after["checklist"], chapter.checklist
+    )
+    # Undoing one field must not leave dates that do not fit together.
+    ChapterUpdateSpec().check_dates(chapter)
+    chapter.save()
+
+
+def restore_moved(event, user):
+    """The missions that moved along with their chapter. One that is deleted stays so."""
+    after = {mission["id"]: mission for mission in event.result["body"]["missions"]}
+    before = {mission["id"]: mission for mission in event.before["moved"]}
+    missions = Mission.objects.select_for_update().filter(
+        owner=event.owner, external_id__in=before
+    )
+    for mission in missions.order_by("id"):
+        name = str(mission.external_id)
+        mission.updated_by = user
+        restore_mission_fields(event, mission, before[name], after[name], user)
+
+
 def restore_place(event, user):
     # The place may be deleted now, so not `objects`.
     place = Place.all_objects.select_for_update().get(pk=event.place_id)
@@ -48,7 +110,9 @@ def restore_place(event, user):
         clear_place_of_missions(place, user)
         place.delete()
     elif event.verb == EventVerb.updated:
-        changed = changed_fields(event, "place", PlaceUpdateSpec)
+        changed = changed_fields(
+            event.before["place"], event.result["body"], PlaceUpdateSpec
+        )
         check_unseen_undo(user, event, place, changed)
         PlaceUpdateSpec.model_validate(changed).de_serialize(place)
         place.save()
@@ -109,32 +173,37 @@ def restore_mission(event, user):
         mission.deleted = False
         if mission.place_id and not Place.objects.filter(pk=mission.place_id).exists():
             mission.place = None
+        chapters = Chapter.objects.filter(pk=mission.chapter_id)
+        if mission.chapter_id and not chapters.exists():
+            mission.chapter = None
         mission.save()
     else:
-        restore_mission_fields(event, mission, user)
+        restore_mission_fields(
+            event, mission, event.before["mission"], event.result["body"], user
+        )
     # The links may have changed since, so two missions could now wait for each other.
     if waits_for_itself(mission.after.all(), mission.external_id):
         raise CycleError
 
 
-def restore_mission_fields(event, mission, user):
+def restore_mission_fields(event, mission, before, after, user):
     """Puts back only what this update changed. Times for single days come last."""
-    before, owner = event.before["mission"], mission.owner
-    changed = changed_fields(event, "mission", MissionUpdateSpec)
+    owner = mission.owner
+    changed = changed_fields(before, after, MissionUpdateSpec)
     check_unseen_undo(user, event, mission, changed)
-    fields = {
-        name: value for name, value in changed.items() if name not in ("after", "place")
-    }
+    own = {"after", "place", "chapter", "checklist"}
+    fields = {name: value for name, value in changed.items() if name not in own}
     MissionUpdateSpec.model_validate(fields).de_serialize(mission)
-    if "place" in changed:
-        mission.place = (
-            Place.objects.filter(owner=owner, external_id=before["place"]).first()
-            if before["place"]
-            else None
-        )
+    for link, model in (("place", Place), ("chapter", Chapter)):
+        if link in changed:
+            linked = model.objects.filter(owner=owner, external_id=before[link])
+            setattr(mission, link, linked.first() if before[link] else None)
+    mission.checklist = checklist_before(
+        before.get("checklist", []), after.get("checklist", []), mission.checklist
+    )
     # Per date: a date that this event changed goes back to its old entry, or is removed.
     old = {entry["date"]: entry for entry in before["overrides"]}
-    new = {entry["date"]: entry for entry in event.result["body"]["overrides"]}
+    new = {entry["date"]: entry for entry in after["overrides"]}
     current = {entry["date"]: entry for entry in mission.overrides}
     for date in old.keys() | new.keys():
         if old.get(date) != new.get(date):
@@ -155,14 +224,21 @@ def restore_mission_fields(event, mission, user):
         set_after(mission, Mission.objects.filter(owner=owner, external_id__in=old_ids))
 
 
-def changed_fields(event, kind, update_spec):
-    """The old values of the fields that this event changed."""
-    before, after = event.before[kind], event.result["body"]
+def changed_fields(before, after, update_spec):
+    """
+    The old values of the fields that an event changed. A field that is missing is newer
+    than the event.
+    """
     return {
         name: before[name]
         for name in update_spec.model_fields
-        if before[name] != after[name]
+        if name in before and before[name] != after[name]
     }
 
 
-RESTORE = {"place": restore_place, "mission": restore_mission}
+# Each has a link of its own in `Event`.
+RESTORE = {
+    "place": restore_place,
+    "chapter": restore_chapter,
+    "mission": restore_mission,
+}

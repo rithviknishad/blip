@@ -36,7 +36,7 @@ These files are frozen after Phase 0. Backend, frontend and the AI adapters are 
 
 ## Command headers
 
-Every request that changes a place or a mission sends these. The server writes one Event in the same transaction as the change.
+Every request that changes a place, a mission or a chapter sends these. The server writes one Event in the same transaction as the change.
 
 | Header | Value |
 |---|---|
@@ -54,7 +54,7 @@ Every request that changes a place or a mission sends these. The server writes o
 - `source` is `pin`, `current_location` or `osm`. Create needs `name`, `latitude`, `longitude`, `source`.
 - Deleting a place that missions use sets their `place` to null in the same event.
 
-**Mission** `{id, title, kind, place, starts_on, ends_on, due_on, window_start, window_end, recurrence, overrides[], after[], estimate_minutes, notes, created_date, modified_date}`
+**Mission** `{id, title, kind, place, starts_on, ends_on, due_on, window_start, window_end, recurrence, overrides[], after[], estimate_minutes, notes, chapter, optional, checklist[], created_date, modified_date}`
 
 - `title` 1 to 120 characters. `kind`: `main`, `chore`, `exploration`. Create needs `title`, `kind`, `starts_on`.
 - `recurrence` is one of `{type: "once"}` (default), `{type: "daily", every}`, `{type: "weekly", every, days[]}`, `{type: "monthly", every, day_of_month}`, `{type: "roster"}`. `every` is 1 to 52, default 1.
@@ -63,12 +63,28 @@ Every request that changes a place or a mission sends these. The server writes o
 - Changing `recurrence` to `once` removes the per-date times. Undo brings them back.
 - `after` is at most 10 mission IDs, same owner, no cycles (409 `cycle`).
 - `estimate_minutes` 1 to 1440 or null.
+- `chapter` is a chapter ID or null. `optional` (default false) says that the chapter is complete without it, and means nothing outside of one.
+- `checklist[]`: see "Checklists".
 
 `POST mission/{id}/set_days/` takes `{"days": [{date, window_start, window_end, cancelled}]}`, 1 to 62 days. It merges by date and returns the mission. A `once` mission returns 400.
 
 `POST mission/{id}/record/` takes `{"verb": "started" | "arrived" | "completed" | "skipped", "occurrence_date": "YYYY-MM-DD"}` and returns the Event.
 
-**Event** `{id, verb, mission, place, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (`occurred_at`, the instant itself included) and `verb`, newest first. `for_status=true` returns only what can still change a status: the last 40 days, and everything about `once` missions. The app loads that, not all history. `counted=true` is for adding things up: it leaves out what was undone, gives the oldest first, and adds the `kind` of the mission to each event, also of a mission that was deleted since.
+**Chapter** `{id, title, starts_on, ends_on, focused_at, ended_at, checklist[], created_date, modified_date}` (ADR 0029)
+
+- `title` 1 to 120 characters. Create needs `title` and `starts_on`. `ends_on` is the last day, not before `starts_on`, or null.
+- `focused_at` is when the user put it in focus, and `ended_at` when they ended it. Null for neither. Whether it is running or in focus is never sent: `deriveChapters` in `frontend/src/engine/` says so.
+- Deleting a chapter sets the `chapter` of its missions to null in the same event.
+
+`POST chapter/{id}/move/` takes `{"days": -366 to 366, "missions": [ids]}` and moves the days of the chapter and of these missions: `starts_on`, `ends_on`, `due_on` and the dates in `overrides`. Weekdays and days of the month stay. The missions have to be in the chapter, at most 200. It returns `{"chapter": {...}, "missions": [...]}`. The app names those that are not finished.
+
+**Checklists.** A mission and a chapter have one: `[{id, text, ticked_for}]`, at most 100 items, in the order of the user.
+
+- `text` is 1 to 120 characters. `ticked_for` is a date or null. On a repeating mission, a tick counts only for that `occurrence_date`. Everywhere else, any date counts.
+- Create and update take `[{id, text}]`, which replaces the list. An item whose `id` was there keeps its tick.
+- `POST mission/{id}/tick/` and `POST chapter/{id}/tick/` take `{"items": [ids], "ticked_for": date or null}`. They touch only these items, and return the mission or the chapter.
+
+**Event** `{id, verb, mission, place, chapter, occurrence_date, occurred_at, source, command_id, batch_id, reverts, created_date}`. `before` and the stored response are never returned. `GET event/` filters by `mission`, `since` (`occurred_at`, the instant itself included) and `verb`, newest first. `for_status=true` returns only what can still change a status: the last 40 days, and everything about `once` missions. The app loads that, not all history. `counted=true` is for adding things up: it leaves out what was undone, gives the oldest first, and adds to each event the `kind` of the mission and whether it is `optional` in a chapter, also of a mission that was deleted since.
 
 `POST event/{id}/undo/` takes `{"scope": "event" | "batch"}` (default `event`) and returns `{"events": [...]}`: the new `undone` events, whose `reverts` names the originals. Undoing an update puts back only the fields that event changed. A batch is undone newest first, all or nothing, and leaves out what was already undone on its own. 409 `already_undone` when nothing is left to undo, or for an `undone` event. 409 `cycle` when old links would now make missions wait for each other.
 
@@ -106,7 +122,7 @@ Every request that changes a place or a mission sends these. The server writes o
 
 - For agents. `POST user/token/` takes `{name, read_only}` and answers with the same fields and `token`, once. Only its SHA-256 is stored. `DELETE user/token/{id}/` ends it at once.
 - It is sent as `Authorization: Bearer blip_...`, like a login. With `read_only`, any method but GET answers 403.
-- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, events, `place/search_external/`, `ai/command/` and `ai/status/`, for reading only `user/me/`, `POST area/by_name/`, and `PUT alert/plan/`. A new route is closed until it is added there.
+- It opens only the routes in `backend/blip/security/agents.py`, and any other answers 403: places, missions, chapters, events, `place/search_external/`, `ai/command/` and `ai/status/`, for reading only `user/me/`, `POST area/by_name/`, and `PUT alert/plan/`. A new route is closed until it is added there.
 - **It never gets what is private.** `latitude`, `longitude` and `source` of a saved place, `notes`, and `cell`, `file`, `created_date` and `modified_date` of an area are null in every answer. A null in `notes` says that there are some, and `""` that there are none. Events with the verb `arrived`, and those that undid one, are not there at all. Results of `place/search_external/` keep their position, because the map is public.
 - It can't replace what it can't see. `notes` that are not empty, and the position of a saved place, answer 400 with the field in `loc`. So does undoing such a change, unless an agent made it and nobody changed it since. It can't record `arrived`.
 - An answer to a sign-in is not changed by any of this.
@@ -134,8 +150,9 @@ Every request that changes a place or a mission sends these. The server writes o
 ```json
 {
   "now": "2026-12-28T06:20", "weekday": "Monday", "timezone": "Asia/Kolkata",
-  "missions": [{ "id": "uuid", "title": "", "kind": "main", "status": "upcoming", "reason": null, "waiting_for": [], "starts_at": "2026-12-28T06:40", "ends_at": "2026-12-28T07:10", "unlocks_at": "2026-12-28T06:40", "repeats": "roster", "next_days": [{ "date": "2026-12-28", "start": "06:40", "end": "07:10" }], "place": "Harbour ferry jetty", "distance": "about 2 km", "estimate_minutes": 30 }],
-  "places": [{ "id": "uuid", "name": "", "aliases": [], "category": "transport", "distance": "about 2 km" }]
+  "missions": [{ "id": "uuid", "title": "", "kind": "main", "status": "upcoming", "reason": null, "waiting_for": [], "starts_at": "2026-12-28T06:40", "ends_at": "2026-12-28T07:10", "unlocks_at": "2026-12-28T06:40", "repeats": "roster", "next_days": [{ "date": "2026-12-28", "start": "06:40", "end": "07:10" }], "place": "Harbour ferry jetty", "distance": "about 2 km", "estimate_minutes": 30, "chapter": null, "optional": false, "checklist": [{ "text": "Ticket", "ticked": false }] }],
+  "places": [{ "id": "uuid", "name": "", "aliases": [], "category": "transport", "distance": "about 2 km" }],
+  "chapters": [{ "id": "uuid", "title": "", "status": "running", "in_focus": true, "starts_on": "2026-12-28", "ends_on": "2026-12-30", "to_do": 3, "checklist": [] }]
 }
 ```
 
@@ -145,6 +162,8 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 - An `ends_at` at midnight is written as 23:59 of the day before, or the AI says "until Tuesday" for something due on Monday.
 - `distance` is from the user, as "about 700 m" (to 100 m) under 950 m, then "about 2 km" (whole). Null without a position or a place.
 - At most 60 missions: first those that occur today or are `overdue`, then by the next date. `done` and `skipped` ones only from today. At most 100 places, nearest first.
+- `chapters` holds those that run or are coming, at most 20, the focused one first. `to_do` is how many missions still have to be done in it. A mission has the ID of its chapter in `chapter`.
+- A snapshot without `chapters`, `chapter`, `optional` or `checklist` is taken too: an app that was open during an update sends one.
 
 **The server checks every AI answer.** After one failed check it asks once more, with the reason. After the second it answers 503 `provider_unavailable`, and the app falls back to its own line or keeps the user's words.
 
@@ -163,10 +182,15 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 
 | Name | Args | Yes needed when the AI calls it | Route |
 |---|---|---|---|
-| `create_mission` | `title, kind`, optional `place_id, starts_on, ends_on, due_on, window_start, window_end, recurrence, days, after, estimate_minutes, notes` | No | POST `mission/`, then `set_days/` if `days` is given |
+| `create_mission` | `title, kind`, optional `place_id, starts_on, ends_on, due_on, window_start, window_end, recurrence, days, after, estimate_minutes, notes, chapter_id, optional, checklist` | No | POST `mission/`, then `set_days/` if `days` is given |
 | `update_mission` | `mission_id` and any of the fields above except `days` | If the batch changes more than one mission | PATCH `mission/{id}/` |
 | `set_days` | `mission_id, days[]` | If the batch changes more than one mission | POST `mission/{id}/set_days/` |
 | `delete_mission` | `mission_id` | Always | DELETE `mission/{id}/` |
+| `create_chapter` | `title`, optional `starts_on, ends_on, checklist, focus: true` | No | POST `chapter/` |
+| `update_chapter` | `chapter_id` and any of the fields above, or `ended` | No | PATCH `chapter/{id}/` |
+| `move_chapter` | `chapter_id, days` | Always | POST `chapter/{id}/move/`, with its missions that are not finished |
+| `delete_chapter` | `chapter_id`, optional `with_missions` | Always | DELETE `mission/{id}/` for each of them if asked, then DELETE `chapter/{id}/` |
+| `tick_items` | `mission_id` or `chapter_id`, `items[]`, optional `ticked` | No | POST `mission/{id}/tick/` or `chapter/{id}/tick/` |
 | `save_place` | `name`, and one of `use_current_location: true`, `search_result_id` or `place_id` (to edit), optional `aliases, category, opening_rules, arrival_radius_m, notes` | No | POST or PATCH `place/` |
 | `delete_place` | `place_id` | Always | DELETE `place/{id}/` |
 | `start_navigation` | `mission_id` | No | POST `record/` `started`, then opens directions |
@@ -182,7 +206,9 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 
 **A yes covers the whole batch.** As soon as one command needs it, the question shows everything that the batch would change.
 
-**Refs.** `create_mission` and `save_place` may carry `ref`, from `new-1` to `new-99`. A later command of the same request may use it in `after` or `place_id`, so "post the parcel, then see the gallery" works in one go. The dispatcher puts the real ID in its place, and the API never sees a ref.
+**Lists in commands.** `checklist` holds only the texts, and replaces the list. An item that keeps its text keeps its tick. `items` of `tick_items` are texts too, or IDs. The app finds the ID of each.
+
+**Refs.** `create_mission`, `create_chapter` and `save_place` may carry `ref`, from `new-1` to `new-99`. A later command of the same request may use it in `after`, `chapter_id` or `place_id`, so "post the parcel, then see the gallery" works in one go. The dispatcher puts the real ID in its place, and the API never sees a ref.
 
 If `occurrence_date` is left out, the dispatcher fills it from the engine. Coordinates are never an argument: the form and the pin drop call `save_place` with a `position` that is marked as not allowed for AI, and it is left out of `commands.schema.json`.
 

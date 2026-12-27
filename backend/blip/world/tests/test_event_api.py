@@ -114,6 +114,22 @@ class EventListTest(EventAPITestBase):
         )
         self.assertNotIn("kind", self.client.get(self.list_url).data["results"][0])
 
+    def test_counted_tells_what_was_optional_in_a_chapter(self):
+        chapter = self.create_chapter()
+        for fields in (
+            {"optional": True, "chapter": chapter},
+            {"optional": True},
+            {"chapter": chapter},
+        ):
+            mission = self.create_mission(**fields)
+            self.create_event(mission=mission, verb="completed")
+        self.create_event(chapter=chapter)
+        response = self.client.get(self.list_url, {"counted": "true"})
+        self.assertEqual(
+            [item["optional"] for item in response.data["results"]],
+            [True, False, False, False],
+        )
+
     def test_bad_filters(self):
         names = ("mission", "since", "verb", "for_status", "counted", "unknown")
         for name in names:

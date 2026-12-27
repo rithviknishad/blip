@@ -1,0 +1,27 @@
+{
+  "title": "Lantern festival",
+  "starts_on": "2026-12-28",
+  "ends_on": "2026-12-30",
+  "focused_at": "2026-12-28T00:50:00Z",
+  "ended_at": null,
+  "checklist": [
+    {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "text": "Paper lanterns",
+      "ticked_for": "2026-12-28"
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "text": "Camera with a full battery",
+      "ticked_for": null
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "text": "Warm jacket",
+      "ticked_for": null
+    }
+  ],
+  "id": "a0000000-0000-4000-8000-000000000001",
+  "created_date": "2026-12-25T04:30:00Z",
+  "modified_date": "2026-12-28T00:50:00Z"
+}

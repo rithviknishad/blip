@@ -6,9 +6,15 @@ from uuid import UUID
 from pydantic import AfterValidator, Field, StringConstraints
 
 from blip.utils.exceptions import InvalidFieldError
+from blip.world.models.chapter import Chapter
 from blip.world.models.mission import Mission
 from blip.world.models.place import Place
 from blip.world.resources.base import CreateSpec, ResourceSpec, Spec, UpdateSpec
+from blip.world.resources.checklist import (
+    Checklist,
+    ChecklistWrite,
+    ChecklistWriteMixin,
+)
 from blip.world.resources.types import IsoDays, LocalDate, LocalTime
 
 
@@ -99,9 +105,14 @@ class MissionBaseSpec(ResourceSpec):
     after: After = []
     estimate_minutes: EstimateMinutes | None = None
     notes: str = ""
+    chapter: UUID | None = None
+    optional: bool = Field(
+        default=False, description="Its chapter is complete without it."
+    )
+    checklist: ChecklistWrite = []
 
 
-class MissionWriteMixin:
+class MissionWriteMixin(ChecklistWriteMixin):
     """
     What create and update share.
 
@@ -143,15 +154,19 @@ class MissionWriteMixin:
         if obj.recurrence["type"] == "once":
             # Its times for single days have no meaning now. Undo brings them back.
             obj.overrides = []
-        if "place" not in self.model_fields_set:
-            return
-        obj.place = None
-        if self.place is not None:
-            obj.place = Place.objects.filter(
-                owner=obj.owner, external_id=self.place
-            ).first()
-            if obj.place is None:
-                raise InvalidFieldError("There is no such place.", loc=["place"])
+        for link, model in (("place", Place), ("chapter", Chapter)):
+            if link not in self.model_fields_set:
+                continue
+            wanted = getattr(self, link)
+            found = None
+            if wanted is not None:
+                found = model.objects.filter(
+                    owner=obj.owner, external_id=wanted
+                ).first()
+                if found is None:
+                    msg = f"There is no such {link}."
+                    raise InvalidFieldError(msg, loc=[link])
+            setattr(obj, link, found)
 
 
 class MissionCreateSpec(MissionWriteMixin, MissionBaseSpec, CreateSpec):
@@ -175,19 +190,26 @@ class MissionUpdateSpec(MissionWriteMixin, UpdateSpec):
     after: After = None
     estimate_minutes: EstimateMinutes | None = None
     notes: str = None
+    chapter: UUID | None = None
+    optional: bool = None
+    checklist: ChecklistWrite = None
 
 
 class MissionReadSpec(MissionBaseSpec):
     id: UUID
     overrides: Overrides
+    checklist: Checklist
     created_date: datetime
     modified_date: datetime
 
     @classmethod
     def perform_extra_serialization(cls, mapping, obj):
-        """Lists should use select_related("place") and prefetch_related("after")."""
+        """
+        Lists should use select_related("place", "chapter") and prefetch_related("after").
+        """
         super().perform_extra_serialization(mapping, obj)
         mapping["place"] = obj.place.external_id if obj.place else None
+        mapping["chapter"] = obj.chapter.external_id if obj.chapter else None
         mapping["after"] = sorted(mission.external_id for mission in obj.after.all())
 
 

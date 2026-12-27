@@ -40,7 +40,7 @@ class CommandMixin:
     response. Inside `action`, `self.event` is the event being written.
     """
 
-    command_target = None  # the event's link to what changed: "place" or "mission"
+    command_target = None  # the event's link to what changed, such as "mission"
 
     def run_command(self, verb, action):
         headers = CommandHeaders.read(self.request.headers)

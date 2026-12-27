@@ -18,7 +18,7 @@ from blip.area.models import Area
 from blip.place_search.providers.fake import FakePlaceSearchProvider
 from blip.security.agents import DOORS
 from blip.users.tests.test_access_token import AccessTokenTestBase
-from blip.world.models import Event, Mission, Place
+from blip.world.models import Chapter, Event, Mission, Place
 
 NOTE = "The door code is 4711"
 CELL = "10/728/483"
@@ -27,6 +27,7 @@ FILE = "areas/10-728-483-20261224.pmtiles"
 IDS = {
     "place-detail": lambda: Place.objects.first().external_id,
     "mission-detail": lambda: Mission.objects.first().external_id,
+    "chapter-detail": lambda: Chapter.objects.first().external_id,
 }
 
 
@@ -47,7 +48,9 @@ class SampleWorldBase(AccessTokenTestBase):
     def setUp(self):
         super().setUp()
         cache.clear()
-        call_command("load_sample_world", self.user.username, stdout=StringIO())
+        call_command(
+            "load_sample_world", self.user.username, "--chapter", stdout=StringIO()
+        )
         self.user.refresh_from_db()
         Mission.objects.update(notes=NOTE)
         Place.objects.update(notes=NOTE)
@@ -113,7 +116,15 @@ class SeeingTest(SampleWorldBase):
                         continue
                     self.assert_nothing_private(response, str(self.arrival.external_id))
         reads = {name for name, door in DOORS.items() if "GET" in door.methods}
-        writes_only = {"mission-set-days", "mission-record", "event-undo", "ai-command"}
+        writes_only = {
+            "mission-set-days",
+            "mission-record",
+            "mission-tick",
+            "chapter-move",
+            "chapter-tick",
+            "event-undo",
+            "ai-command",
+        }
         self.assertEqual(opened, reads - writes_only)
         self.assertEqual(
             [name for name, door in DOORS.items() if door.public],

@@ -26,6 +26,7 @@ from blip.users.spec import (
 )
 from blip.voice.spec import VoiceSessionReadSpec
 from blip.world.resources.base import ListSpec
+from blip.world.resources.chapter.spec import ChapterReadSpec, MoveReadSpec
 from blip.world.resources.event.spec import EventReadSpec, UndoResultSpec
 from blip.world.resources.mission.spec import MissionReadSpec
 from blip.world.resources.place.spec import PlaceReadSpec
@@ -51,7 +52,8 @@ class SampleWorld:
         }
         self.missions = {
             mission["key"]: MissionReadSpec.model_validate(
-                self.saved(mission)
+                {"checklist": []}
+                | self.saved(mission)
                 | {
                     "place": self.place_ids.get(mission["place"]),
                     "after": [self.mission_ids[key] for key in mission["after"]],
@@ -59,6 +61,20 @@ class SampleWorld:
             )
             for mission in world["missions"]
         }
+        extra = json.loads(path.with_name("sample-chapter.json").read_text())
+        self.chapter = ChapterReadSpec.model_validate(self.saved(extra["chapter"]))
+        ids = {item["key"]: item["id"] for item in extra["missions"]}
+        self.chapter_missions = [
+            MissionReadSpec.model_validate(
+                self.saved(mission)
+                | {
+                    "place": self.place_ids[mission["place"]],
+                    "chapter": self.chapter.id,
+                    "after": [ids[key] for key in mission["after"]],
+                }
+            )
+            for mission in extra["missions"]
+        ]
 
     def saved(self, item):
         """Sample items have a `key` that the API does not know, and no dates."""
@@ -83,6 +99,7 @@ def event(number, verb, occurred_at, **fields):
             "verb": verb,
             "mission": None,
             "place": None,
+            "chapter": None,
             "occurrence_date": None,
             "occurred_at": occurred_at,
             "source": "form",
@@ -162,6 +179,15 @@ def build_examples():
         public_key="example-public-key",
     )
 
+    chapter = world.chapter
+    ticked = [
+        item.model_dump() | {"ticked_for": "2026-12-28"} for item in chapter.checklist
+    ]
+    pier = world.chapter_missions[1]
+    packed = [
+        item.model_dump() | {"ticked_for": "2026-12-28"} for item in pier.checklist
+    ]
+
     friday = {"window_start": "07:15", "window_end": "07:45"}
     ferry_days = [
         day.model_dump() | (friday if day.date.isoweekday() == 5 else {})  # noqa: PLR2004
@@ -211,6 +237,16 @@ def build_examples():
             mission=ferry,
             occurrence_date="2026-12-28",
             source="map",
+        ),
+        "mission_tick": changed(pier, checklist=packed),
+        "chapter_list": newest_first({"festival": chapter}),
+        "chapter_create": chapter,
+        "chapter_retrieve": chapter,
+        "chapter_partial_update": changed(chapter, focused_at=MODIFIED),
+        "chapter_tick": changed(chapter, checklist=ticked),
+        "chapter_move": MoveReadSpec(
+            chapter=changed(chapter, starts_on="2026-12-29", ends_on="2026-12-31"),
+            missions=[changed(pier, starts_on="2026-12-29")],
         ),
         "event_list": newest_first(dict(enumerate(events))),
         "event_undo": UndoResultSpec(events=[undone]),

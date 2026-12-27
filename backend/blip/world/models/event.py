@@ -29,6 +29,13 @@ class Event(BaseModel):
         blank=True,
         related_name="events",
     )
+    chapter = models.ForeignKey(
+        "world.Chapter",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="events",
+    )
     occurrence_date = models.DateField(null=True, blank=True)
     # When it happened on the device. `created_date` is when the server heard of it.
     occurred_at = models.DateTimeField(default=timezone.now)

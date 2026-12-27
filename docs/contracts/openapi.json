@@ -1073,6 +1073,678 @@
         }
       }
     },
+    "/api/v1/chapter/": {
+      "get": {
+        "operationId": "chapter_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterListSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "chapter_create",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterCreateSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapter/{id}/": {
+      "get": {
+        "operationId": "chapter_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "chapter_partial_update",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterUpdateSpec"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "chapter_destroy",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapter/{id}/move/": {
+      "post": {
+        "operationId": "chapter_move",
+        "description": "Move the days of a chapter and of some of its missions, as one change.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapter/{id}/tick/": {
+      "post": {
+        "operationId": "chapter_tick",
+        "description": "Tick items of the checklist for a date, or take the ticks off.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "chapter"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/event/": {
       "get": {
         "operationId": "event_list",
@@ -1084,7 +1756,7 @@
             "schema": {
               "type": "boolean"
             },
-            "description": "Only what was not undone, oldest first. Each event also has the `kind` of its mission, which may be deleted by now."
+            "description": "Only what was not undone, oldest first. Each event also has the `kind` of its mission, which may be deleted by now, and whether that was `optional` in a chapter."
           },
           {
             "in": "query",
@@ -1931,6 +2603,122 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SetDaysSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentKey": []
+          },
+          {
+            "jwtAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionReadSpec"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Every error, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errors"
+                  ],
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ErrorSpec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mission/{id}/tick/": {
+      "post": {
+        "operationId": "mission_tick",
+        "description": "Tick items of the checklist for a date, or take the ticks off.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Blip-Batch-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Groups the commands from one sentence, for one undo."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Command-Id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Sending it again returns the first response and changes nothing.",
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Blip-Occurred-At",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "When it happened on the device. Default now."
+          },
+          {
+            "in": "header",
+            "name": "Blip-Source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agent",
+                "form",
+                "gps",
+                "map",
+                "suggestion",
+                "text",
+                "voice"
+              ],
+              "default": "form"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "mission"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickSpec"
               }
             }
           },
@@ -3570,6 +4358,291 @@
         ],
         "type": "object"
       },
+      "ChapterCreateSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Clients may choose it, which offline use needs.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The last day."
+          },
+          "focused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the user put it in focus."
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the user ended it, before all was done."
+          },
+          "checklist": {
+            "default": [],
+            "description": "Replaces the list. An item whose `id` was there keeps its tick.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemWrite"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "starts_on"
+        ],
+        "type": "object"
+      },
+      "ChapterListSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How many there are in total.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ChapterReadSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "results"
+        ],
+        "type": "object"
+      },
+      "ChapterReadSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The last day."
+          },
+          "focused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the user put it in focus."
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the user ended it, before all was done."
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "created_date": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "modified_date": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "starts_on",
+          "ends_on",
+          "focused_at",
+          "ended_at",
+          "checklist",
+          "id",
+          "created_date",
+          "modified_date"
+        ],
+        "type": "object"
+      },
+      "ChapterUpdateSpec": {
+        "additionalProperties": false,
+        "description": "Missions move along only with `move`.",
+        "properties": {
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "focused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checklist": {
+            "description": "Replaces the list. An item whose `id` was there keeps its tick.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemWrite"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ChecklistItem": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ticked_for": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The date that it was ticked for. On a repeating mission, it counts only for that `occurrence_date`."
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "ticked_for"
+        ],
+        "type": "object"
+      },
+      "ChecklistItemWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
       "CommandName": {
         "enum": [
           "create_mission",
@@ -3818,6 +4891,17 @@
               }
             ]
           },
+          "chapter": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "occurrence_date": {
             "anyOf": [
               {
@@ -3872,6 +4956,7 @@
           "verb",
           "mission",
           "place",
+          "chapter",
           "occurrence_date",
           "occurred_at",
           "source",
@@ -4054,6 +5139,32 @@
           "notes": {
             "default": "",
             "type": "string"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "optional": {
+            "default": false,
+            "description": "Its chapter is complete without it.",
+            "type": "boolean"
+          },
+          "checklist": {
+            "default": [],
+            "description": "Replaces the list. An item whose `id` was there keeps its tick.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemWrite"
+            },
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
@@ -4229,6 +5340,29 @@
             "default": "",
             "type": "string"
           },
+          "chapter": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "optional": {
+            "default": false,
+            "description": "Its chapter is complete without it.",
+            "type": "boolean"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -4261,6 +5395,9 @@
           "after",
           "estimate_minutes",
           "notes",
+          "chapter",
+          "optional",
+          "checklist",
           "id",
           "overrides",
           "created_date",
@@ -4412,8 +5549,73 @@
           },
           "notes": {
             "type": "string"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "checklist": {
+            "description": "Replaces the list. An item whose `id` was there keeps its tick.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItemWrite"
+            },
+            "maxItems": 100,
+            "type": "array"
           }
         },
+        "type": "object"
+      },
+      "MoveReadSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "chapter": {
+            "$ref": "#/components/schemas/ChapterReadSpec"
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionReadSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "chapter",
+          "missions"
+        ],
+        "type": "object"
+      },
+      "MoveSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 366,
+            "minimum": -366,
+            "type": "integer"
+          },
+          "missions": {
+            "default": [],
+            "description": "Those that move along. The app leaves out what is finished.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
         "type": "object"
       },
       "OpeningRule": {
@@ -5384,6 +6586,37 @@
           "ref",
           "title",
           "reason"
+        ],
+        "type": "object"
+      },
+      "TickSpec": {
+        "additionalProperties": false,
+        "description": "Touches only these items, so two devices don't undo each other's ticks.",
+        "properties": {
+          "items": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "ticked_for": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "ticked_for"
         ],
         "type": "object"
       },

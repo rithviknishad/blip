@@ -7,6 +7,7 @@ from blip.area.views import AreaViewSet
 from blip.place_search.views import PlaceSearchView
 from blip.users.views import AccessTokenViewSet, CurrentUserView
 from blip.voice.views import VoiceSessionView, VoiceSpeakView
+from blip.world.api.viewsets.chapter import ChapterViewSet
 from blip.world.api.viewsets.event import EventViewSet
 from blip.world.api.viewsets.mission import MissionViewSet
 from blip.world.api.viewsets.place import PlaceViewSet
@@ -14,6 +15,7 @@ from blip.world.api.viewsets.place import PlaceViewSet
 router = SimpleRouter(use_regex_path=False)
 router.register("place", PlaceViewSet, basename="place")
 router.register("mission", MissionViewSet, basename="mission")
+router.register("chapter", ChapterViewSet, basename="chapter")
 router.register("event", EventViewSet, basename="event")
 router.register("user/token", AccessTokenViewSet, basename="user_token")
 router.register("area", AreaViewSet, basename="area")
