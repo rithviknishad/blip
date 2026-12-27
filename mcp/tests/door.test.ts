@@ -46,7 +46,7 @@ describe("the protocol", () => {
     const { client, ...agent } = await connect(world.url, KEY, "legacy");
     expect(client.getNegotiatedProtocolVersion()).toBe("2025-11-25");
     expect(client.transport?.sessionId).toBeUndefined();
-    expect((await client.listTools()).tools).toHaveLength(18);
+    expect((await client.listTools()).tools).toHaveLength(25);
     expect(agent).toBeDefined();
     await client.close();
   });
@@ -68,6 +68,7 @@ describe("the protocol", () => {
     const deletes = tools.filter((tool) => tool.annotations?.destructiveHint);
     expect(deletes.map(({ name }) => name)).toEqual([
       "delete_mission",
+      "delete_chapter",
       "delete_place",
       "undo",
     ]);

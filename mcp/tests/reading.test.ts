@@ -33,12 +33,13 @@ interface Row {
 
 /** What the app makes of the same data at the same moment. */
 function worldOfTheApp() {
-  const { missions, places, events, user } = world.api.db.state;
+  const { missions, chapters, places, events, user } = world.api.db.state;
   return {
     ready: true,
     failed: false,
     ...joinWorld({
       missions,
+      chapters,
       places,
       events: events.map(({ event }) => event),
       now: world.clock.now,

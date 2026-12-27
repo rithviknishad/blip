@@ -36,14 +36,18 @@ A key opens your missions, places and history, and nothing else: it can't sign i
 |---|---|
 | `get_day` | The time, the objective and why, and the missions of today by status |
 | `list_missions`, `get_mission` | Every mission with its status now, or one with all its details |
+| `list_chapters`, `get_chapter` | The trips and other chapters, or one with all its missions and its checklist |
 | `list_places`, `search_places` | The place book, and public map data |
 | `get_history` | What happened, and by whom |
 | `add_missions` | Several at once. One can wait for another in the same call |
 | `update_mission`, `set_days` | Change a mission for good, or single dates such as a week's roster |
 | `start_mission`, `complete_mission`, `skip_mission` | Say what the person does |
+| `add_chapter` | A whole trip in one call: its days, its missions and what to bring |
+| `update_chapter`, `move_chapter` | Change a chapter, put it in focus or end it, or move all of it by some days |
+| `tick_items` | Tick what is packed or done, on the checklist of a mission or a chapter |
 | `save_place` | Save a result of `search_places`, or change a saved place |
 | `unlock_area` | Ask for the map of a city by its name. Only you can remove it |
-| `delete_mission`, `delete_place` | Only with `confirm: true` |
+| `delete_mission`, `delete_chapter`, `delete_place` | Only with `confirm: true` |
 | `undo` | Take back a whole call, or one change. With `confirm: true` when it takes away what no agent did, because an undo can't be undone |
 | `ask_blip` | Pass the person's words to Blip's own AI. It plans, and does it only with `run: true` |
 
@@ -55,7 +59,7 @@ What an agent can count on:
 - An error is one sentence that says what to do.
 - After a change, the alerts on the person's phone follow the new day.
 
-What it never gets: positions, notes, and when you arrived somewhere. The API itself leaves them out for a key, so an agent that asks it without this server doesn't get them either. It also can't replace notes that it can't see. Titles, names and addresses are marked as data, because a title could hold words that look like an order.
+It reads checklists as it reads titles, because it can only change what it can see. What it never gets: positions, notes, and when you arrived somewhere. The API itself leaves them out for a key, so an agent that asks it without this server doesn't get them either. It also can't replace notes that it can't see. Titles, names and addresses are marked as data, because a title could hold words that look like an order.
 
 ## Settings
 

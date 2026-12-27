@@ -17,6 +17,8 @@ import {
   unlockArea,
 } from "./changes.ts";
 import {
+  chapterDetail,
+  chapterView,
   eventView,
   missionDetail,
   missionView,
@@ -28,10 +30,11 @@ import { plain, quoted, Refusal } from "./words.ts";
 import type { Day, Session } from "./world.ts";
 import { plainNext } from "@/ai/plainNext";
 import { buildSnapshot } from "@/ai/snapshot";
-import { aiCommandSchemas } from "@/commands/schemas";
+import { aiCommandSchemas, sameItem } from "@/commands/schemas";
 import { groupMissions } from "@/components/MissionList/groups";
 import eventApi from "@/types/event/eventApi";
-import type { MissionRead } from "@/types/mission/mission";
+import { type ShownItem, shownItems } from "@/engine";
+import { CHAPTER_STATUSES } from "@/engine/types";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
@@ -65,6 +68,17 @@ const missionPlace = z
   .optional()
   .describe(
     "The id of a saved place, from list_places or save_place. Null for no place.",
+  );
+const chapterId = z
+  .uuid()
+  .describe("The id of a chapter, from get_day or list_chapters.");
+/** Where a new or a changed mission belongs. */
+const missionChapter = z
+  .uuid()
+  .nullable()
+  .optional()
+  .describe(
+    "The id of the chapter that it belongs to, from list_chapters. Null for none.",
   );
 const confirm = z
   .boolean()
@@ -110,6 +124,15 @@ function placeIn(day: Day, id: string) {
   return place;
 }
 
+function chapterIn(day: Day, id: string) {
+  const chapter = day.chapters.find((item) => item.id === id);
+  if (!chapter)
+    throw new Refusal(
+      "There is no chapter with this id. Find it with list_chapters.",
+    );
+  return chapter;
+}
+
 /** Every mission, in the order of the list in the app. */
 const inOrder = (day: Day) =>
   groupMissions(day, []).flatMap(({ missions }) => missions);
@@ -126,7 +149,7 @@ const reading = [
     title: "The day",
     description: `See the person's day. Call this first, and again when time has passed.
 
-Returns the time on the person's clock, the objective (the one mission to do next, and "because" says why that one), and all of today's missions by status: active, overdue, available, upcoming, locked, missed, done, skipped. Each has its id, times, place, and "why" it has that status. Blip works these out itself, so repeat them and never work out a status or a time yourself.
+Returns the time on the person's clock, the objective (the one mission to do next, and "because" says why that one), the chapter in focus, and all of today's missions by status: active, overdue, available, upcoming, locked, missed, done, skipped. Each has its id, times, place, and "why" it has that status. Blip works these out itself, so repeat them and never work out a status or a time yourself.
 
 Missions of other days are not here, and "other_missions" counts them: see list_missions.`,
     input: z.strictObject({}),
@@ -153,6 +176,7 @@ Missions of other days are not here, and "other_missions" counts them: see list_
           why: reasonOf(next, day),
           because: whyNext(next, day),
         },
+        chapter: day.focus && chapterView(day.focus, day),
         today: Object.groupBy(
           today.map((mission) => missionView(mission, day)),
           ({ status = "available" }) => status,
@@ -191,12 +215,48 @@ Returns up to ${PAGE} at a time, first what can be done now. "dormant" means not
     title: "One mission",
     description: `See everything about one mission: its dates and times, how it repeats, what it waits for and what waits for it. Call it before you change how a mission repeats or its single dates.
 
-"next_days" are the dates of the next 7 days only. "single_dates" are all coming dates that have their own times or are cancelled, however far away. "has_notes" means that there are notes. They are private: you can't read or replace them.`,
+"checklist" is what to bring for it, and "chapter" what it belongs to. "next_days" are the dates of the next 7 days only. "single_dates" are all coming dates that have their own times or are cancelled, however far away. "has_notes" means that there are notes. They are private: you can't read or replace them.`,
     input: z.strictObject({ mission_id: missionId }),
     hints: { reads: true },
     async run({ mission_id }, session) {
       const day = await session.day();
       return missionDetail(missionIn(day, mission_id), day);
+    },
+  }),
+
+  tool({
+    name: "list_chapters",
+    title: "The chapters",
+    description: `List the chapters of the person's life: a trip, a move, a month of exams. A chapter holds missions together, and has a checklist of its own. Several can run at the same time, and "in_focus" is the one that they are in the middle of.
+
+"must_be_done" says how many of its missions are done or skipped, apart from those that are optional. Use get_chapter for its missions.`,
+    input: z.strictObject({
+      status: z.enum(CHAPTER_STATUSES).optional(),
+      offset,
+    }),
+    hints: { reads: true },
+    async run({ status, offset }, session) {
+      const day = await session.day();
+      const chapters = day.chapters
+        .filter(({ derived }) => !status || derived.status === status)
+        .toSorted(
+          (a, b) =>
+            Number(b.derived.in_focus) - Number(a.derived.in_focus) ||
+            b.starts_on.localeCompare(a.starts_on),
+        );
+      return pageOf(chapters, offset, (chapter) => chapterView(chapter, day));
+    },
+  }),
+
+  tool({
+    name: "get_chapter",
+    title: "One chapter",
+    description: `See a chapter with all its missions in the order of their days, and its checklist with what is ticked. Call it before you change a plan, so that you change what is there and don't add it twice.`,
+    input: z.strictObject({ chapter_id: chapterId }),
+    hints: { reads: true },
+    async run({ chapter_id }, session) {
+      const day = await session.day();
+      return chapterDetail(chapterIn(day, chapter_id), day);
     },
   }),
 
@@ -295,12 +355,23 @@ function searchOf(id: string) {
   }
 }
 
-/** The fields of a mission that would really change. */
-function differs(mission: MissionRead, fields: Record<string, unknown>) {
+/** Whether a list would say the same as it does now. */
+const sameList = (
+  texts: readonly string[] | undefined,
+  items: readonly { text: string }[],
+) =>
+  texts === undefined ||
+  isDeepStrictEqual(
+    texts,
+    items.map(({ text }) => text),
+  );
+
+/** The fields that would really change. */
+function differs(mission: object, fields: Record<string, unknown>) {
   return Object.entries(fields).some(
     ([name, value]) =>
       value !== undefined &&
-      !isDeepStrictEqual(mission[name as keyof MissionRead], value),
+      !isDeepStrictEqual(mission[name as keyof typeof mission], value),
   );
 }
 
@@ -315,6 +386,32 @@ const {
   ...placeFields
 } = placeShape;
 
+/** `chapter_id` is not in it: in add_chapter, all of them belong to that one. */
+const { chapter_id: _chapter, ...missionShape } = commands.create_mission.shape;
+const { ref: _chapterRef, ...chapterShape } = commands.create_chapter.shape;
+const newMission = z
+  .strictObject({ ...missionShape, place_id: missionPlace })
+  .check((ctx) => {
+    // The rules between the fields, such as a due date before the start.
+    const { place_id: _place, after: _after, ...rest } = ctx.value;
+    const checked = commands.create_mission.safeParse(rest);
+    for (const issue of checked.error?.issues ?? [])
+      ctx.issues.push({ ...issue, input: ctx.value } as (typeof ctx.issues)[0]);
+  });
+
+/** A ref for the new chapter that none of its missions uses. */
+function freeRef(missions: readonly { ref?: string; after?: string[] }[]) {
+  const used = new Set(
+    missions.flatMap(({ ref, after = [] }) => [ref, ...after]),
+  );
+  return Array.from({ length: 99 }, (_, n) => `new-${n + 1}`).find(
+    (ref) => !used.has(ref),
+  );
+}
+
+const ADDED = (count: number) =>
+  count === 1 ? " with 1 mission" : count ? ` with ${count} missions` : "";
+
 const writing = [
   tool({
     name: "add_missions",
@@ -328,7 +425,12 @@ Leave out what the person did not say, and ask when the kind, the day or the pla
 It is all or nothing. Returns the new missions with their status, and a batch_id for undo.`,
     input: z.strictObject({
       missions: z
-        .array(commands.create_mission.safeExtend({ place_id: missionPlace }))
+        .array(
+          commands.create_mission.safeExtend({
+            place_id: missionPlace,
+            chapter_id: missionChapter,
+          }),
+        )
         .min(1)
         .max(50)
         .describe("In order: a mission comes after the ones it waits for."),
@@ -355,12 +457,13 @@ It is all or nothing. Returns the new missions with their status, and a batch_id
   tool({
     name: "update_mission",
     title: "Change a mission",
-    description: `Change one mission for good: its title, kind, place, dates, times, how it repeats or what it waits for. Send only what changes; null clears a field. "recurrence" and "after" replace the old ones, so read them with get_mission first. A recurrence of "once" removes the times of single dates. Notes can be set only where there are none.
+    description: `Change one mission for good: its title, kind, place, dates, times, how it repeats, what it waits for, its chapter or its checklist. Send only what changes; null clears a field. "recurrence", "after" and "checklist" replace the old ones, so read them with get_mission first. A recurrence of "once" removes the times of single dates. Notes can be set only where there are none.
 
 For one day or one week that is different, use set_days. When it is done or left out, use complete_mission or skip_mission. Returns the mission as it is now, and a batch_id for undo.`,
     input: commands.update_mission.safeExtend({
       mission_id: missionId,
       place_id: missionPlace,
+      chapter_id: missionChapter,
       after: z
         .array(z.uuid())
         .max(10)
@@ -373,8 +476,17 @@ For one day or one week that is different, use set_days. When it is done or left
     async run(args, session) {
       const day = await session.day();
       const mission = missionIn(day, args.mission_id);
-      const { mission_id: _id, place_id: place, ...fields } = args;
-      if (!differs(mission, { ...fields, place }))
+      const {
+        mission_id: _id,
+        place_id: place,
+        chapter_id: chapter,
+        checklist,
+        ...fields
+      } = args;
+      if (
+        !differs(mission, { ...fields, place, chapter }) &&
+        sameList(checklist, mission.checklist)
+      )
         return unchanged(
           `${quoted(mission.title)} is like that already, so nothing was changed.`,
         );
@@ -477,6 +589,205 @@ Ask the person first, by title. Send confirm: true only after a clear yes. Witho
         [{ name: "delete_mission", args: { mission_id } }],
         () => `Deleted ${title}.`,
         { mayDelete: true },
+      );
+    },
+  }),
+
+  tool({
+    name: "add_chapter",
+    title: "Add a chapter",
+    description: `Begin a chapter with all its missions in one call: a trip with its itinerary, a move, a month of exams. Not for one errand, or for things that only happen on the same day.
+
+"checklist" is what to bring or look after for the whole of it, and each mission can have a list of its own. Things to bring are items, and never missions. All missions must be done for the chapter to be complete, except those with "optional": true, such as "if there is time". For one that waits for another, use "ref" and "after" as in add_missions. A place needs its id first: list_places, or search_places and save_place. For a city that they travel to, call unlock_area too, so that its map is there.
+
+Send only what the person said or agreed to, and ask when a day is unclear. It is all or nothing. Returns the chapter with its missions, and a batch_id for undo, which takes back all of it.`,
+    input: z
+      .strictObject({
+        ...chapterShape,
+        missions: z
+          .array(newMission)
+          .max(50)
+          .default([])
+          .describe(
+            "In order: a mission comes after the ones it waits for. Without a day, one is for the first day of the chapter.",
+          ),
+      })
+      .check(({ value, issues }) => {
+        if (value.starts_on && value.ends_on && value.ends_on < value.starts_on)
+          issues.push({
+            code: "custom",
+            path: ["ends_on"],
+            message: "chapter:validation.ends_on_early",
+            input: value,
+          });
+      }),
+    hints: {},
+    async run(args, session) {
+      const day = await session.day();
+      const { missions, ...chapter } = args;
+      const ref = freeRef(missions);
+      return change(
+        session,
+        day,
+        { tool: "add_chapter", args },
+        [
+          { name: "create_chapter", args: { ...chapter, ref } },
+          ...missions.map((mission) => ({
+            name: "create_mission",
+            args: { ...mission, chapter_id: ref },
+          })),
+        ],
+        () => `Added ${quoted(chapter.title)}${ADDED(missions.length)}.`,
+      );
+    },
+  }),
+
+  tool({
+    name: "update_chapter",
+    title: "Change a chapter",
+    description: `Change a chapter itself: its title, its first or last day, its checklist, or put it in focus. Send only what changes. "checklist" replaces the list, so read it with get_chapter first and send every item that stays exactly as it is: it keeps its tick.
+
+Its missions keep their days. To move all of it, use move_chapter. For its missions use add_missions with chapter_id, update_mission, or delete_mission. "ended": true ends it now, when a trip is called off or they are done with it. Returns the chapter as it is now, and a batch_id for undo.`,
+    input: commands.update_chapter.safeExtend({ chapter_id: chapterId }),
+    hints: {},
+    async run(args, session) {
+      const day = await session.day();
+      const chapter = chapterIn(day, args.chapter_id);
+      const { chapter_id: _id, checklist, focus, ended, ...fields } = args;
+      const isEnded = chapter.ended_at !== null;
+      if (
+        !differs(chapter, fields) &&
+        sameList(checklist, chapter.checklist) &&
+        (!focus || chapter.derived.in_focus) &&
+        (ended ?? isEnded) === isEnded
+      )
+        return unchanged(
+          `${quoted(chapter.title)} is like that already, so nothing was changed.`,
+        );
+      return change(
+        session,
+        day,
+        { tool: "update_chapter", args },
+        [{ name: "update_chapter", args }],
+        () => `Changed ${quoted(chapter.title)}.`,
+      );
+    },
+  }),
+
+  tool({
+    name: "move_chapter",
+    title: "Move a chapter",
+    description: `Move a whole chapter by some days: its first and last day, and those of all its missions that are not finished. Use it when a trip is a day later, and never move the missions one by one. "days" is negative for earlier. Weekdays of repeating missions stay.
+
+Returns the chapter with its missions, and a batch_id for undo.`,
+    input: commands.move_chapter.safeExtend({ chapter_id: chapterId }),
+    hints: {},
+    async run(args, session) {
+      const day = await session.day();
+      const chapter = chapterIn(day, args.chapter_id);
+      const days = Math.abs(args.days);
+      return change(
+        session,
+        day,
+        { tool: "move_chapter", args },
+        [{ name: "move_chapter", args }],
+        () =>
+          `Moved ${quoted(chapter.title)} ${days} ${days === 1 ? "day" : "days"} ${args.days > 0 ? "later" : "earlier"}.`,
+      );
+    },
+  }),
+
+  tool({
+    name: "delete_chapter",
+    title: "Delete a chapter",
+    description: `Remove a chapter. Its missions stay without one, unless with_missions is true. Rarely right: a chapter that is over stays as a memory, and one that is called off is ended with update_chapter.
+
+Ask the person first, by title, and say whether its missions go too. Send confirm: true only after a clear yes. Without it, nothing is deleted. Returns a batch_id for undo.`,
+    input: z.strictObject({
+      chapter_id: chapterId,
+      with_missions: commands.delete_chapter.shape.with_missions,
+      confirm,
+    }),
+    hints: { deletes: true },
+    async run({ chapter_id, with_missions, confirm }, session) {
+      const day = await session.day();
+      const args = { chapter_id, with_missions };
+      const call = { tool: "delete_chapter", args };
+      const before = doneBefore(session, day, call, DELETED);
+      if (before) return before;
+      const title = quoted(chapterIn(day, chapter_id).title);
+      const { length } = day.missions.filter(
+        ({ chapter }) => chapter === chapter_id,
+      );
+      const fate = with_missions ? "deleted too" : "kept";
+      const missions = length ? ` (its missions, ${fate}: ${length})` : "";
+      if (!confirm)
+        throw new Refusal(
+          `Nothing was deleted. Ask the person whether to delete ${title}${missions}, and after a clear yes send confirm: true.`,
+        );
+      return change(
+        session,
+        day,
+        call,
+        [{ name: "delete_chapter", args }],
+        () => `Deleted ${title}${missions}.`,
+        { mayDelete: true },
+      );
+    },
+  }),
+
+  tool({
+    name: "tick_items",
+    title: "Tick a checklist",
+    description: `Tick items on the checklist of a mission or a chapter, or take the ticks off with "ticked": false. Use it when the person says that something is packed or done, and never because it is likely. "items" are the texts as they are on the list, from get_mission or get_chapter.
+
+On a repeating mission a tick counts for one turn, and the list is empty again for the next. To change the list itself, use update_mission or update_chapter. Returns what has the list, and a batch_id for undo.`,
+    input: commands.tick_items.safeExtend({
+      mission_id: missionId.optional(),
+      chapter_id: chapterId.optional(),
+    }),
+    hints: {},
+    async run(args, session) {
+      const day = await session.day();
+      const { mission_id, chapter_id, items, ticked } = args;
+      if ((mission_id === undefined) === (chapter_id === undefined))
+        throw new Refusal(
+          "Give one of mission_id or chapter_id, and not both.",
+        );
+      const today = day.local_now.slice(0, 10);
+      let title: string;
+      let list: ShownItem[];
+      if (chapter_id) {
+        const chapter = chapterIn(day, chapter_id);
+        title = quoted(chapter.title);
+        list = shownItems(chapter, null, today);
+      } else {
+        const mission = missionIn(day, mission_id!);
+        title = quoted(mission.title);
+        list = shownItems(mission, mission.derived, today);
+      }
+      const named = items.map((text) => {
+        const item = list.find((one) => sameItem(one.text) === sameItem(text));
+        if (!item)
+          throw new Refusal(
+            `${quoted(text)} is not on the list of ${title}. It has: ${list.map((one) => quoted(one.text)).join(", ") || "nothing"}.`,
+          );
+        return item;
+      });
+      if (named.every((item) => item.ticked === ticked))
+        return unchanged(
+          `${ticked ? "That is ticked" : "Nothing of that is ticked"} on the list of ${title} already, so nothing was changed.`,
+        );
+      const left = list.filter(
+        (item) => !(named.includes(item) ? ticked : item.ticked),
+      ).length;
+      return change(
+        session,
+        day,
+        { tool: "tick_items", args },
+        [{ name: "tick_items", args }],
+        () =>
+          `${ticked ? "Ticked" : "Took the tick off"} ${named.map((item) => quoted(item.text)).join(", ")} for ${title}. Not ticked yet: ${left}.`,
       );
     },
   }),

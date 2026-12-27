@@ -1,7 +1,7 @@
 {
   "title": "Agents",
   "hint": "Claude Code and others that plan your day with you",
-  "sees": "An agent sees titles, place names and times. Never where you are, coordinates or notes.",
+  "sees": "An agent sees titles, checklists, place names and times. Never where you are, coordinates or notes.",
   "empty_title": "No agents yet",
   "empty_body": "Give Claude Code or another agent a key, and it can plan your day with you.",
   "load_failed": "Your agents didn't load.",

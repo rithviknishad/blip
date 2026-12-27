@@ -114,6 +114,60 @@ assert.partialDeepStrictEqual(undone.also_changed, [
 ]);
 ok(`${undone.done} "${door.title}" is locked again`);
 
+// A whole trip in one call, moved by a day, and back.
+const later = (days) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const trip = {
+  title: "Lagoon weekend",
+  starts_on: later(20),
+  ends_on: later(22),
+  checklist: ["Lens cloth", "Swimwear"],
+  missions: [
+    { ref: "new-1", title: "Reach the boathouse", kind: "main" },
+    { title: "Lunch by the water", kind: "main", after: ["new-1"] },
+    {
+      title: "See the sunrise",
+      kind: "exploration",
+      starts_on: later(21),
+      optional: true,
+    },
+  ],
+};
+const planned = await call("add_chapter", trip);
+assert.equal(planned.isError, undefined, planned.text);
+const [weekend] = planned.chapters;
+assert.partialDeepStrictEqual(weekend, {
+  status: "coming",
+  must_be_done: "0 of 2",
+  optional: "0 of 1",
+});
+assert.equal((await call("add_chapter", trip)).chapters[0].id, weekend.id);
+ok(planned.done);
+const days = async () => {
+  const { starts_on, ends_on, missions } = await call("get_chapter", {
+    chapter_id: weekend.id,
+  });
+  return [starts_on, ends_on, ...missions.map((one) => one.starts_on)];
+};
+const moving = { chapter_id: weekend.id, days: 1 };
+const shifted = await call("move_chapter", moving);
+assert.deepEqual(await days(), [21, 23, 21, 21, 22].map(later));
+const unmoved = await call("undo", shifted.undo);
+assert.deepEqual(await days(), [20, 22, 20, 20, 21].map(later));
+ok(`${shifted.done} ${unmoved.done}`);
+const ticked = await call("tick_items", {
+  chapter_id: weekend.id,
+  items: ["swimwear"],
+});
+assert.deepEqual(ticked.chapters[0].checklist, [
+  { text: "Lens cloth", ticked: false },
+  { text: "Swimwear", ticked: true },
+]);
+ok(ticked.done);
+const without = await call("undo", planned.undo);
+assert.equal((await call("list_chapters")).total, 0);
+ok(without.done);
+
 const other = await connect(key);
 const same = { missions: [{ title: "At the same moment", kind: "chore" }] };
 const both = await Promise.all([

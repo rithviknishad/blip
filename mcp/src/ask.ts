@@ -65,6 +65,11 @@ const TOOL_OF: Record<ToolCommand, string> = {
   update_mission: "update_mission",
   set_days: "set_days",
   delete_mission: "delete_mission",
+  create_chapter: "add_chapter",
+  update_chapter: "update_chapter",
+  move_chapter: "move_chapter",
+  delete_chapter: "delete_chapter",
+  tick_items: "tick_items",
   save_place: "save_place",
   delete_place: "delete_place",
   start_navigation: "start_mission",
@@ -88,17 +93,35 @@ const ONLY_THE_APP =
 
 /**
  * A plan as calls that the tools here take. New missions go into one call, because only
- * there can one wait for another by its `ref`.
+ * there can one wait for another by its `ref`. Those of a new chapter go into the call
+ * that makes it.
  */
 function callsFor(changes: readonly Plan[]) {
-  const missions = changes
-    .filter(({ name }) => name === "create_mission")
-    .map(({ args }) => args);
-  const first = changes.findIndex(({ name }) => name === "create_mission");
-  return changes.flatMap((proposal, index) => {
-    if (proposal.name !== "create_mission") return [planned(proposal)];
-    return index === first
-      ? [{ tool: TOOL_OF.create_mission, args: { missions } }]
+  const made = changes.filter(({ name }) => name === "create_chapter");
+  const newChapters = new Set(made.map(({ args }) => args.ref));
+  const isIn = ({ name, args }: Plan, chapter: unknown) =>
+    name === "create_mission" && args.chapter_id === chapter;
+  const rest = changes.filter(
+    ({ name, args }) =>
+      name === "create_mission" && !newChapters.has(args.chapter_id ?? null),
+  );
+  return changes.flatMap((proposal) => {
+    const { name, args } = proposal;
+    if (name === "create_chapter") {
+      const { ref, ...chapter } = args;
+      const missions = changes
+        .filter((other) => ref !== undefined && isIn(other, ref))
+        .map(({ args: { chapter_id: _own, ...mission } }) => mission);
+      return [{ tool: TOOL_OF[name], args: { ...chapter, missions } }];
+    }
+    if (name !== "create_mission") return [planned(proposal)];
+    return proposal === rest[0]
+      ? [
+          {
+            tool: TOOL_OF[name],
+            args: { missions: rest.map((mission) => mission.args) },
+          },
+        ]
       : [];
   });
 }

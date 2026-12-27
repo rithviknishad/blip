@@ -2,11 +2,17 @@
 import type { CommandError } from "@/commands/types";
 import { HTTPError, NetworkError } from "@/Utils/request/types";
 import type { z } from "zod";
+import chapter from "../../frontend/public/locale/en/chapter.json";
 import common from "../../frontend/public/locale/en/common.json";
 import mission from "../../frontend/public/locale/en/mission.json";
 import place from "../../frontend/public/locale/en/place.json";
 
-const TEXTS: Record<string, unknown> = { common, mission, place };
+const TEXTS: Record<string, unknown> = {
+  chapter,
+  common,
+  mission,
+  place,
+};
 
 /** The app's text for a key such as `mission:status_done`, or the key itself. */
 export function text(key: string, values: Record<string, unknown> = {}) {
@@ -92,12 +98,12 @@ export function commandSentence(error: CommandError): string {
         )[0] ?? "That command doesn't fit."
       );
     case "declined":
-      return "This deletes something, which needs a yes from the person: use delete_mission or delete_place.";
+      return "This deletes something, which needs a yes from the person: use delete_mission, delete_chapter or delete_place.";
     case "location_denied":
     case "location_unavailable":
       return "Only the app on the phone knows where the person is. Use search_places and save_place.";
     case "not_found":
-      return "That is not there. It may be deleted: look again with get_day or list_missions.";
+      return "That is not there. It may be deleted: look again with get_day, list_missions or get_chapter.";
     case "no_occurrence":
       return "This mission has nothing to do today. Give the date it counts for as occurrence_date.";
     case "server":

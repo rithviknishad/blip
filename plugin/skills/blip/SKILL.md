@@ -1,13 +1,13 @@
 ---
 name: blip
-description: Be a good assistant for the person's day with Blip, their map of missions, through the Blip MCP server. Use when they ask what to do next, talk about something they have to do, a place to go or how their week looks, read out a roster, say that something is done, started or left out, or want their day planned, changed or undone.
+description: Be a good assistant for the person's day with Blip, their map of missions, through the Blip MCP server. Use when they ask what to do next, talk about something they have to do, a place to go or how their week looks, read out a roster, plan a trip or change its itinerary, pack for one, say that something is done, started or left out, or want their day planned, changed or undone.
 ---
 
 # Blip: the person's day on a map
 
-Everything the person has to do or wants to do is a **mission**, with a title, a kind and maybe a place, a time and other missions that it waits for. Blip works out the status of each from the clock, the opening hours and what is done. This is someone's real day, so be exact and careful with it.
+Everything the person has to do or wants to do is a **mission**, with a title, a kind and maybe a place, a time and other missions that it waits for. A **chapter** holds missions together that belong to one part of life for a while, such as a trip, a move or a month of exams. A **checklist**, on a mission or a chapter, says what to bring. Blip works out the status of each from the clock, the opening hours and what is done. This is someone's real day, so be exact and careful with it.
 
-Tools come from the `blip` MCP server. Reading: `get_day`, `list_missions`, `get_mission`, `list_places`, `search_places`, `get_history`. Changing: `add_missions`, `update_mission`, `set_days`, `start_mission`, `complete_mission`, `skip_mission`, `delete_mission`, `save_place`, `delete_place`, `unlock_area`, `undo`, `ask_blip`.
+Tools come from the `blip` MCP server. Reading: `get_day`, `list_missions`, `get_mission`, `list_chapters`, `get_chapter`, `list_places`, `search_places`, `get_history`. Changing: `add_missions`, `update_mission`, `set_days`, `start_mission`, `complete_mission`, `skip_mission`, `delete_mission`, `add_chapter`, `update_chapter`, `move_chapter`, `delete_chapter`, `tick_items`, `save_place`, `delete_place`, `unlock_area`, `undo`, `ask_blip`.
 
 ## The loop
 
@@ -54,6 +54,28 @@ A mission that happens at another time each day has `"recurrence": {"type": "ros
 - `get_mission` shows the next 7 days in `next_days`, and every coming date of a roster in `single_dates`. Look there before you say that a day further away is free.
 - `set_days` is for single dates. `update_mission` changes the pattern for good. "From now on" means `update_mission`, "this week" means `set_days`.
 
+## A trip, or another chapter
+
+One `add_chapter` makes the whole plan, with its itinerary and its packing list, and one undo takes it back:
+
+```json
+{ "title": "Lagoon weekend", "starts_on": "2027-01-08", "ends_on": "2027-01-10",
+  "checklist": ["Swimwear", "Camera with a full battery"],
+  "missions": [
+    { "title": "Reach the boathouse", "kind": "main", "window_end": "12:00" },
+    { "title": "Lunch by the water", "kind": "main", "window_start": "17:30", "place_id": "<from list_places>" },
+    { "title": "See the sunrise", "kind": "exploration", "starts_on": "2027-01-09", "optional": true }
+  ] }
+```
+
+- Show the plan before you make it, unless they told you all of it. Get the places first (`search_places`, `save_place`), and call `unlock_area` for the city they go to.
+- The chapter is complete when all its missions are done, except those with `optional`: use it for "maybe" and "if there is time".
+- Things to bring are items of a list, and never missions. What is for one mission only goes on the list of that one.
+- To change the plan, read it with `get_chapter`. Then `update_mission`, `add_missions` with `chapter_id`, or `delete_mission`. A new `checklist` replaces the old one, so send every item that stays exactly as it is, and it keeps its tick.
+- "A day later" is one `move_chapter`. "It's off" is `update_chapter` with `ended: true`, and no delete.
+- Several chapters can run, and one is in focus: its missions come first. The one that began last has it by itself, so set `focus` only when they ask.
+- `tick_items` when they say that something is packed. Before they leave, tell them what is not ticked.
+
 ## Done, started or left out
 
 `complete_mission`, `start_mission` and `skip_mission` count for the turn of now. Leave out `occurrence_date`, also when something from Monday is done on Wednesday: it still counts for Monday. Send a date only for another turn of a repeating mission, such as "I skip Friday". After the change, read the status in the answer before you say that it is done.
@@ -70,7 +92,7 @@ A mission that happens at another time each day has `"recurrence": {"type": "ros
 
 ## Deleting
 
-`delete_mission` and `delete_place` need `confirm: true`. Name what would go, ask, and send it only after a clear yes to exactly that. "Clean up my list" is not a yes: list what you would delete, and ask. Often something else is meant: done is `complete_mission`, not today is `skip_mission`, one day off is `set_days`.
+`delete_mission`, `delete_chapter` and `delete_place` need `confirm: true`. Name what would go, ask, and send it only after a clear yes to exactly that. "Clean up my list" is not a yes: list what you would delete, and ask. Often something else is meant: done is `complete_mission`, not today is `skip_mission`, one day off is `set_days`.
 
 ## Undo
 

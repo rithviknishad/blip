@@ -4,7 +4,7 @@
  */
 import { dayAfter } from "./alerts.ts";
 import { wrongDate } from "./turns.ts";
-import { missionDetail, placeView, reasonOf } from "./views.ts";
+import { chapterDetail, missionDetail, placeView, reasonOf } from "./views.ts";
 import {
   commandSentence,
   noAnswerTo,
@@ -48,7 +48,8 @@ function idsFor(words: string) {
   };
 }
 
-const targetOf = ({ mission, place }: EventRead) => mission ?? place;
+const targetOf = ({ mission, place, chapter }: EventRead) =>
+  mission ?? place ?? chapter;
 
 /**
  * Whether what a batch did is still so: it was not undone, what it made was not deleted,
@@ -123,6 +124,7 @@ function depsFor(
         for (const list of [
           queries.missions(),
           queries.places(),
+          queries.chapters(),
           queries.events(),
         ])
           client.removeQueries({ queryKey: list.queryKey });
@@ -160,6 +162,7 @@ export interface Change {
   /** One sentence. */
   done: string;
   changed: boolean;
+  chapters?: unknown[];
   missions?: unknown[];
   places?: unknown[];
   also_changed?: unknown[];
@@ -192,6 +195,10 @@ function changeFrom(
   return {
     done,
     changed: true,
+    chapters: [...touched].flatMap((id) => {
+      const chapter = after.chapters.find((item) => item.id === id);
+      return chapter ? [chapterDetail(chapter, after)] : [];
+    }),
     missions: [...touched].flatMap((id) => {
       const mission = after.missions.find((item) => item.id === id);
       return mission ? [missionDetail(mission, after)] : [];
@@ -373,11 +380,11 @@ const WHO: Record<EventRead["source"], string> = {
 
 /** Such as `finishing "Post the parcel" (by the person)`. */
 export function eventText(event: EventRead, ...days: Day[]) {
-  const rows = days.flatMap(({ missions, places }) => [
-    ...missions.map(({ id, title }) => ({ id, name: title })),
+  const rows = days.flatMap(({ missions, chapters, places }) => [
+    ...[...missions, ...chapters].map(({ id, title }) => ({ id, name: title })),
     ...places,
   ]);
-  const about = rows.find(({ id }) => id === (event.mission ?? event.place));
+  const about = rows.find(({ id }) => id === targetOf(event));
   return `${VERBS[event.verb]} ${about ? quoted(about.name) : "something that is deleted"} (by ${WHO[event.source]})`;
 }
 

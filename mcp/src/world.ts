@@ -28,8 +28,9 @@ export class Session {
 
   /** Asks the API again each time. There is no position here: it never leaves the phone. */
   async day(): Promise<Day> {
-    const [missions, places, events] = await Promise.all([
+    const [missions, chapters, places, events] = await Promise.all([
       this.client.fetchQuery(queries.missions()),
+      this.client.fetchQuery(queries.chapters()),
       this.client.fetchQuery(queries.places()),
       this.client.fetchQuery(queries.events()),
     ]);
@@ -38,7 +39,15 @@ export class Session {
     return {
       ready: true,
       failed: false,
-      ...joinWorld({ missions, places, events, now, timezone, position: null }),
+      ...joinWorld({
+        missions,
+        chapters,
+        places,
+        events,
+        now,
+        timezone,
+        position: null,
+      }),
       events,
     };
   }

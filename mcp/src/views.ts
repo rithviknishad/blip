@@ -6,11 +6,12 @@ import { plain, text } from "./words.ts";
 import type { Day } from "./world.ts";
 import { nextDays, snapshotMission } from "@/ai/snapshot";
 import { statusLine } from "@/components/MissionCard/statusLine";
+import { shownItems } from "@/engine";
 import { isOpenAt } from "@/engine/occurrence";
 import { localDateTime } from "@/engine/time";
 import type { EventRead } from "@/types/event/event";
 import type { PlaceRead } from "@/types/place/place";
-import type { World, WorldMission } from "@/world/types";
+import type { World, WorldChapter, WorldMission } from "@/world/types";
 
 /** Without what is null or empty: an agent pays for every word. */
 function compact<Shape extends object>(shape: Shape): Partial<Shape> {
@@ -43,7 +44,8 @@ export function reasonOf(mission: WorldMission, world: World) {
 
 /** A mission in a list. */
 export function missionView(mission: WorldMission, world: World) {
-  const seen = snapshotMission(mission, []);
+  const seen = snapshotMission(mission, [], dayOf(world));
+  const chapter = world.chapters.find(({ id }) => id === mission.chapter);
   const { id, kind, status, waiting_for, repeats, estimate_minutes } = seen;
   const { starts_at, ends_at, unlocks_at } = seen;
   const place = mission.place_read;
@@ -60,7 +62,56 @@ export function missionView(mission: WorldMission, world: World) {
     repeats: repeats === "once" ? null : repeats,
     place: place && { id: place.id, name: plain(place.name) },
     estimate_minutes,
+    chapter: chapter && { id: chapter.id, title: plain(chapter.title) },
+    optional: (chapter && mission.optional) || null,
+    checklist: listView(mission, world),
   });
+}
+
+const dayOf = (world: World) => world.local_now.slice(0, 10);
+
+/** What to bring, and what is ticked. For a repeating mission, those of this turn. */
+const listView = (owner: WorldMission | WorldChapter, world: World) =>
+  shownItems(
+    owner,
+    "derived" in owner && "recurrence" in owner ? owner.derived : null,
+    dayOf(world),
+  ).map(({ text, ticked }) => ({ text: plain(text), ticked }));
+
+/** A chapter in a list. */
+export function chapterView(chapter: WorldChapter, world: World) {
+  const { status, in_focus, must, optional } = chapter.derived;
+  return compact({
+    id: chapter.id,
+    title: plain(chapter.title),
+    status,
+    in_focus,
+    starts_on: chapter.starts_on,
+    ends_on: chapter.ends_on,
+    must_be_done: `${must.settled} of ${must.total}`,
+    optional: optional.total
+      ? `${optional.settled} of ${optional.total}`
+      : null,
+    checklist: listView(chapter, world),
+  });
+}
+
+/** A chapter with all its missions, by when they are. */
+export function chapterDetail(chapter: WorldChapter, world: World) {
+  const at = ({ derived, starts_on }: WorldMission) =>
+    derived.starts_at ?? derived.unlocks_at ?? starts_on;
+  return {
+    ...chapterView(chapter, world),
+    missions: world.missions
+      .filter((mission) => mission.chapter === chapter.id)
+      .toSorted(
+        (a, b) => at(a).localeCompare(at(b)) || a.title.localeCompare(b.title),
+      )
+      .map((mission) => {
+        const { chapter: _own, ...view } = missionView(mission, world);
+        return { ...view, starts_on: mission.starts_on };
+      }),
+  };
 }
 
 /**
@@ -82,7 +133,7 @@ export function missionDetail(mission: WorldMission, world: World) {
     ...named(other),
     status: other.derived.status,
   });
-  const today = world.local_now.slice(0, 10);
+  const today = dayOf(world);
   return {
     ...missionView(mission, world),
     ...compact({
@@ -121,6 +172,7 @@ export function placeView(place: PlaceRead, world: World) {
 export function eventView(event: EventRead, day: Day) {
   const mission = day.missions.find(({ id }) => id === event.mission);
   const place = day.places.find(({ id }) => id === event.place);
+  const chapter = day.chapters.find(({ id }) => id === event.chapter);
   const about = event.mission
     ? {
         mission: mission
@@ -133,7 +185,14 @@ export function eventView(event: EventRead, day: Day) {
             ? { id: place.id, name: plain(place.name) }
             : { id: event.place, name: "(deleted)" },
         }
-      : {};
+      : event.chapter
+        ? {
+            chapter: {
+              id: event.chapter,
+              title: chapter ? plain(chapter.title) : "(deleted)",
+            },
+          }
+        : {};
   return {
     event_id: event.id,
     at: localDateTime(event.occurred_at, day.timezone),
@@ -150,7 +209,10 @@ export function eventView(event: EventRead, day: Day) {
 }
 
 /** Why `plainNext` chose this mission. */
-export function whyNext({ kind, derived }: WorldMission, world: World): string {
+export function whyNext(
+  { kind, derived, chapter }: WorldMission,
+  world: World,
+): string {
   switch (derived.status) {
     case "active":
       return "It is started and not finished.";
@@ -159,7 +221,9 @@ export function whyNext({ kind, derived }: WorldMission, world: World): string {
     case "available":
       return kind === "main"
         ? "It can be done now, and a main mission comes first."
-        : "It can be done now, and no main mission is due.";
+        : chapter !== null && chapter === world.focus?.id
+          ? "It can be done now, and belongs to the chapter in focus."
+          : "It can be done now, and no main mission is due.";
     default:
       return world.missions.some(
         (other) => other.derived.status === "available",
