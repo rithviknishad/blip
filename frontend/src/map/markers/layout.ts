@@ -25,7 +25,8 @@ const UNLOCKED_TO: ReadonlySet<MissionStatus> = new Set([
 ]);
 
 /**
- * The missions that stand on the map, the most important last. Missions
+ * The missions that stand on the map, the most important last. Those that step back
+ * for the chapter in focus come before all others. Missions
  * without a place are left out. A dormant repeating mission is left out too,
  * unless it is selected; a dormant mission that happens once is drawn, since
  * it is still to come.
@@ -33,11 +34,13 @@ const UNLOCKED_TO: ReadonlySet<MissionStatus> = new Set([
 export function drawn(
   missions: readonly WorldMission[],
   selectedId: string | null,
+  background: ReadonlySet<string> = new Set(),
 ): WorldMission[] {
-  const rank = (mission: WorldMission) =>
-    mission.id === selectedId
-      ? ORDER.length
-      : ORDER.indexOf(mission.derived.status);
+  const rank = ({ id, derived }: WorldMission) => {
+    if (id === selectedId) return ORDER.length;
+    const own = ORDER.indexOf(derived.status);
+    return background.has(id) ? own - ORDER.length : own;
+  };
   return missions
     .filter(
       (mission) =>

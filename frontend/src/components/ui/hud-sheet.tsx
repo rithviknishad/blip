@@ -171,7 +171,7 @@ interface SheetHeaderProps {
   title: ReactNode;
   /** Shown as an arrow before the title. */
   onBack?: () => void;
-  /** One icon button or link, before the close button. */
+  /** One or two icon buttons or links, before the close button. */
   children?: ReactNode;
 }
 

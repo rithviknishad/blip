@@ -1,5 +1,6 @@
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom } from "@/atoms/position";
+import { mapIsTakenAtom } from "@/components/Chapter/moments";
 import { WorldLayer } from "@/components/Hud/WorldLayer";
 import { mapAtom } from "@/map/mapAtom";
 import type { World } from "@/world/types";
@@ -33,7 +34,14 @@ vi.mock("@tanstack/react-router", () => ({
 const CARD = "/missions/20000000-0000-4000-8000-000000000001";
 const HERE = { latitude: 10, longitude: 76, accuracy: 12 };
 const worldOf = (ready: boolean) =>
-  ({ ready, failed: false, missions: [], position: null }) as unknown as World;
+  ({
+    ready,
+    failed: false,
+    missions: [],
+    focus: null,
+    local_now: "2026-12-28T06:20",
+    position: null,
+  }) as unknown as World;
 
 let listeners: Record<string, (event: object) => void>;
 let store: ReturnType<typeof createStore>;
@@ -114,6 +122,13 @@ describe("the first flight to the user", () => {
   it("leaves a map alone that the user has moved, by wheel or fingers", () => {
     open("/");
     move({ originalEvent: new Event("wheel") });
+    findMe();
+    expect(fake.frameMap).not.toHaveBeenCalled();
+  });
+
+  it("stays away when a chapter has begun, because the map is there", () => {
+    store.set(mapIsTakenAtom, true);
+    open("/");
     findMe();
     expect(fake.frameMap).not.toHaveBeenCalled();
   });

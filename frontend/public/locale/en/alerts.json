@@ -25,6 +25,8 @@
     "overdue": "Was due at {{time}}",
     "overdue_day": "Was due on {{day}}",
     "overdue_day_time": "Was due on {{day}}, {{time}}",
+    "not_ticked": "{{line}}. Not ticked: {{items}}",
+    "not_ticked_more": "{{line}}. Not ticked: {{items}} and {{count}} more",
     "test": "This is a test. Alerts look like this.",
     "done": "Done"
   }

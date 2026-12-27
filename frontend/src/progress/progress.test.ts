@@ -1,4 +1,4 @@
-import type { EngineMission } from "@/engine/types";
+import type { ChapterMission } from "@/engine/types";
 import {
   askingMissions,
   completionsOf,
@@ -17,8 +17,8 @@ const today = { date: "2026-12-28", timezone: ZONE };
 
 function mission(
   id: string,
-  fields: Partial<EngineMission> = {},
-): EngineMission {
+  fields: Partial<ChapterMission> = {},
+): ChapterMission {
   return {
     id,
     title: id,
@@ -32,6 +32,8 @@ function mission(
     recurrence: { type: "once" },
     overrides: [],
     after: [],
+    chapter: null,
+    optional: false,
     ...fields,
   };
 }
@@ -77,7 +79,7 @@ const chores = mission("chores", { recurrence: daily });
 const table: {
   name: string;
   completions: Completion[];
-  missions?: EngineMission[];
+  missions?: ChapterMission[];
   timezone?: string;
   expected: Partial<Progress>;
 }[] = [
@@ -99,6 +101,14 @@ const table: {
       done_week: 3,
       by_kind: { main: 1, exploration: 1, chore: 1 },
     },
+  },
+  {
+    name: "one that nobody had to do is worth more",
+    completions: [
+      done("2026-12-28", { kind: "exploration", optional: true }),
+      done("2026-12-28", { kind: "chore", optional: false }),
+    ],
+    expected: { points: 40 },
   },
   {
     name: "three days in a row, and today is not over yet",
@@ -305,6 +315,16 @@ describe("completionsOf", () => {
 
   it("adds what this device has done since", () => {
     expect(kinds([event("new")])).toEqual(["exploration", "main"]);
+  });
+  it("knows what was optional in its chapter, and only there", () => {
+    const extra = (fields: Partial<ChapterMission>) =>
+      completionsOf(
+        [],
+        [event("new")],
+        [mission("ferry", { optional: true, ...fields })],
+      ).map(({ optional }) => optional);
+    expect(extra({ chapter: "trip" })).toEqual([true]);
+    expect(extra({ chapter: null })).toEqual([false]);
   });
   it("counts one that the history has by now once", () => {
     const { command_id } = event("new");

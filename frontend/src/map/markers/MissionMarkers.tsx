@@ -13,6 +13,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 export interface MissionMarkersProps {
   /** What to draw. Hidden kinds are already left out. */
   missions: readonly WorldMission[];
+  /** IDs of those that step back for the chapter in focus. */
+  background?: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (missionId: string) => void;
 }
@@ -33,10 +35,12 @@ interface Counts {
   unlocked: number;
 }
 const NONE: Counts = { landed: 0, unlocked: 0 };
+const NOBODY: ReadonlySet<string> = new Set();
 
 /** Every mission with a place, on the live map. Packet 1B. */
 export function MissionMarkers({
   missions,
+  background = NOBODY,
   selectedId,
   onSelect,
 }: MissionMarkersProps) {
@@ -45,8 +49,8 @@ export function MissionMarkers({
   const [showOnMap, setShowOnMap] = useAtom(showOnMapAtom);
 
   const visible = useMemo(
-    () => drawn(missions, selectedId),
-    [missions, selectedId],
+    () => drawn(missions, selectedId, background),
+    [missions, selectedId, background],
   );
   const offsets = useMemo(() => shifts(visible), [visible]);
 
@@ -154,6 +158,7 @@ export function MissionMarkers({
             <MissionMarker
               mission={mission}
               selected={mission.id === selectedId}
+              back={background.has(mission.id)}
               landed={count.landed}
               unlocked={count.unlocked}
               onSelect={onSelect}

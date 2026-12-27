@@ -15,7 +15,7 @@
         { "id": "b0000000-0000-4000-8000-000000000011", "text": "Scissors", "ticked_for": null },
         { "id": "b0000000-0000-4000-8000-000000000012", "text": "Step ladder", "ticked_for": null }
       ] },
-    { "key": "show", "id": "20000000-0000-4000-8000-000000000023", "title": "Watch the light show", "kind": "main", "place": "promenade", "starts_on": "2026-12-30", "ends_on": null, "due_on": null, "window_start": "19:00", "window_end": "21:00", "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 90, "notes": "", "optional": false, "checklist": [] },
+    { "key": "show", "id": "20000000-0000-4000-8000-000000000023", "title": "Watch the light show", "kind": "main", "place": "garden", "starts_on": "2026-12-30", "ends_on": null, "due_on": null, "window_start": "19:00", "window_end": "21:00", "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 90, "notes": "", "optional": false, "checklist": [] },
     { "key": "sketch", "id": "20000000-0000-4000-8000-000000000024", "title": "Sketch the fishing nets", "kind": "exploration", "place": "nets", "starts_on": "2026-12-28", "ends_on": null, "due_on": null, "window_start": null, "window_end": null, "recurrence": { "type": "once" }, "overrides": [], "after": [], "estimate_minutes": 45, "notes": "", "optional": true, "checklist": [] }
   ]
 }

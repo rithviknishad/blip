@@ -24,13 +24,23 @@ export const historyQuery = () =>
     // Only what counts: a year of whole events would fill the phone's storage.
     queryFn: async (context): Promise<Completion[]> =>
       (
-        (await loadAll(context)) as (EventRead & Pick<Completion, "kind">)[]
+        (await loadAll(context)) as (EventRead &
+          Pick<Completion, "kind" | "optional">)[]
       ).map(
-        ({ id, command_id, mission, kind, occurrence_date, occurred_at }) => ({
+        ({
           id,
           command_id,
           mission,
           kind,
+          optional,
+          occurrence_date,
+          occurred_at,
+        }) => ({
+          id,
+          command_id,
+          mission,
+          kind,
+          optional,
           occurrence_date,
           occurred_at,
         }),
@@ -40,22 +50,35 @@ export const historyQuery = () =>
     staleTime: 10 * 60_000,
   });
 
+/** All that was ever finished and counts, or null until it has loaded once. */
+export function useCompletions(): Completion[] | null {
+  const { data: history } = useQuery(historyQuery());
+  const { data: events } = useQuery(queries.events());
+  const { data: missions } = useQuery(queries.missions());
+  return useMemo(
+    () =>
+      history && events && missions
+        ? completionsOf(history, events, missions)
+        : null,
+    [history, events, missions],
+  );
+}
+
 /** Null until everything has loaded once. */
 export function useProgress(): Progress | null {
   const { local_now, timezone } = useWorld();
-  const { data: history } = useQuery(historyQuery());
+  const completions = useCompletions();
   const { data: events } = useQuery(queries.events());
   const { data: missions } = useQuery(queries.missions());
   const date = local_now.slice(0, 10);
   return useMemo(
     () =>
-      history && events && missions
-        ? progressOf(
-            completionsOf(history, events, missions),
-            askingMissions(missions, events),
-            { date, timezone },
-          )
+      completions && events && missions
+        ? progressOf(completions, askingMissions(missions, events), {
+            date,
+            timezone,
+          })
         : null,
-    [history, events, missions, date, timezone],
+    [completions, events, missions, date, timezone],
   );
 }

@@ -1,8 +1,10 @@
 import { dispatchBatch, type CommandError } from "@/commands";
+import { ChecklistField } from "@/components/Checklist/ChecklistField";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
 import { DiscardQuestion } from "@/components/Common/DiscardQuestion";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { AfterField } from "@/components/MissionForm/AfterField";
+import { ChapterFields } from "@/components/MissionForm/ChapterFields";
 import {
   failuresOf,
   formChanged,
@@ -53,11 +55,14 @@ const KIND_WORDS = {
  */
 export function MissionForm({
   mission,
+  chapterId,
   onSaved,
   onLeave,
 }: {
   /** The mission to edit. Without one, the form makes a new mission. */
   mission?: MissionRead;
+  /** The chapter that a new mission is for. */
+  chapterId?: string;
   /** Called with the mission's ID once it is saved. */
   onSaved: (missionId: string) => void;
   /** Called to close the form, once the user may leave. */
@@ -72,7 +77,13 @@ export function MissionForm({
   // The mission as it was when the form opened. A change made elsewhere since
   // then is not sent back, and everything is compared with this.
   const [opened] = useState(mission);
-  const [initial] = useState(() => missionFormValues(opened, today));
+  const [initial] = useState(() =>
+    missionFormValues(
+      opened,
+      today,
+      world.chapters.find(({ id }) => id === chapterId),
+    ),
+  );
   const form = useForm<MissionFormValues>({
     resolver: zodResolver(missionFormSchema),
     defaultValues: initial,
@@ -204,6 +215,7 @@ export function MissionForm({
               </FormItem>
             )}
           />
+          <ChapterFields />
           <FormField
             control={form.control}
             name="repeat"
@@ -230,6 +242,7 @@ export function MissionForm({
           />
           <RepeatFields mission={opened} today={today} />
           <AfterField missionId={opened?.id} />
+          <ChecklistField />
           <FormField
             control={form.control}
             name="estimate_minutes"

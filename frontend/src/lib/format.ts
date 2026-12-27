@@ -66,3 +66,13 @@ export function whenText(local: LocalDateTime, now: LocalDateTime) {
     ? time
     : `${dayText(local, now)}, ${time}`;
 }
+
+/** "28–30 December", or "28 December" for one day or for a start alone. */
+export function daysText(from: string, to: string | null) {
+  const days = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  return days.formatRange(utc(from), utc(to ?? from));
+}

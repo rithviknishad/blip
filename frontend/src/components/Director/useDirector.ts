@@ -14,9 +14,12 @@ import {
 } from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
 import { dispatch, type BatchResult } from "@/commands";
+import { startedText } from "@/components/Checklist/notTicked";
+import { shownItems } from "@/engine/checklist";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
 import type { AiStatus } from "@/types/ai/ai";
+import type { ChapterMoved, ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead } from "@/types/event/event";
 import {
   MISSION_KINDS,
@@ -118,15 +121,18 @@ export function firstOfNextMonth(localNow: string) {
 
 /** Missions changed by a batch, and their kinds. Read from the results only. */
 function changedMissions(batch: BatchResult) {
-  const ids: string[] = [];
-  const kinds = new Set<MissionKind>();
-  for (const result of batch.results) {
-    if (!result.ok || !CHANGING.some((name) => name === result.name)) continue;
-    const mission = result.data as MissionRead;
-    ids.push(mission.id);
-    kinds.add(mission.kind);
-  }
-  return { ids, kinds };
+  const missions = batch.results.flatMap((result) => {
+    if (!result.ok) return [];
+    if (result.name === "move_chapter")
+      return (result.data as ChapterMoved).missions;
+    return CHANGING.some((name) => name === result.name)
+      ? [result.data as MissionRead]
+      : [];
+  });
+  return {
+    ids: missions.map(({ id }) => id),
+    kinds: new Set<MissionKind>(missions.map(({ kind }) => kind)),
+  };
 }
 
 /**
@@ -158,6 +164,16 @@ function removedTitles(before: World): string[] {
     .map(({ title }) => title);
 }
 
+/** The chapter of `before` that is no longer on the device. */
+function removedChapter(before: World) {
+  const cached = queryClient.getQueryData<ChapterRead[]>(
+    queries.chapters().queryKey,
+  );
+  return cached
+    ? before.chapters.find(({ id }) => !cached.some((one) => one.id === id))
+    : undefined;
+}
+
 /** What a notice says about these, as the buttons of the card do. */
 const SAID = {
   complete: "mission:completed_notice",
@@ -166,10 +182,53 @@ const SAID = {
 } as const;
 
 /** The mission that one of these was about, by the event that it left. */
-function titleIn(before: World, data: unknown) {
+function missionIn(before: World, data: unknown) {
   const { event = data } = data as { event?: EventRead };
   const { mission } = event as EventRead;
-  return before.missions.find(({ id }) => id === mission)?.title ?? "";
+  return before.missions.find(({ id }) => id === mission);
+}
+
+/** What a notice says when chapters or lists changed, and nothing else did. */
+function chapterNotice(batch: BatchResult, before: World): string | null {
+  const [first] = batch.results;
+  if (!first?.ok) return null;
+  // A chapter comes first, and then what is in it.
+  if (first.name === "create_chapter") {
+    const { title } = first.data as ChapterRead;
+    return i18n.t("chapter:saved", { title });
+  }
+  if (batch.results.length > 1) return null;
+  if (first.name === "move_chapter") {
+    const { title } = (first.data as ChapterMoved).chapter;
+    return i18n.t("chapter:moved", { title });
+  }
+  if (first.name === "update_chapter") {
+    const now = first.data as ChapterRead;
+    const old = before.chapters.find(({ id }) => id === now.id);
+    const { title } = now;
+    if (old && (old.ended_at === null) !== (now.ended_at === null))
+      return i18n.t(now.ended_at ? "chapter:ended" : "chapter:reopened", {
+        title,
+      });
+    if (old && old.focused_at !== now.focused_at)
+      return i18n.t("chapter:focused", { title });
+    return i18n.t("chapter:saved", { title });
+  }
+  if (first.name === "tick_items") {
+    const { id, title, checklist } = first.data as ChapterRead | MissionRead;
+    const mission = before.missions.find((one) => one.id === id);
+    const left = shownItems(
+      { ...mission, checklist },
+      mission?.derived ?? null,
+      before.local_now.slice(0, 10),
+    ).filter(({ ticked }) => !ticked).length;
+    const said =
+      left > 0
+        ? i18n.t("chapter:checklist_left", { count: left })
+        : i18n.t("chapter:checklist_all");
+    return `${title}: ${said}`;
+  }
+  return null;
 }
 
 /**
@@ -188,16 +247,24 @@ function noticeForBatch(batch: BatchResult, before: World, reply: string) {
       return i18n.t("director:days_set", { title: mission.title, count: days });
     return i18n.t("mission:saved", { title: mission.title });
   }
+  const about = chapterNotice(batch, before);
+  if (about) return about;
   const created = ok.filter(
     (result) => result.name === "create_mission",
   ).length;
   if (created === 1) return i18n.t("director:added_one");
   if (created > 1) return i18n.t("director:added_many", { count: created });
   if (batch.results.length > 1) return i18n.t("mission:status_done");
-  if (only && only.name in SAID)
+  if (only && only.name in SAID) {
+    const mission = missionIn(before, only.data);
+    if (mission && only.name === "start_navigation")
+      return startedText(mission, before);
     return i18n.t(SAID[only.name as keyof typeof SAID], {
-      title: titleIn(before, only.data),
+      title: mission?.title ?? "",
     });
+  }
+  const gone = removedChapter(before);
+  if (gone) return i18n.t("chapter:deleted", { title: gone.title });
   const removed = removedTitles(before);
   if (removed.length === 1)
     return i18n.t("mission:deleted", { title: removed[0] });
@@ -247,7 +314,11 @@ export function apply(
         const done = outcome.batch.results.find(
           ({ name }) => name === "complete",
         );
-        if (done?.ok) store.set(completedTitleAtom, titleIn(before, done.data));
+        if (done?.ok)
+          store.set(
+            completedTitleAtom,
+            missionIn(before, done.data)?.title ?? "",
+          );
         // Without a way back, such as for an area, Blip's line says enough.
         const { undo } = outcome.batch;
         if (undo || !outcome.reply)

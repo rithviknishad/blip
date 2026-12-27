@@ -2,6 +2,7 @@ import { OpenPlanCard } from "@/ai/replan/ReplanCard";
 import { cardSlotAtom } from "@/atoms/hud";
 import { pickingAtom } from "@/atoms/map";
 import { AreaPill } from "@/components/Area/AreaPill";
+import { ChapterMoments } from "@/components/Chapter/ChapterMoments";
 import { Board } from "@/components/Desktop/Board";
 import { DayTimeline } from "@/components/Desktop/DayTimeline";
 import { Shortcuts } from "@/components/Desktop/Shortcuts";
@@ -99,6 +100,7 @@ export function AppLayout() {
       <Outlet />
       <OpenPlanCard />
       <CompleteBanner />
+      <ChapterMoments />
       {docked && <Shortcuts />}
     </>
   );

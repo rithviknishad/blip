@@ -1,8 +1,11 @@
 import { completedTitleAtom } from "@/atoms/hud";
 import { dispatch } from "@/commands";
+import { startedText } from "@/components/Checklist/notTicked";
 import { unlockedByCompletion } from "@/components/MissionCard/unlocked";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
+import type { ChapterRead } from "@/types/chapter/chapter";
+import type { ChecklistItem } from "@/types/checklist";
 import type { EventRead } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
@@ -24,7 +27,19 @@ function cached(queryClient: QueryClient) {
       queryClient.getQueryData<PlaceRead[]>(queries.places().queryKey) ?? [],
     events:
       queryClient.getQueryData<EventRead[]>(queries.events().queryKey) ?? [],
+    chapters:
+      queryClient.getQueryData<ChapterRead[]>(queries.chapters().queryKey) ??
+      [],
   };
+}
+
+/** The same thing with the list as it is now: a tick may have landed since. */
+function withListOf<Owner extends { id: string; checklist: ChecklistItem[] }>(
+  owner: Owner,
+  saved: readonly { id: string; checklist: ChecklistItem[] }[],
+): Owner {
+  const now = saved.find(({ id }) => id === owner.id);
+  return now ? { ...owner, checklist: now.checklist } : owner;
 }
 
 /**
@@ -55,7 +70,12 @@ export function useMissionActions(mission: WorldMission, world: World) {
     );
     setBusy(false);
     if (!result.ok) return failed(result.error, commandErrorText(result.error));
-    toastWithUndo(t("mission:started_notice", { title }), result.undo);
+    const { missions, chapters } = cached(queryClient);
+    const text = startedText(withListOf(mission, missions), {
+      ...world,
+      chapters: world.chapters.map((one) => withListOf(one, chapters)),
+    });
+    toastWithUndo(text, result.undo);
     return true;
   }
 

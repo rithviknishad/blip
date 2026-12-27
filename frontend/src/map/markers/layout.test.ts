@@ -49,6 +49,17 @@ const STATUSES: MissionStatus[] = [
 ];
 
 describe("drawn", () => {
+  it("puts one that steps back under all others, unless it is selected", () => {
+    const ferry = mission("ferry", "available", "jetty");
+    const missions = [ferry, mission("parcel", "done", "post")];
+    const order = (selected: string | null, back: string[]) =>
+      drawn(missions, selected, new Set(back)).map(({ id }) => id);
+    const [front, behind] = missions.map(({ id }) => id);
+    expect(order(null, [])).toEqual([behind, front]);
+    expect(order(null, [front])).toEqual([front, behind]);
+    expect(order(front, [front])).toEqual([behind, front]);
+  });
+
   it("leaves out a mission without a place", () => {
     const missions = [mission("filter", "available", null)];
     expect(drawn(missions, null)).toEqual([]);

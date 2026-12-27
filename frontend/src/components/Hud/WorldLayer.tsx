@@ -5,8 +5,10 @@ import { SideMissions } from "@/ai/side-missions/SideMissions";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom } from "@/atoms/position";
+import { mapIsTakenAtom } from "@/components/Chapter/moments";
 import { openingZoom } from "@/components/Hud/openingZoom";
 import { useIdle } from "@/components/Hud/useIdle";
+import { isInBackground } from "@/engine";
 import { Arrivals } from "@/location/Arrivals";
 import { frameMap, mapAtom } from "@/map/mapAtom";
 import { MissionMarkers } from "@/map/markers/MissionMarkers";
@@ -39,6 +41,19 @@ export function WorldLayer() {
     () => world.missions.filter((mission) => !hidden.includes(mission.kind)),
     [world.missions, hidden],
   );
+  const { focus } = world;
+  const today = world.local_now.slice(0, 10);
+  const background = useMemo(
+    () =>
+      new Set(
+        visible
+          .filter((mission) =>
+            isInBackground(mission, focus?.id ?? null, today),
+          )
+          .map(({ id }) => id),
+      ),
+    [visible, focus?.id, today],
+  );
   const target = useMemo(() => activeMission(world.missions), [world.missions]);
 
   if (!world.ready) return null;
@@ -46,6 +61,7 @@ export function WorldLayer() {
     <>
       <MissionMarkers
         missions={visible}
+        background={background}
         selectedId={selectedId}
         onSelect={(missionId) =>
           void navigate({
@@ -80,13 +96,14 @@ const FRAMED_BY_ANOTHER = /^\/(missions|places)\/[0-9a-f-]{36}/;
  * The map flies to the user once, when the first position arrives after the
  * app opens, as far out as the next mission needs. Under a list or a form it
  * waits until the map is back. It stays away when the user has moved the map,
- * or when the app opened at one mission or place. Later positions never fly it.
+ * when a chapter has begun, or when the app opened at one mission or place. Later positions never fly it.
  */
 function useFlyToMeOnce(world: World) {
   const map = useAtomValue(mapAtom);
   const position = useAtomValue(positionAtom);
   const insets = useAtomValue(mapInsetsAtom);
   const picking = useAtomValue(pickingAtom);
+  const isTaken = useAtomValue(mapIsTakenAtom);
   const path = useRouterState({ select: (state) => state.location.pathname });
   const decided = useRef(false);
   const moved = useRef(false);
@@ -111,7 +128,7 @@ function useFlyToMeOnce(world: World) {
     const framed = FRAMED_BY_ANOTHER.test(path);
     if (path !== "/" && !framed) return;
     decided.current = true;
-    if (framed || picking || moved.current) return;
+    if (framed || picking || isTaken || moved.current) return;
     const { clientWidth, clientHeight } = map.getContainer();
     const zoom = openingZoom(
       plainNext(world)?.distance_m ?? null,
@@ -119,5 +136,5 @@ function useFlyToMeOnce(world: World) {
       Math.min(clientWidth, clientHeight),
     );
     frameMap(map, insets, position, { zoom });
-  }, [map, position, insets, picking, path, world]);
+  }, [map, position, insets, picking, isTaken, path, world]);
 }

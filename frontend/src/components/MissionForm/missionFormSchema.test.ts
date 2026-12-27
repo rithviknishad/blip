@@ -1,6 +1,7 @@
 import { CommandError } from "@/commands/types";
 import {
   failuresOf,
+  fieldFor,
   formChanged,
   missionCommands,
   missionFormSchema,
@@ -318,5 +319,42 @@ describe("the mission form, values and back", () => {
         message: "mission:validation.title_required",
       }),
     ]);
+  });
+});
+
+describe("a mission of a chapter", () => {
+  const [parcel] = missions.filter(({ title }) => title === "Post the parcel");
+  const trip = { id: "a0000000-0000-4000-8000-000000000001" };
+
+  it("begins with it, or today when that has begun", () => {
+    const start = (starts_on: string) =>
+      missionFormValues(undefined, "2026-12-28", { ...trip, starts_on });
+    expect(start("2027-01-08")).toMatchObject({
+      chapter: trip.id,
+      optional: false,
+      starts_on: "2027-01-08",
+    });
+    expect(start("2026-12-20").starts_on).toBe("2026-12-28");
+  });
+
+  it("sends its chapter, and optional only with one", () => {
+    const values = { chapter: trip.id, optional: true, checklist: ["Tea"] };
+    expect(changed(parcel, values)).toEqual([
+      {
+        name: "update_mission",
+        args: {
+          mission_id: parcel.id,
+          chapter_id: trip.id,
+          optional: true,
+          checklist: ["Tea"],
+        },
+      },
+    ]);
+    expect(changed(parcel, { optional: true })).toEqual([]);
+  });
+
+  it("shows the server's word about it at the right field", () => {
+    expect(fieldFor(["chapter_id"])).toBe("chapter");
+    expect(fieldFor(["checklist", "3", "text"])).toBe("checklist");
   });
 });

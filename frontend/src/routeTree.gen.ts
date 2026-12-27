@@ -14,6 +14,8 @@ import { Route as PublicRouteImport } from "./routes/_public";
 import { Route as AppIndexRouteImport } from "./routes/_app.index";
 import { Route as AppPlacesRouteImport } from "./routes/_app.places";
 import { Route as PublicLoginRouteImport } from "./routes/_public.login";
+import { Route as AppChaptersIndexRouteImport } from "./routes/_app.chapters.index";
+import { Route as AppChaptersNewRouteImport } from "./routes/_app.chapters.new";
 import { Route as AppMissionsIndexRouteImport } from "./routes/_app.missions.index";
 import { Route as AppMissionsNewRouteImport } from "./routes/_app.missions.new";
 import { Route as AppPlacesIndexRouteImport } from "./routes/_app.places.index";
@@ -24,6 +26,8 @@ import { Route as AppSettingsAgentsRouteImport } from "./routes/_app/settings/ag
 import { Route as AppSettingsAlertsRouteImport } from "./routes/_app/settings/alerts";
 import { Route as AppSettingsAreasRouteImport } from "./routes/_app/settings/areas";
 import { Route as AppSettingsVisitedRouteImport } from "./routes/_app/settings/visited";
+import { Route as AppChaptersChapterIdIndexRouteImport } from "./routes/_app.chapters.$chapterId.index";
+import { Route as AppChaptersChapterIdEditRouteImport } from "./routes/_app.chapters.$chapterId.edit";
 import { Route as AppMissionsMissionIdIndexRouteImport } from "./routes/_app.missions.$missionId.index";
 import { Route as AppMissionsMissionIdEditRouteImport } from "./routes/_app.missions.$missionId.edit";
 import { Route as AppPlacesPlaceIdIndexRouteImport } from "./routes/_app.places.$placeId.index";
@@ -51,6 +55,16 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
   id: "/login",
   path: "/login",
   getParentRoute: () => PublicRoute,
+} as any);
+const AppChaptersIndexRoute = AppChaptersIndexRouteImport.update({
+  id: "/chapters/",
+  path: "/chapters/",
+  getParentRoute: () => AppRoute,
+} as any);
+const AppChaptersNewRoute = AppChaptersNewRouteImport.update({
+  id: "/chapters/new",
+  path: "/chapters/new",
+  getParentRoute: () => AppRoute,
 } as any);
 const AppMissionsIndexRoute = AppMissionsIndexRouteImport.update({
   id: "/missions/",
@@ -102,6 +116,18 @@ const AppSettingsVisitedRoute = AppSettingsVisitedRouteImport.update({
   path: "/settings/visited",
   getParentRoute: () => AppRoute,
 } as any);
+const AppChaptersChapterIdIndexRoute =
+  AppChaptersChapterIdIndexRouteImport.update({
+    id: "/chapters/$chapterId/",
+    path: "/chapters/$chapterId/",
+    getParentRoute: () => AppRoute,
+  } as any);
+const AppChaptersChapterIdEditRoute =
+  AppChaptersChapterIdEditRouteImport.update({
+    id: "/chapters/$chapterId/edit",
+    path: "/chapters/$chapterId/edit",
+    getParentRoute: () => AppRoute,
+  } as any);
 const AppMissionsMissionIdIndexRoute =
   AppMissionsMissionIdIndexRouteImport.update({
     id: "/missions/$missionId/",
@@ -129,6 +155,7 @@ export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
   "/places": typeof AppPlacesRouteWithChildren;
   "/login": typeof PublicLoginRoute;
+  "/chapters/new": typeof AppChaptersNewRoute;
   "/missions/new": typeof AppMissionsNewRoute;
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
@@ -136,17 +163,21 @@ export interface FileRoutesByFullPath {
   "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
   "/settings/visited": typeof AppSettingsVisitedRoute;
+  "/chapters/": typeof AppChaptersIndexRoute;
   "/missions/": typeof AppMissionsIndexRoute;
   "/places/": typeof AppPlacesIndexRoute;
   "/settings/": typeof AppSettingsIndexRoute;
+  "/chapters/$chapterId/edit": typeof AppChaptersChapterIdEditRoute;
   "/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
+  "/chapters/$chapterId/": typeof AppChaptersChapterIdIndexRoute;
   "/missions/$missionId/": typeof AppMissionsMissionIdIndexRoute;
   "/places/$placeId/": typeof AppPlacesPlaceIdIndexRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof AppIndexRoute;
   "/login": typeof PublicLoginRoute;
+  "/chapters/new": typeof AppChaptersNewRoute;
   "/missions/new": typeof AppMissionsNewRoute;
   "/places/new": typeof AppPlacesNewRoute;
   "/places/search": typeof AppPlacesSearchRoute;
@@ -154,11 +185,14 @@ export interface FileRoutesByTo {
   "/settings/alerts": typeof AppSettingsAlertsRoute;
   "/settings/areas": typeof AppSettingsAreasRoute;
   "/settings/visited": typeof AppSettingsVisitedRoute;
+  "/chapters": typeof AppChaptersIndexRoute;
   "/missions": typeof AppMissionsIndexRoute;
   "/places": typeof AppPlacesIndexRoute;
   "/settings": typeof AppSettingsIndexRoute;
+  "/chapters/$chapterId/edit": typeof AppChaptersChapterIdEditRoute;
   "/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
+  "/chapters/$chapterId": typeof AppChaptersChapterIdIndexRoute;
   "/missions/$missionId": typeof AppMissionsMissionIdIndexRoute;
   "/places/$placeId": typeof AppPlacesPlaceIdIndexRoute;
 }
@@ -169,6 +203,7 @@ export interface FileRoutesById {
   "/_app/places": typeof AppPlacesRouteWithChildren;
   "/_public/login": typeof PublicLoginRoute;
   "/_app/": typeof AppIndexRoute;
+  "/_app/chapters/new": typeof AppChaptersNewRoute;
   "/_app/missions/new": typeof AppMissionsNewRoute;
   "/_app/places/new": typeof AppPlacesNewRoute;
   "/_app/places/search": typeof AppPlacesSearchRoute;
@@ -176,11 +211,14 @@ export interface FileRoutesById {
   "/_app/settings/alerts": typeof AppSettingsAlertsRoute;
   "/_app/settings/areas": typeof AppSettingsAreasRoute;
   "/_app/settings/visited": typeof AppSettingsVisitedRoute;
+  "/_app/chapters/": typeof AppChaptersIndexRoute;
   "/_app/missions/": typeof AppMissionsIndexRoute;
   "/_app/places/": typeof AppPlacesIndexRoute;
   "/_app/settings/": typeof AppSettingsIndexRoute;
+  "/_app/chapters/$chapterId/edit": typeof AppChaptersChapterIdEditRoute;
   "/_app/missions/$missionId/edit": typeof AppMissionsMissionIdEditRoute;
   "/_app/places/$placeId/edit": typeof AppPlacesPlaceIdEditRoute;
+  "/_app/chapters/$chapterId/": typeof AppChaptersChapterIdIndexRoute;
   "/_app/missions/$missionId/": typeof AppMissionsMissionIdIndexRoute;
   "/_app/places/$placeId/": typeof AppPlacesPlaceIdIndexRoute;
 }
@@ -190,6 +228,7 @@ export interface FileRouteTypes {
     | "/"
     | "/places"
     | "/login"
+    | "/chapters/new"
     | "/missions/new"
     | "/places/new"
     | "/places/search"
@@ -197,17 +236,21 @@ export interface FileRouteTypes {
     | "/settings/alerts"
     | "/settings/areas"
     | "/settings/visited"
+    | "/chapters/"
     | "/missions/"
     | "/places/"
     | "/settings/"
+    | "/chapters/$chapterId/edit"
     | "/missions/$missionId/edit"
     | "/places/$placeId/edit"
+    | "/chapters/$chapterId/"
     | "/missions/$missionId/"
     | "/places/$placeId/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
     | "/login"
+    | "/chapters/new"
     | "/missions/new"
     | "/places/new"
     | "/places/search"
@@ -215,11 +258,14 @@ export interface FileRouteTypes {
     | "/settings/alerts"
     | "/settings/areas"
     | "/settings/visited"
+    | "/chapters"
     | "/missions"
     | "/places"
     | "/settings"
+    | "/chapters/$chapterId/edit"
     | "/missions/$missionId/edit"
     | "/places/$placeId/edit"
+    | "/chapters/$chapterId"
     | "/missions/$missionId"
     | "/places/$placeId";
   id:
@@ -229,6 +275,7 @@ export interface FileRouteTypes {
     | "/_app/places"
     | "/_public/login"
     | "/_app/"
+    | "/_app/chapters/new"
     | "/_app/missions/new"
     | "/_app/places/new"
     | "/_app/places/search"
@@ -236,11 +283,14 @@ export interface FileRouteTypes {
     | "/_app/settings/alerts"
     | "/_app/settings/areas"
     | "/_app/settings/visited"
+    | "/_app/chapters/"
     | "/_app/missions/"
     | "/_app/places/"
     | "/_app/settings/"
+    | "/_app/chapters/$chapterId/edit"
     | "/_app/missions/$missionId/edit"
     | "/_app/places/$placeId/edit"
+    | "/_app/chapters/$chapterId/"
     | "/_app/missions/$missionId/"
     | "/_app/places/$placeId/";
   fileRoutesById: FileRoutesById;
@@ -286,6 +336,20 @@ declare module "@tanstack/react-router" {
       fullPath: "/login";
       preLoaderRoute: typeof PublicLoginRouteImport;
       parentRoute: typeof PublicRoute;
+    };
+    "/_app/chapters/": {
+      id: "/_app/chapters/";
+      path: "/chapters";
+      fullPath: "/chapters/";
+      preLoaderRoute: typeof AppChaptersIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/chapters/new": {
+      id: "/_app/chapters/new";
+      path: "/chapters/new";
+      fullPath: "/chapters/new";
+      preLoaderRoute: typeof AppChaptersNewRouteImport;
+      parentRoute: typeof AppRoute;
     };
     "/_app/missions/": {
       id: "/_app/missions/";
@@ -357,6 +421,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppSettingsVisitedRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/chapters/$chapterId/": {
+      id: "/_app/chapters/$chapterId/";
+      path: "/chapters/$chapterId";
+      fullPath: "/chapters/$chapterId/";
+      preLoaderRoute: typeof AppChaptersChapterIdIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/chapters/$chapterId/edit": {
+      id: "/_app/chapters/$chapterId/edit";
+      path: "/chapters/$chapterId/edit";
+      fullPath: "/chapters/$chapterId/edit";
+      preLoaderRoute: typeof AppChaptersChapterIdEditRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/missions/$missionId/": {
       id: "/_app/missions/$missionId/";
       path: "/missions/$missionId";
@@ -411,28 +489,36 @@ const AppPlacesRouteWithChildren = AppPlacesRoute._addFileChildren(
 interface AppRouteChildren {
   AppPlacesRoute: typeof AppPlacesRouteWithChildren;
   AppIndexRoute: typeof AppIndexRoute;
+  AppChaptersNewRoute: typeof AppChaptersNewRoute;
   AppMissionsNewRoute: typeof AppMissionsNewRoute;
   AppSettingsAgentsRoute: typeof AppSettingsAgentsRoute;
   AppSettingsAlertsRoute: typeof AppSettingsAlertsRoute;
   AppSettingsAreasRoute: typeof AppSettingsAreasRoute;
   AppSettingsVisitedRoute: typeof AppSettingsVisitedRoute;
+  AppChaptersIndexRoute: typeof AppChaptersIndexRoute;
   AppMissionsIndexRoute: typeof AppMissionsIndexRoute;
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute;
+  AppChaptersChapterIdEditRoute: typeof AppChaptersChapterIdEditRoute;
   AppMissionsMissionIdEditRoute: typeof AppMissionsMissionIdEditRoute;
+  AppChaptersChapterIdIndexRoute: typeof AppChaptersChapterIdIndexRoute;
   AppMissionsMissionIdIndexRoute: typeof AppMissionsMissionIdIndexRoute;
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppPlacesRoute: AppPlacesRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppChaptersNewRoute: AppChaptersNewRoute,
   AppMissionsNewRoute: AppMissionsNewRoute,
   AppSettingsAgentsRoute: AppSettingsAgentsRoute,
   AppSettingsAlertsRoute: AppSettingsAlertsRoute,
   AppSettingsAreasRoute: AppSettingsAreasRoute,
   AppSettingsVisitedRoute: AppSettingsVisitedRoute,
+  AppChaptersIndexRoute: AppChaptersIndexRoute,
   AppMissionsIndexRoute: AppMissionsIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppChaptersChapterIdEditRoute: AppChaptersChapterIdEditRoute,
   AppMissionsMissionIdEditRoute: AppMissionsMissionIdEditRoute,
+  AppChaptersChapterIdIndexRoute: AppChaptersChapterIdIndexRoute,
   AppMissionsMissionIdIndexRoute: AppMissionsMissionIdIndexRoute,
 };
 

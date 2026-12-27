@@ -1,6 +1,7 @@
 import type { Command, CommandInput } from "@/commands";
 import { commandSchemas } from "@/commands/schemas";
 import type { CommandError } from "@/commands/types";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import {
   MISSION_KINDS,
   type MissionDay,
@@ -28,6 +29,8 @@ export const missionFormSchema = z
     title: z.string(),
     kind: z.enum(MISSION_KINDS),
     place: z.string(),
+    chapter: z.string(),
+    optional: z.boolean(),
     starts_on: z.string(),
     due_on: z.string(),
     ends_on: z.string(),
@@ -46,6 +49,7 @@ export const missionFormSchema = z
       }),
     ),
     after: z.array(z.string()),
+    checklist: z.array(z.string()),
     estimate_minutes: z.string(),
     notes: z.string(),
   })
@@ -70,6 +74,7 @@ export type DayValue = MissionFormValues["days"][string];
 export function fieldFor(path: string[]): keyof MissionFormValues | "root" {
   const [name = "", sub = ""] = path;
   if (name === "place_id") return "place";
+  if (name === "chapter_id") return "chapter";
   if (name === "recurrence")
     return (
       (
@@ -128,6 +133,9 @@ export function missionArgs(
     title: values.title.trim(),
     kind: values.kind,
     place_id: none(values.place),
+    chapter_id: none(values.chapter),
+    // Means nothing without a chapter, where the switch is not shown.
+    optional: values.chapter !== "" && values.optional,
     starts_on: values.starts_on,
     due_on: once ? none(values.due_on) : null,
     ends_on: once ? null : none(values.ends_on),
@@ -135,6 +143,7 @@ export function missionArgs(
     window_end: roster ? null : none(values.window_end),
     recurrence: recurrenceOf(values),
     after: values.after,
+    checklist: values.checklist,
     estimate_minutes: estimateOf(values.estimate_minutes),
     notes: values.notes,
   };
@@ -193,13 +202,19 @@ export function isoWeekday(date: string): IsoWeekday {
 export function missionFormValues(
   mission: MissionRead | undefined,
   today: string,
+  /** The chapter that a new mission is for. It begins with it, at the earliest. */
+  chapter?: Pick<ChapterRead, "id" | "starts_on">,
 ): MissionFormValues {
+  const start =
+    chapter && chapter.starts_on > today ? chapter.starts_on : today;
   const recurrence = mission?.recurrence;
   return {
     title: mission?.title ?? "",
     kind: mission?.kind ?? "chore",
     place: mission?.place ?? "",
-    starts_on: mission?.starts_on ?? today,
+    chapter: mission?.chapter ?? chapter?.id ?? "",
+    optional: mission?.optional ?? false,
+    starts_on: mission?.starts_on ?? start,
     due_on: mission?.due_on ?? "",
     ends_on: mission?.ends_on ?? "",
     window_start: mission?.window_start ?? "",
@@ -216,6 +231,7 @@ export function missionFormValues(
         : Number(today.slice(8, 10)),
     days: {},
     after: mission?.after ?? [],
+    checklist: mission?.checklist.map(({ text }) => text) ?? [],
     estimate_minutes: mission?.estimate_minutes?.toString() ?? "",
     notes: mission?.notes ?? "",
   };
@@ -266,6 +282,8 @@ export function missionCommands(
     title: mission.title,
     kind: mission.kind,
     place_id: mission.place,
+    chapter_id: mission.chapter,
+    optional: mission.optional,
     starts_on: mission.starts_on,
     due_on: mission.due_on,
     ends_on: mission.ends_on,
@@ -273,6 +291,7 @@ export function missionCommands(
     window_end: mission.window_end,
     recurrence: recurrenceKey(mission.recurrence),
     after: mission.after,
+    checklist: mission.checklist.map(({ text }) => text),
     estimate_minutes: mission.estimate_minutes,
     notes: mission.notes,
   };

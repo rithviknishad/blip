@@ -8,7 +8,7 @@ import { ProgressLine } from "@/progress/ProgressLine";
 import { useWorld } from "@/world/useWorld";
 import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
-import { PlusIcon, SettingsIcon } from "lucide-react";
+import { BookMarkedIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
  * steps aside while a sheet is docked on the left. Packet 1L.
  */
 export function Board() {
-  const { t, i18n } = useTranslation(["mission", "settings"]);
+  const { t, i18n } = useTranslation(["mission", "chapter", "settings"]);
   const world = useWorld();
   const insets = useAtomValue(mapInsetsAtom);
   const picking = useAtomValue(pickingAtom);
@@ -65,6 +65,13 @@ export function Board() {
             className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
           >
             <PlusIcon aria-hidden />
+          </Link>
+          <Link
+            to="/chapters"
+            aria-label={t("chapter:list_title")}
+            className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
+          >
+            <BookMarkedIcon aria-hidden />
           </Link>
           <Link
             to="/settings"

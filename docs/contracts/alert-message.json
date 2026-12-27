@@ -1,5 +1,5 @@
 {
-  "note": "What a browser finds in a push message (ADR 0028), and the line that the app writes under the title. `about` is on the user's clock. The tests of the server send these, and those of the app show them.",
+  "note": "What a browser finds in a push message (ADR 0028), and the line that the app writes under the title. `about` is on the user's clock. `not_ticked` is there when something on the checklist of the mission or its chapter is still open: the first three, and how many there are (ADR 0029). The tests of the server send these, and those of the app show them.",
   "cases": [
     {
       "message": { "kind": "starts", "title": "Catch the ferry", "about": "2026-12-28T06:40", "mission_id": "20000000-0000-4000-8000-000000000001", "occurrence_date": "2026-12-28" },
@@ -8,6 +8,14 @@
     {
       "message": { "kind": "opens", "title": "Open the market stall", "about": "2026-12-28T13:00", "mission_id": "20000000-0000-4000-8000-000000000002", "occurrence_date": "2026-12-28" },
       "line": "Open now, until 1:00 PM"
+    },
+    {
+      "message": { "kind": "starts", "title": "Hang lanterns at the jetty", "about": "2026-12-28T16:00", "mission_id": "20000000-0000-4000-8000-000000000022", "occurrence_date": "2026-12-28", "not_ticked": ["Step ladder"], "not_ticked_count": 1 },
+      "line": "Starts at 4:00 PM. Not ticked: Step ladder"
+    },
+    {
+      "message": { "kind": "starts", "title": "Watch the light show", "about": "2026-12-28T19:00", "mission_id": "20000000-0000-4000-8000-000000000023", "occurrence_date": "2026-12-28", "not_ticked": ["Torch", "Blanket", "Camera with a full battery"], "not_ticked_count": 4 },
+      "line": "Starts at 7:00 PM. Not ticked: Torch, Blanket, Camera with a full battery and 1 more"
     },
     {
       "message": { "kind": "overdue", "title": "Post the parcel", "about": "2026-12-29T00:00", "mission_id": "20000000-0000-4000-8000-000000000004", "occurrence_date": "2026-12-26" },

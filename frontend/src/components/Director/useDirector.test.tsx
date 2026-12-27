@@ -9,6 +9,7 @@ import {
 } from "@/atoms/hud";
 import { aiOnAtom } from "@/atoms/settings";
 import { CommandError, dispatch, type BatchResult } from "@/commands";
+import { testWorldWithChapter } from "@/components/Chapter/fixtures";
 import {
   directorAtom,
   firstOfNextMonth,
@@ -26,7 +27,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { navigate, testState } = vi.hoisted(() => ({
   navigate: vi.fn(),
-  testState: { missions: [] as unknown[] },
+  testState: { missions: [] as unknown[], chapters: [] as unknown[] },
 }));
 
 vi.mock("@/ai/director", () => ({ askDirector: vi.fn() }));
@@ -38,9 +39,16 @@ vi.mock("@/commands", async (importOriginal) => ({
 }));
 vi.mock("@/world/useWorld", async () => {
   const { world } = await import("@/ai/testWorld");
-  return { useWorld: () => world({ missions: testState.missions as never }) };
+  return {
+    useWorld: () =>
+      world({
+        missions: testState.missions as never,
+        chapters: testState.chapters as never,
+      }),
+  };
 });
 
+const [festival] = testWorldWithChapter().chapters;
 const store = getDefaultStore();
 const ask = vi.mocked(askDirector);
 const toast = vi.mocked(toastWithUndo);
@@ -88,6 +96,8 @@ beforeEach(() => {
   vi.useRealTimers();
   forgetDirector();
   testState.missions = [mission(1)];
+  testState.chapters = [festival];
+  queryClient.removeQueries({ queryKey: queries.chapters().queryKey });
   queryClient.removeQueries({ queryKey: queries.missions().queryKey });
   ask.mockResolvedValue(done());
   save.mockReset();
@@ -97,6 +107,74 @@ beforeEach(() => {
   store.set(hiddenKindsAtom, []);
   store.set(showOnMapAtom, null);
   store.set(barTextAtom, null);
+});
+
+describe("the notice about a chapter", () => {
+  const said = async (...results: { name: string; data: unknown }[]) => {
+    await run(
+      setup(),
+      "words",
+      done({ batch: batch(results.map((one) => ({ ok: true, ...one }))) }),
+    );
+    return toast.mock.lastCall?.[0];
+  };
+  const update = (data: object) => ({
+    name: "update_chapter",
+    data: { ...festival, ...data },
+  });
+
+  it("names a new one, whatever is in it", async () => {
+    const trip = { ...festival, id: "trip", title: "Lagoon weekend" };
+    expect(
+      await said({ name: "create_chapter", data: trip }, created("m-1")),
+    ).toBe("Lagoon weekend saved");
+    // The map goes to its missions.
+    expect(store.get(showOnMapAtom)).toEqual(["m-1"]);
+  });
+
+  it("says what became of it", async () => {
+    const now = "2026-12-28T06:20:00Z";
+    expect(await said(update({ title: "Lights" }))).toBe("Lights saved");
+    expect(await said(update({ focused_at: now }))).toBe(
+      "Lantern festival is in focus",
+    );
+    expect(await said(update({ ended_at: now }))).toBe(
+      "Lantern festival ended",
+    );
+    testState.chapters = [{ ...festival, ended_at: now }];
+    expect(await said(update({ ended_at: null }))).toBe(
+      "Lantern festival is open again",
+    );
+  });
+
+  it("shows where its missions went", async () => {
+    const data = { chapter: festival, missions: [mission(2), mission(3)] };
+    expect(await said({ name: "move_chapter", data })).toBe(
+      "Lantern festival moved",
+    );
+    expect(store.get(showOnMapAtom)).toEqual([idOf(2), idOf(3)]);
+  });
+
+  it("names one that is gone, also with its missions", async () => {
+    queryClient.setQueryData(queries.chapters().queryKey, []);
+    queryClient.setQueryData(queries.missions().queryKey, []);
+    expect(await said({ name: "delete_chapter", data: null })).toBe(
+      "Lantern festival deleted",
+    );
+  });
+
+  it("says how much of a list is left", async () => {
+    const [first, ...rest] = festival.checklist;
+    const list = (ticked_for: string | null) => ({
+      name: "tick_items",
+      data: {
+        ...festival,
+        checklist: [first, ...rest.map((item) => ({ ...item, ticked_for }))],
+      },
+    });
+    expect(await said(list(null))).toBe("Lantern festival: 2 left");
+    expect(await said(list("2026-12-28"))).toBe("Lantern festival: All ticked");
+  });
 });
 
 describe("outcome: done", () => {

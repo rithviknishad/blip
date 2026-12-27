@@ -4,6 +4,7 @@ import json
 from threading import Event as Signal
 from threading import Thread
 from unittest.mock import patch
+from uuid import uuid4
 
 import jwt
 from django.conf import settings
@@ -20,7 +21,7 @@ from blip.alerts.tests.browser import Browser, PushService, clock
 from blip.alerts.tests.test_alert_api import MORNING, AlertTestBase
 from blip.alerts.views import replace_plan
 from blip.users.models import User
-from blip.world.models import Mission
+from blip.world.models import Chapter, Mission
 
 CASES = json.loads((settings.CONTRACTS_DIR / "alert-message.json").read_text())["cases"]
 DUE = "2026-12-28T06:25:00+05:30"
@@ -55,6 +56,7 @@ class SendAlertsTest(AlertTestBase):
 
     def test_each_message_arrives_and_says_what_the_contract_says(self):
         missions = {self.ferry.title: self.ferry}
+        packed = {"id": str(uuid4()), "text": "Tea", "ticked_for": "2026-12-27"}
         for case in CASES:
             message = case["message"]
             with self.subTest(message["kind"]), clock(DUE):
@@ -62,7 +64,15 @@ class SendAlertsTest(AlertTestBase):
                     title=message["title"]
                 )
                 Mission.objects.filter(pk=mission.pk).update(
-                    external_id=message["mission_id"]
+                    external_id=message["mission_id"],
+                    checklist=[
+                        packed,
+                        *(
+                            {"id": str(uuid4()), "text": text, "ticked_for": None}
+                            for text in message.get("not_ticked", [])
+                        ),
+                    ],
+                    chapter=self.create_chapter(message.get("not_ticked_count", 0) - 3),
                 )
                 if message["kind"] == "test":
                     url = reverse(
@@ -77,6 +87,33 @@ class SendAlertsTest(AlertTestBase):
                 self.run_at(DUE)
                 self.assertEqual(self.got()[-1], message)
         self.assertEqual(len(self.got()), len(CASES))
+
+    def create_chapter(self, items):
+        """With one thing that is packed, and so many that are not."""
+        ticks = ["2026-12-27", *[None] * max(items, 0)]
+        return Chapter.objects.create(
+            owner=self.user,
+            title="Lantern festival",
+            starts_on="2026-12-28",
+            checklist=[
+                {"id": str(uuid4()), "text": f"Thing {tick}", "ticked_for": tick}
+                for tick in ticks
+            ],
+        )
+
+    def test_a_tick_of_yesterday_says_nothing_about_today(self):
+        """On a mission that repeats, every turn has its own ticks."""
+        checklist = [
+            {"id": str(uuid4()), "text": text, "ticked_for": day}
+            for text, day in (("Ticket", "2026-12-27"), ("Coat", "2026-12-28"))
+        ]
+        with clock(MORNING):
+            Mission.objects.filter(pk=self.ferry.pk).update(
+                checklist=checklist, recurrence={"type": "daily", "every": 1}
+            )
+            self.put(self.item(self.ferry))
+        self.run_at(DUE)
+        self.assertEqual(self.got()[-1]["not_ticked"], ["Ticket"])
 
     def test_the_push_service_can_tell_who_sends_and_for_how_long(self):
         with clock(MORNING):

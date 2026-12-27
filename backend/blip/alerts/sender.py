@@ -59,7 +59,9 @@ class Sender:
 
     def try_again(self, alert_id, subscription_id):
         """The same as before, if everything is still as it was."""
-        alert = Alert.objects.select_related("mission", "owner").filter(pk=alert_id)
+        alert = Alert.objects.select_related("mission__chapter", "owner").filter(
+            pk=alert_id
+        )
         subscription = Subscription.objects.signed_in().filter(pk=subscription_id)
         alert, subscription = alert.first(), subscription.first()
         if alert is None or subscription is None or alert.is_stale():
@@ -83,7 +85,7 @@ def take_due():
     due = (
         Alert.objects.select_for_update(skip_locked=True, of=("self",))
         .filter(sent_at=None, at__lte=now)
-        .select_related("mission", "owner", "subscription")
+        .select_related("mission__chapter", "owner", "subscription")
         .order_by("at", "pk")
     )
     taken = []

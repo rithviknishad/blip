@@ -10,12 +10,12 @@ import {
 import { cn } from "@/lib/utils";
 import { ProgressLine } from "@/progress/ProgressLine";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { SettingsIcon } from "lucide-react";
+import { BookMarkedIcon, SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 /** All missions, as a sheet on phones. Packet 1G. */
 export function MissionListSheet() {
-  const { t } = useTranslation(["mission", "settings"]);
+  const { t } = useTranslation(["mission", "chapter", "settings"]);
   const navigate = useNavigate();
   const close = () => void navigate({ to: "/" });
 
@@ -23,6 +23,13 @@ export function MissionListSheet() {
     <main>
       <HudSheet label={t("mission:list_title")} onClose={close} tall>
         <SheetHeader title={t("mission:list_title")}>
+          <Link
+            to="/chapters"
+            aria-label={t("chapter:list_title")}
+            className={cn(buttonVariants({ variant: "icon" }), "focus-ring")}
+          >
+            <BookMarkedIcon aria-hidden />
+          </Link>
           <Link
             to="/settings"
             aria-label={t("settings:title")}

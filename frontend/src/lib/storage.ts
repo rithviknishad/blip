@@ -14,4 +14,5 @@ export const STORAGE_KEYS = {
   unlockAhead: "blip.unlock-ahead",
   sound: "blip.sound",
   vibration: "blip.vibration",
+  chapters: "blip.chapters",
 } as const;

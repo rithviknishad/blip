@@ -4,7 +4,11 @@
  */
 import { occursOn } from "@/engine/occurrence";
 import { addDays, mondayOf } from "@/engine/time";
-import type { EngineEvent, EngineMission } from "@/engine/types";
+import type {
+  ChapterMission,
+  EngineEvent,
+  EngineMission,
+} from "@/engine/types";
 import type { EventRead } from "@/types/event/event";
 import type { MissionKind } from "@/types/mission/mission";
 
@@ -13,6 +17,9 @@ export const POINTS: Record<MissionKind, number> = {
   exploration: 20,
   chore: 10,
 };
+
+/** What an optional mission of a chapter earns on top: nobody had to do it. */
+export const OPTIONAL_POINTS = 10;
 
 /** The first level takes this many points, and each one after it this many more. */
 const LEVEL_STEP = 100;
@@ -27,7 +34,12 @@ export type Completion = Pick<
 > & {
   /** Of the mission, which may be deleted by now. */
   kind: MissionKind;
+  /** Its chapter was complete without it. Missing in what an older app saved. */
+  optional?: boolean;
 };
+
+export const pointsFor = ({ kind, optional }: Completion) =>
+  POINTS[kind] + (optional ? OPTIONAL_POINTS : 0);
 
 /** The user's day, and the timezone that says when a day ends. */
 export interface Today {
@@ -59,20 +71,24 @@ export interface Progress {
 export function completionsOf(
   history: readonly Completion[],
   events: readonly EventRead[],
-  missions: readonly EngineMission[],
+  missions: readonly ChapterMission[],
 ): Completion[] {
   const undone = new Set(events.map(({ reverts }) => reverts));
   const known = new Set(history.map(({ command_id }) => command_id));
-  const kinds = new Map(missions.map(({ id, kind }) => [id, kind]));
+  const byId = new Map(missions.map((mission) => [mission.id, mission]));
   const since = events
     .filter(
       ({ verb, command_id }) => verb === "completed" && !known.has(command_id),
     )
-    .map((event) => ({
-      ...event,
-      // Finished and deleted before the server could say what it was.
-      kind: kinds.get(event.mission ?? "") ?? "chore",
-    }));
+    .map((event) => {
+      const mission = byId.get(event.mission ?? "");
+      return {
+        ...event,
+        // Finished and deleted before the server could say what it was.
+        kind: mission?.kind ?? "chore",
+        optional: Boolean(mission?.optional && mission.chapter),
+      };
+    });
   return [...history, ...since].filter(({ id }) => !undone.has(id));
 }
 
@@ -132,7 +148,8 @@ export function progressOf(
   let done_today = 0;
   let first = today.date;
 
-  for (const { mission, kind, occurrence_date, occurred_at } of completions) {
+  for (const completion of completions) {
+    const { mission, kind, occurrence_date, occurred_at } = completion;
     const day = dayOf(occurred_at);
     const own = finished.get(mission) ?? { dates: new Set(), last: day };
     // Told twice, such as by two devices: it was finished once.
@@ -140,7 +157,7 @@ export function progressOf(
     own.dates.add(occurrence_date);
     if (day > own.last) own.last = day;
     finished.set(mission, own);
-    points += POINTS[kind];
+    points += pointsFor(completion);
     days.add(day);
     if (day < first) first = day;
     if (day === today.date) done_today++;

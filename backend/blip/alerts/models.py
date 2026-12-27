@@ -11,6 +11,8 @@ from blip.world.models import Event
 
 # An alert that is later than this is not sent any more.
 MAX_LATE = timedelta(minutes=10)
+# So many open items of a checklist are named. Of the others, only the number is told.
+NAMED_ITEMS = 3
 
 
 class PushKey(models.Model):
@@ -157,6 +159,7 @@ class Alert(models.Model):
 
     def message(self):
         """What the browser gets. The app has the words for it."""
+        open_items = self.not_ticked()
         return {
             "kind": self.kind,
             "title": self.mission.title if self.mission else "",
@@ -164,4 +167,31 @@ class Alert(models.Model):
             "mission_id": str(self.mission.external_id) if self.mission else None,
             "occurrence_date": self.occurrence_date
             and self.occurrence_date.isoformat(),
+            **(
+                {
+                    "not_ticked": open_items[:NAMED_ITEMS],
+                    "not_ticked_count": len(open_items),
+                }
+                if open_items
+                else {}
+            ),
         }
+
+    def not_ticked(self):
+        """What is still open before it begins: of its own list, and its chapter's."""
+        if self.mission is None or self.kind not in ("starts", "opens"):
+            return []
+        repeats = self.mission.recurrence["type"] != "once"
+        turn = self.occurrence_date and self.occurrence_date.isoformat()
+        own = [
+            item["text"]
+            for item in self.mission.checklist
+            # On a repeating mission, a tick counts for one turn only.
+            if (item["ticked_for"] != turn if repeats else item["ticked_for"] is None)
+        ]
+        chapter = self.mission.chapter
+        return own + [
+            item["text"]
+            for item in (chapter.checklist if chapter else [])
+            if item["ticked_for"] is None
+        ]

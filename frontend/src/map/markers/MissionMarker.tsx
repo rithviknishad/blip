@@ -6,6 +6,8 @@ import { useState, type AnimationEvent } from "react";
 interface MissionMarkerProps {
   mission: WorldMission;
   selected: boolean;
+  /** It steps back for the chapter in focus. */
+  back?: boolean;
   /** How many times the mission has landed on the map so far. */
   landed: number;
   /** How many times the mission has stopped being locked so far. */
@@ -17,6 +19,7 @@ interface MissionMarkerProps {
 export function MissionMarker({
   mission,
   selected,
+  back = false,
   landed,
   unlocked,
   onSelect,
@@ -53,7 +56,7 @@ export function MissionMarker({
       onAnimationEnd={onAnimationEnd}
       className={cn(
         "mk-wrap",
-        selected && "sel",
+        selected ? "sel" : back && "back",
         drop && "drop",
         unlock && "unlock",
       )}

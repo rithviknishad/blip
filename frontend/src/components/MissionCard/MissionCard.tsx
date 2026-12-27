@@ -1,6 +1,7 @@
 import { cardSlotAtom } from "@/atoms/hud";
 import { mapInsetsAtom } from "@/atoms/map";
 import { directionsUrl } from "@/commands";
+import { Checklist } from "@/components/Checklist/Checklist";
 import { LoadFailed } from "@/components/Common/LoadFailed";
 import { MissionIcon } from "@/components/Common/MissionIcon";
 import { heightOf } from "@/components/Hud/useReach";
@@ -10,6 +11,7 @@ import { useMissionActions } from "@/components/MissionCard/useMissionActions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { shownItems } from "@/engine/checklist";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { distanceText } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -123,7 +125,7 @@ function CardShell({
 
 /** Everything the card shows about one mission that the world has. */
 function Detail({ mission, world }: { mission: WorldMission; world: World }) {
-  const { t } = useTranslation(["mission", "hud"]);
+  const { t } = useTranslation(["mission", "hud", "chapter"]);
   const navigate = useNavigate();
   const actions = useMissionActions(mission, world);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -165,6 +167,13 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
   const remove = async () => {
     if (await actions.remove()) void navigate({ to: "/" });
   };
+
+  const chapter = world.chapters.find(({ id }) => id === mission.chapter);
+  const items = shownItems(
+    mission,
+    mission.derived,
+    world.local_now.slice(0, 10),
+  );
 
   const blocker = waitingFor[0];
   const blockerTitle =
@@ -279,6 +288,18 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
             {mission.title}
           </h2>
           <p className="sub">{parts.join(", ")}</p>
+          {chapter && (
+            <p className="sub">
+              <Link
+                to="/chapters/$chapterId"
+                params={{ chapterId: chapter.id }}
+                className="relative rounded-sm font-medium wrap-anywhere text-ink focus-ring before:absolute before:-inset-x-2 before:-inset-y-3 hover:underline"
+              >
+                {chapter.title}
+              </Link>
+              {mission.optional && `, ${t("chapter:optional_after")}`}
+            </p>
+          )}
         </div>
         <CloseLink />
       </header>
@@ -293,6 +314,13 @@ function Detail({ mission, world }: { mission: WorldMission; world: World }) {
         <StateIcon aria-hidden />
         <span>{t(line.key, line.values)}</span>
       </p>
+      {items.length > 0 && (
+        <Checklist
+          owner={{ mission_id: mission.id }}
+          items={items}
+          heading="h3"
+        />
+      )}
       {(mainAction || others) && (
         <div className="acts">
           {mainAction}

@@ -45,4 +45,8 @@ export interface AlertMessage {
   about: LocalDateTime;
   mission_id: string | null;
   occurrence_date: string | null;
+  /** The first open items of its checklist and its chapter's. Missing when none is. */
+  not_ticked?: string[];
+  /** How many there are in all. */
+  not_ticked_count?: number;
 }

@@ -4,6 +4,8 @@ import {
   worldOf,
 } from "@/components/MissionCard/fixtures";
 import { groupMissions } from "@/components/MissionList/groups";
+import type { MissionKind } from "@/types/mission/mission";
+import type { World } from "@/world/types";
 import { describe, expect, it } from "vitest";
 
 const titles = (groups: ReturnType<typeof groupMissions>) =>
@@ -121,5 +123,29 @@ describe("groupMissions", () => {
       ["group_now", ["Main"]],
     ]);
     expect(groupMissions(world, ["main", "chore", "exploration"])).toEqual([]);
+  });
+
+  it("puts what is left of the chapter in focus before the rest of the day", () => {
+    const inChapter = (...args: Parameters<typeof missionOf>) => ({
+      ...missionOf(...args),
+      chapter: "trip",
+    });
+    const missions = [
+      missionOf("1", "Ferry", derivedOf("overdue")),
+      inChapter("2", "Lunch", derivedOf("locked")),
+      inChapter("3", "Arrive", derivedOf("available")),
+      inChapter("4", "Pack", derivedOf("done")),
+      { ...missionOf("5", "Box", derivedOf("available")), chapter: "move" },
+    ];
+    const trip = { id: "trip" } as World["focus"];
+    const grouped = (hidden: MissionKind[] = []) =>
+      titles(groupMissions({ ...worldOf(missions), focus: trip }, hidden));
+    expect(grouped()).toEqual([
+      ["group_chapter", ["Arrive", "Lunch"]],
+      ["group_now", ["Ferry", "Box"]],
+      ["group_done", ["Pack"]],
+    ]);
+    // Its name stays, because it is the way to it.
+    expect(grouped(["main"])).toEqual([["group_chapter", []]]);
   });
 });

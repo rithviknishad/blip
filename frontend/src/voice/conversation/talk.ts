@@ -138,6 +138,14 @@ function deleteQuestion({ commands }: ConfirmRequest, world: World) {
     const title = mission?.title ?? thisOne;
     return i18n.t("director:confirm_delete", { title });
   }
+  if (name === "delete_chapter") {
+    const chapter = world.chapters.find(({ id }) => id === args.chapter_id);
+    const ask = i18n.t("chapter:delete_ask", {
+      title: chapter?.title ?? thisOne,
+    });
+    const body = args.with_missions ? "delete_body_all" : "delete_body";
+    return `${ask} ${i18n.t(`chapter:${body}`)}`;
+  }
   if (name !== "delete_place") return null;
   const place = world.places.find(({ id }) => id === args.place_id);
   const count = world.missions.filter((m) => m.place === args.place_id).length;

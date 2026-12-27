@@ -1,22 +1,21 @@
 import { hiddenKindsAtom } from "@/atoms/hud";
-import { LoadFailed } from "@/components/Common/LoadFailed";
-import { MissionIcon } from "@/components/Common/MissionIcon";
 import {
-  statusLine,
-  type StatusLine,
-} from "@/components/MissionCard/statusLine";
-import { groupMissions } from "@/components/MissionList/groups";
+  ProgressBar,
+  useProgressText,
+} from "@/components/Chapter/ChapterProgress";
+import { LoadFailed } from "@/components/Common/LoadFailed";
+import { statusLine } from "@/components/MissionCard/statusLine";
+import { groupMissions, type GroupKey } from "@/components/MissionList/groups";
+import { MissionRow } from "@/components/MissionList/MissionRow";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { distanceText } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { useDistanceTo } from "@/map/route/wayAtom";
 import { queries } from "@/Utils/request/queries";
-import type { WorldMission } from "@/world/types";
+import type { WorldChapter } from "@/world/types";
 import { useWorld } from "@/world/useWorld";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
+import { ChevronRightIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export interface MissionListProps {
@@ -64,7 +63,11 @@ export function MissionList({ selectedId }: MissionListProps) {
   return groups.map(({ key, missions }) => (
     <section key={key} aria-labelledby={`group-${key}`}>
       <h2 id={`group-${key}`} className="group">
-        {t(key)}
+        {key === "group_chapter" && world.focus ? (
+          <ChapterLink chapter={world.focus} />
+        ) : (
+          t(key as Exclude<GroupKey, "group_chapter">)
+        )}
       </h2>
       <ul>
         {missions.map((mission) => (
@@ -81,35 +84,23 @@ export function MissionList({ selectedId }: MissionListProps) {
   ));
 }
 
-/** One row. The list works out the status line, so a row needs no world. */
-function MissionRow({
-  mission,
-  line,
-  selected,
-}: {
-  mission: WorldMission;
-  line: StatusLine;
-  selected: boolean;
-}) {
-  const { t } = useTranslation("mission");
-  const distance = useDistanceTo()(mission.place_read, mission.distance_m);
+/** The chapter in focus, over what is left of it. */
+function ChapterLink({ chapter }: { chapter: WorldChapter }) {
+  const progressText = useProgressText();
   return (
     <Link
-      to="/missions/$missionId"
-      params={{ missionId: mission.id }}
-      aria-current={selected ? "page" : undefined}
-      className={cn("row focus-ring active:bg-hud-press", selected && "on")}
+      to="/chapters/$chapterId"
+      params={{ chapterId: chapter.id }}
+      className="-mx-2 grid min-h-11 content-center gap-1.5 rounded-md px-2 py-1.5 focus-ring hover:bg-hud-raised"
     >
-      <MissionIcon
-        kind={mission.kind}
-        status={mission.derived.status}
-        title={mission.title}
-      />
-      <span className="g">
-        <span className="n">{mission.title}</span>
-        <span className="s">{t(line.key, line.values)}</span>
+      <span className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-md text-ink">
+          {chapter.title}
+        </span>
+        <span className="flex-none font-normal">{progressText(chapter)}</span>
+        <ChevronRightIcon aria-hidden className="size-4 flex-none" />
       </span>
-      {distance !== null && <span className="d">{distanceText(distance)}</span>}
+      <ProgressBar chapter={chapter} />
     </Link>
   );
 }
