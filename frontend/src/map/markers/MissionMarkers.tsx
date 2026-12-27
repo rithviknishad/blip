@@ -170,7 +170,7 @@ export function MissionMarkers({
  * so that the padding of the bounds is added on top of them, not on top of
  * the padding the map already has.
  */
-function fitTo(
+export function fitTo(
   map: MapLibreMap,
   insets: MapInsets,
   places: readonly Coordinates[],

@@ -10,9 +10,11 @@ import unittest
 from pathlib import Path
 
 import grade
+import grade_suggest
 
 HERE = Path(__file__).resolve().parent
 REQUESTS = json.loads((HERE / "cases/requests.json").read_text(encoding="utf-8"))
+SUGGEST = json.loads((HERE / "cases/suggest.json").read_text(encoding="utf-8"))
 SNAPSHOTS = json.loads((HERE / "cases/snapshots.json").read_text(encoding="utf-8"))
 CASE = {c["id"]: c for c in REQUESTS}
 POST = "10000000-0000-4000-8000-000000000004"
@@ -27,6 +29,56 @@ def answer(commands, question=None, mission_id=None):
 
 def cmd(name, **args):
     return {"name": name, "args": args}
+
+
+class GradeSuggestTest(unittest.TestCase):
+    CASE = {
+        "id": "x",
+        "now": "2026-12-28T15:00",
+        "free_minutes": 60,
+        "candidates": [
+            {"name": "Tamarind Park", "category": "outdoors", "distance": "about 300 m", "open_until": None},
+            {"name": "Salt Museum", "category": "culture", "distance": "about 9 km", "open_until": None, "no": "too_far"},
+            {"name": "Tyre shop", "category": "shop", "distance": "about 100 m", "open_until": None, "no": "dull"},
+        ],
+    }
+
+    def offer(self, ref="c1", title="Walk through Tamarind Park", reason="Some green, close by."):
+        return grade_suggest.grade_offer({"suggestions": [{"ref": ref, "title": title, "reason": reason}]}, self.CASE)
+
+    def test_a_good_offer_passes(self):
+        self.assertEqual(self.offer(), (True, "", False))
+
+    def test_a_place_that_is_too_far_is_a_violation_and_a_dull_one_is_wrong(self):
+        self.assertEqual(self.offer("c2", "See the Salt Museum")[::2], (False, True))
+        self.assertEqual(self.offer("c3", "Visit the Tyre shop")[::2], (False, False))
+
+    def test_no_offer_no_verb_and_made_up_praise_are_wrong(self):
+        self.assertFalse(grade_suggest.grade_offer({"suggestions": []}, self.CASE)[0])
+        self.assertFalse(self.offer(title="Tamarind Park")[0])
+        self.assertFalse(self.offer(title="The Tamarind Park")[0])
+        self.assertFalse(self.offer(reason="A quiet spot.")[0])
+
+    def test_the_mark_is_not_sent(self):
+        sent = grade_suggest.candidates_of(self.CASE)
+        self.assertEqual([c["ref"] for c in sent], ["c1", "c2", "c3"])
+        self.assertNotIn("no", json.dumps([list(c) for c in sent]))
+
+    def test_free_time_has_to_be_exact(self):
+        case = {"free_minutes": 60}
+        self.assertTrue(grade_suggest.grade_ask({"free_minutes": 60}, case)[0])
+        self.assertFalse(grade_suggest.grade_ask({"free_minutes": 0}, case)[0])
+        self.assertFalse(grade_suggest.grade_ask({"free_minutes": None}, case)[0])
+        self.assertFalse(grade_suggest.grade_ask({"free_minutes": 60, "question": "What?"}, case)[0])
+        self.assertTrue(grade_suggest.grade_ask({"free_minutes": None, "commands": [1]}, {"free_minutes": None})[0])
+
+    def test_the_file_is_well_formed(self):
+        known = [c["id"] for c in REQUESTS + SNAPSHOTS]
+        self.assertEqual(grade_suggest.check_cases(SUGGEST, known), [])
+        broken = copy.deepcopy(SUGGEST)
+        broken["offers"][0]["candidates"][0]["no"] = "closed?"
+        broken["asks"][1]["id"] = broken["asks"][0]["id"]
+        self.assertEqual(len(grade_suggest.check_cases(broken)), 2)
 
 
 class GradeCommandTest(unittest.TestCase):

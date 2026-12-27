@@ -8,6 +8,7 @@ import {
   SheetHeader,
 } from "@/components/ui/hud-sheet";
 import { cn } from "@/lib/utils";
+import { ProgressLine } from "@/progress/ProgressLine";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +33,7 @@ export function MissionListSheet() {
         </SheetHeader>
         <SheetBody>
           <ConnectionNote />
+          <ProgressLine />
           <MissionList selectedId={null} />
         </SheetBody>
         <SheetFooter>

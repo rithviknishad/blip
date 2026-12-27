@@ -30,12 +30,17 @@ STATUS_WINDOW = timedelta(days=40)
 class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
     database_model = Event
     pydantic_read_model = EventReadSpec
+    # Whether this list is for adding things up, not for reading what is new.
+    counted = False
 
     def get_queryset(self):
         events = AuthorizationController.call("get_events", self.request.user)
         if self.action == "list":
             events = self.filter_events(events)
         links = events.select_related("mission", "place", "reverts")
+        if self.counted:
+            # New ones come last, so no page changes while the next one is loaded.
+            return links.order_by("occurred_at", "id")
         return links.order_by("-occurred_at", "-id")
 
     def filter_events(self, events):
@@ -52,7 +57,17 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
         if spec.for_status:
             recent = Q(occurred_at__gte=timezone.now() - STATUS_WINDOW)
             events = events.filter(recent | Q(mission__recurrence__type="once"))
+        if spec.counted:
+            self.counted = True
+            events = events.filter(reverted_by=None).exclude(verb=EventVerb.undone)
         return events
+
+    def serialize_list(self, instance):
+        event = super().serialize_list(instance)
+        if self.counted:
+            # The client cannot look up the kind of a mission that was deleted.
+            event["kind"] = instance.mission.kind if instance.mission else None
+        return event
 
     @extend_schema(
         parameters=[
@@ -69,10 +84,16 @@ class EventViewSet(CommandMixin, ListMixin, BaseViewSet):
                 description="Only what can still change a status: the last 40 days, "
                 "and everything about missions that happen once.",
             ),
+            OpenApiParameter(
+                "counted",
+                OpenApiTypes.BOOL,
+                description="Only what was not undone, oldest first. Each event also "
+                "has the `kind` of its mission, which may be deleted by now.",
+            ),
         ]
     )
     def list(self, request, *args, **kwargs):
-        """Newest first."""
+        """Newest first, except with `counted`."""
         return super().list(request, *args, **kwargs)
 
     @extend_schema(request=UndoSpec, responses=UndoResultSpec)

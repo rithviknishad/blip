@@ -1,4 +1,5 @@
 import { plainNext } from "@/ai/plainNext";
+import { SideMissions } from "@/ai/side-missions/SideMissions";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapInsetsAtom, pickingAtom } from "@/atoms/map";
 import { positionAtom } from "@/atoms/position";
@@ -48,6 +49,7 @@ export function WorldLayer() {
           })
         }
       />
+      <SideMissions />
       <NavLayer target={target} />
       <Arrivals />
     </>

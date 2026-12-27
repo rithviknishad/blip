@@ -8,10 +8,11 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from blip.ai.checks import OPEN, check_brief, check_command, check_suggest
-from blip.ai.prompting import suggest_message, user_message
-from blip.ai.schemas import BRIEF_SCHEMA, COMMAND_SCHEMA, SUGGEST_SCHEMA
+from blip.ai.checks import OPEN, check_brief, check_command
+from blip.ai.prompting import user_message
+from blip.ai.schemas import BRIEF_SCHEMA, COMMAND_SCHEMA
 from blip.ai.service import ask
+from blip.ai.side_missions import choose
 from blip.ai.spec import (
     AIBriefReadSpec,
     AIBriefRequestSpec,
@@ -54,7 +55,6 @@ def check_real_dates(snapshot, candidates=()):
 
 COMMAND_PROMPT = (PROMPTS / "command.md").read_text(encoding="utf-8")
 BRIEF_PROMPT = (PROMPTS / "brief.md").read_text(encoding="utf-8")
-SUGGEST_PROMPT = (PROMPTS / "suggest.md").read_text(encoding="utf-8")
 
 
 # A failed request rolls back its transaction, so a paid call must not be in one.
@@ -113,16 +113,7 @@ class AISuggestView(APIView):
             raise InvalidFieldError("Use each ref once.", loc=["candidates"])
         if settings.BLIP_TEXT_PROVIDER == "off":
             raise ProviderUnavailableError
-        answer = ask(
-            request.user,
-            "suggest",
-            SUGGEST_PROMPT,
-            suggest_message(spec),
-            SUGGEST_SCHEMA,
-            lambda data: check_suggest(data, spec),
-            think=False,
-        )
-        return Response(answer.model_dump(mode="json"))
+        return Response(choose(request.user, spec).model_dump(mode="json"))
 
 
 class AIStatusView(APIView):

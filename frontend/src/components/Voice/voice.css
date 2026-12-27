@@ -63,6 +63,27 @@
     white-space: normal;
   }
 
+  /* "That's it". White, as every main button is, and where the microphone was. */
+  .voice .send {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--tap-main);
+    height: var(--tap-main);
+    margin-left: 4px;
+    border-radius: var(--radius-md);
+    background: var(--ink);
+    color: var(--hud);
+    animation: rise var(--t-fast) var(--ease-out);
+  }
+  .voice .send:active {
+    transform: scale(0.95);
+  }
+  .voice .send svg {
+    width: 22px;
+    height: 22px;
+  }
+
   /* In the place of the microphone, and in its colours. */
   .wave {
     flex: none;

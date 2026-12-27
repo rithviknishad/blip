@@ -108,6 +108,14 @@ class SuggestChecksTest(SimpleTestCase):
         self.assert_refused(offer(reason="Good for a Monday."))
         self.assert_refused(offer(reason="It is gone tomorrow."))
 
+    def test_what_a_place_is_like_is_made_up_unless_it_is_its_name(self):
+        for reason in ("A quiet cup.", "Famous for its view.", "The best coffee."):
+            with self.subTest(reason):
+                self.assert_refused(offer(reason=reason))
+        cove = {**PARK, "name": "Quiet Cove"}
+        request = AISuggestRequestSpec.model_validate(body(candidates=[cove]))
+        check_suggest(answer(offer(title="Walk to Quiet Cove")), request)
+
     def test_a_reason_is_at_most_110_characters(self):
         self.check(offer(reason="x" * 110))
         self.assert_refused(offer(reason="x" * 111))
@@ -184,6 +192,42 @@ class SuggestRouteTest(BlipAPITestBase):
                     self.assertEqual(response.data["errors"][0]["loc"], loc)
                 self.assertEqual(provider.calls, [])
 
+    def asked_about(self, candidates, **changes):
+        """The refs that reach the AI."""
+        provider = ScriptedTextProvider([answer()])
+        response = self.post(provider, body(candidates=candidates, **changes))
+        self.assertEqual(response.data, answer())
+        if not provider.calls:
+            return []
+        message = provider.calls[0]["messages"][0].content
+        return [c["ref"] for c in candidates if f'"ref":"{c["ref"]}"' in message]
+
+    def test_what_is_too_far_never_reaches_the_ai(self):
+        ways = {"c1": "about 900 m", "c2": "about 1 km", "c3": "about 2 km", "c4": None}
+        candidates = [
+            {**PARK, "ref": ref, "distance": way} for ref, way in ways.items()
+        ]
+        self.assertEqual(self.asked_about(candidates), ["c1", "c2", "c4"])
+        self.assertEqual(self.asked_about(candidates, free_minutes=30), ["c4"])
+        self.assertEqual(self.asked_about(candidates, free_minutes=120), [*ways])
+
+    def test_what_closes_too_soon_never_reaches_the_ai(self):
+        # It is 6:20, and 300 m are about four minutes. Then twenty minutes to stay.
+        ends = {"c1": "06:44", "c2": "06:45", "c3": "06:10"}
+        candidates = [
+            {**CAFE, "ref": ref, "open_until": f"2026-12-28T{end}"}
+            for ref, end in ends.items()
+        ]
+        self.assertEqual(self.asked_about(candidates), ["c2"])
+
+    def test_a_place_that_an_open_mission_leads_to_never_reaches_the_ai(self):
+        jetty = {**PARK, "name": "Harbour ferry jetty"}
+        self.assertEqual(self.asked_about([jetty, CAFE]), ["c2"])
+
+    def test_nothing_is_paid_when_nothing_can_fit(self):
+        self.assertEqual(self.asked_about([{**PARK, "distance": "about 9 km"}]), [])
+        self.assertFalse(AIUsage.objects.exists())
+
     @override_settings(BLIP_TEXT_PROVIDER="off")
     def test_off_gives_503(self):
         provider = ScriptedTextProvider([])
@@ -192,9 +236,7 @@ class SuggestRouteTest(BlipAPITestBase):
 
 
 class SuggestForAgentsTest(AccessTokenTestBase):
-    def test_the_routes_are_closed_to_a_key(self):
+    def test_the_route_is_closed_to_a_key(self):
         key = self.make()["token"]
         response = self.ask(key, "post", reverse("ai-suggest"), body())
-        self.assertEqual(response.status_code, 403)
-        response = self.ask(key, url=reverse("place-nearby") + "?near=9.98,76.28")
         self.assertEqual(response.status_code, 403)

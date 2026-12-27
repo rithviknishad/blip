@@ -1,5 +1,3 @@
-from enum import StrEnum
-
 from pydantic import Field
 
 from blip.world.resources.base import Spec
@@ -17,20 +15,3 @@ class PlaceSearchResultSpec(Spec):
 
 class PlaceSearchReadSpec(Spec):
     results: list[PlaceSearchResultSpec] = Field(max_length=8)
-
-
-class NearbyKind(StrEnum):
-    """What may be a side mission."""
-
-    park = "park"
-    viewpoint = "viewpoint"
-    cafe = "cafe"
-    museum = "museum"
-    market = "market"
-
-
-MAX_NEARBY = 20
-
-
-class PlacesNearbyReadSpec(Spec):
-    results: list[PlaceSearchResultSpec] = Field(max_length=MAX_NEARBY)

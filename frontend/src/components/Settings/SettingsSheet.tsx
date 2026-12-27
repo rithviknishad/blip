@@ -1,3 +1,4 @@
+import { noticingAtom } from "@/ai/side-missions/memory";
 import { mapThemeSettingAtom, type MapTheme } from "@/atoms/map";
 import { aiOnAtom, startFlatAtom } from "@/atoms/settings";
 import { ConnectionNote } from "@/components/Common/ConnectionNote";
@@ -21,6 +22,7 @@ import userApi from "@/types/user/userApi";
 import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import { callApi } from "@/Utils/request/query";
+import { useWaiting } from "@/Utils/request/waiting";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAtom } from "jotai";
@@ -47,10 +49,11 @@ function zonesWith(saved: string): string[] {
 
 /** Look, timezone, AI and signing out. Packet 1M. */
 export function SettingsSheet() {
-  const { t } = useTranslation(["settings", "agents", "common"]);
+  const { t } = useTranslation(["settings", "agents", "suggest", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
+  const waiting = useWaiting();
   const ids = { look: useId(), timezone: useId(), ai: useId() };
   const [askSignOut, setAskSignOut] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -60,6 +63,7 @@ export function SettingsSheet() {
   const [look, setLook] = useAtom(mapThemeSettingAtom);
   const [startFlat, setStartFlat] = useAtom(startFlatAtom);
   const [aiOn, setAiOn] = useAtom(aiOnAtom);
+  const [noticing, setNoticing] = useAtom(noticingAtom);
 
   const { data: me } = useQuery(queries.me());
   // With AI off the app asks nothing of the AI, so no status request either.
@@ -77,6 +81,7 @@ export function SettingsSheet() {
 
   const leave = async () => {
     left.current = true;
+    await waiting.discard();
     await signOut();
     await navigate({ to: "/login", replace: true });
   };
@@ -124,7 +129,7 @@ export function SettingsSheet() {
       <HudSheet label={t("title")} tall onClose={close}>
         <SheetHeader title={t("title")} />
         <SheetBody>
-          <ConnectionNote />
+          <ConnectionNote cannot={t("common:connection.no_settings")} />
 
           <div className="grid pt-1.5">
             <section data-row aria-labelledby={ids.look} className={block}>
@@ -172,6 +177,21 @@ export function SettingsSheet() {
                 />
               </div>
               <p className="text-sm text-ink-soft">{t("privacy")}</p>
+              {aiOn && (
+                <div className={inline}>
+                  <span className="grid min-w-0 gap-0.5">
+                    <span>{t("suggest:setting")}</span>
+                    <span className="text-sm text-ink-soft">
+                      {t("suggest:setting_hint")}
+                    </span>
+                  </span>
+                  <Switch
+                    aria-label={t("suggest:setting")}
+                    checked={noticing}
+                    onCheckedChange={setNoticing}
+                  />
+                </div>
+              )}
             </section>
 
             <div data-row className={block}>
@@ -259,6 +279,13 @@ export function SettingsSheet() {
               <AlertDialogTitle>{t("sign_out")}</AlertDialogTitle>
               <AlertDialogDescription>
                 {t("sign_out_all")}
+                {waiting.count > 0 && (
+                  <span className="mt-2 block text-warn">
+                    {t("common:connection.sign_out_loses", {
+                      count: waiting.count,
+                    })}
+                  </span>
+                )}
               </AlertDialogDescription>
               <AlertDialogFooter>
                 <Button

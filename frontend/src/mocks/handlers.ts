@@ -487,7 +487,13 @@ export function createHandlers(db: MockDb): HttpHandler[] {
             (!since || Date.parse(event.occurred_at) >= Date.parse(since)) &&
             (searchParams.get("for_status") !== "true" || countsNow(event)),
         );
-      return list(call, events);
+      if (searchParams.get("counted") !== "true") return list(call, events);
+      const counted = events
+        .filter(({ id, verb }) => verb !== "undone" && !db.isUndone(id))
+        .map((event) => ({ ...event, kind: db.kindOf(event.mission) }))
+        .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
+      // `list` turns them around: the newest first is what it is for.
+      return list(call, counted.toReversed());
     }),
     command("post", "event/:id/undo/", async ({ id, request }, info) => {
       const { scope } = await read(request, bodies.undo);
@@ -536,6 +542,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         question: null,
         options: [],
         mission_id: null,
+        free_minutes: null,
       };
       return { body: reply };
     }),
@@ -551,6 +558,17 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         order,
       };
       return { body: brief };
+    }),
+    route("post", "ai/suggest/", async ({ request }) => {
+      const { candidates } = await read(request, bodies.aiSuggest);
+      const queued = nextQueued("blip.mock.ai.suggest");
+      if (queued) return queued;
+      const suggestions = candidates.slice(0, 3).map(({ ref, name }) => ({
+        ref,
+        title: `Take a walk to ${name}`,
+        reason: "Close enough for a short walk.",
+      }));
+      return { body: { suggestions } };
     }),
     route("get", "ai/status/", () => ({
       body: {

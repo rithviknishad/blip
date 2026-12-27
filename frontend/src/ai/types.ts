@@ -84,4 +84,6 @@ export interface DirectorReply {
   options: string[];
   /** The mission that `reply` is about. The app opens it. */
   mission_id: string | null;
+  /** They have time to spare: the minutes they said, or 0 when they said none. */
+  free_minutes: number | null;
 }

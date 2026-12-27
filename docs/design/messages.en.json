@@ -1,5 +1,9 @@
 {
   "_note": "Exact wording for every message. Each top-level key is a feature file in frontend/public/locale/en/. {{x}} is filled in. Sentence case, short, no jargon, no blame. The AI is called Blip on screen.",
+  "common": {
+    "connection": { "offline": "Offline.", "later": "Changes are sent later.", "waiting_one": "1 change will be sent.", "waiting_other": "{{count}} changes will be sent.", "no_answers": "Blip can't answer now.", "no_search": "Search needs a connection.", "no_settings": "The timezone and signing out need a connection.", "sign_out_loses_one": "1 change was not sent yet. Signing out throws it away.", "sign_out_loses_other": "{{count}} changes were not sent yet. Signing out throws them away." },
+    "lost": { "notice_one": "A change didn't go through and was taken back: {{what}}.", "notice_other": "{{count}} changes didn't go through and were taken back: {{what}}.", "created": "new \"{{title}}\"", "updated": "changes to \"{{title}}\"", "deleted": "deleting \"{{title}}\"", "started": "starting \"{{title}}\"", "arrived": "arriving for \"{{title}}\"", "completed": "finishing \"{{title}}\"", "skipped": "skipping \"{{title}}\"", "undone": "undoing \"{{title}}\"" }
+  },
   "map": {
     "me": "You", "switch_2d": "Switch to 2D", "switch_3d": "Switch to 3D", "go_to_me": "Go to me",
     "loading": "Opening the map", "load_failed": "The map didn't load. Your missions still work.", "retry": "Try again",
@@ -9,7 +13,7 @@
     "all_clear": "All clear", "now": "Now", "until": "Until {{time}}", "open": "Open", "overdue": "Overdue", "all_missions": "All missions",
     "main": "Main", "chores": "Chores", "explore": "Explore", "left": "{{kind}}, {{count}} left",
     "mission_complete": "Mission complete", "unlocked": "Unlocked: {{title}}", "undo": "Undo", "undone": "Undone",
-    "offline": "Offline. Changes need a connection.", "offline_plain_next": "Next: {{title}}, {{time}}", "plain_now": "Now: {{title}}", "plain_overdue": "Overdue: {{title}}", "server_unreachable": "Can't reach Blip. Check that your private network is on.",
+    "offline_plain_next": "Next: {{title}}, {{time}}", "plain_now": "Now: {{title}}", "plain_overdue": "Overdue: {{title}}", "server_unreachable": "Can't reach Blip. Check that your private network is on.",
     "empty_title": "A fresh map", "empty_body": "Tell me one thing you need to do, and where.", "empty_example": "Post the parcel tomorrow after four"
   },
   "mission": {
@@ -23,6 +27,9 @@
     "error_title": "Give it a name.", "error_due": "The due date is before the start.", "error_cycle": "\"{{title}}\" already waits for this one.", "error_save": "That didn't save. Your changes are still here.",
     "delete_ask": "Delete \"{{title}}\"?", "delete_body": "You can undo this from the notice that follows.", "delete_yes": "Delete mission", "keep": "Keep it"
   },
+  "progress": {
+    "level": "Level {{level}}", "into_level": "{{into_level}} of {{points}} points", "to_next": "{{count}} points to level {{level}}", "streak_one": "1-day streak", "streak_other": "{{count}}-day streak", "week": "This week", "streak_now": "Streak", "streak_best": "Best streak", "days_one": "1 day", "days_other": "{{count}} days"
+  },
   "director": {
     "bar_label": "Tell me what to do", "send": "Send", "thinking": "Thinking", "added_one": "On the map.", "added_many": "{{count}} missions on the map.", "days_set_one": "{{title}}: 1 day set.", "days_set_other": "{{title}}: {{count}} days set.",
     "confirm_delete": "Delete \"{{title}}\"?", "confirm_yes": "Yes, delete", "confirm_no": "No", "confirm_add": "Add \"{{title}}\"", "confirm_skip": "Skip \"{{title}}\"", "confirm_complete": "Mark \"{{title}}\" done", "confirm_start": "Start \"{{title}}\"", "confirm_save_place": "Save the place \"{{name}}\"", "confirm_undo": "Undo the last change", "confirm_changes": "Make {{count}} changes?", "confirm_changes_yes": "Make them", "confirm_days_one": "The time of 1 day", "confirm_days_other": "The times of {{count}} days", "confirm_many": "Change {{count}} missions?", "confirm_many_yes": "Change them",
@@ -30,6 +37,9 @@
     "where_is": "Where is \"{{title}}\"?", "when_is": "When is \"{{title}}\"?", "nowhere_special": "Nowhere special", "drop_pin": "Drop a pin",
     "not_understood": "I didn't get that. Try a task and a place.", "failed": "That didn't go through. Your words are still here.", "off": "Blip's AI is off. Add missions by form.", "add_by_form": "Add by form", "limit": "This month's AI budget is used up. It resets on {{date}}.",
     "brief_loading": "Reading your day", "brief_none": "Nothing left today. The map is yours."
+  },
+  "suggest": {
+    "found_one": "A side mission nearby: {{name}}, {{distance}} away.", "found_other": "{{count}} side missions nearby. The closest is {{name}}, {{distance}} away.", "found_somewhere_one": "A side mission nearby: {{name}}.", "found_somewhere_other": "{{count}} side missions nearby, such as {{name}}.", "or_one": "{{title}}, or a side mission nearby.", "or_other": "{{title}}, or one of {{count}} side missions nearby.", "none": "I found nothing nearby that fits your time.", "no_position": "I can't see where you are, so I can't look nearby.", "list": "Side missions nearby", "away": "{{distance}} away", "add": "Add", "not_now": "Not now", "plain_title": "Visit {{name}}", "plain_reason": "It's close, and open now.", "setting": "Offer side missions", "setting_hint": "When you're free, at most 3 times a day."
   },
   "voice": {
     "talk": "Talk to Blip", "listening": "Listening", "heard_nothing": "I didn't hear anything.", "heard_other": "I hear you. I'll put it in English.", "stop": "Stop", "send_now": "That's it", "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.", "type_instead": "Type instead", "offline": "Voice needs a connection. Typing works when you're back online.", "failed": "Voice dropped out. Try again, or type it.", "speaking": "Blip is talking. Tap to interrupt."

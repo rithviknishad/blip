@@ -4,7 +4,9 @@
  * layout places and lifts this part (AppLayout). Packet 1K.
  */
 import type { Answer } from "@/ai/director";
+import { AskNearby } from "@/ai/side-missions/AskNearby";
 import { barTextAtom } from "@/atoms/hud";
+import { useConnectionLine } from "@/components/Common/ConnectionNote";
 import {
   firstOfNextMonth,
   useAiMode,
@@ -29,6 +31,9 @@ import {
 import { useTranslation } from "react-i18next";
 
 const SUGGESTIONS = 3;
+/** As high as any other target, without making the line higher. */
+const INLINE_LINK =
+  "-my-3.5 mr-2 inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring";
 
 interface CommandBarProps {
   /** A sheet is open. It says itself why nothing can be saved. */
@@ -111,12 +116,12 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
     off_by_you: t("director:off_by_you"),
     off: t("director:off"),
     limit: t("director:limit", { date: firstOfNextMonth(world.local_now) }),
-    offline: t("hud:offline"),
-    unreachable: t("hud:server_unreachable"),
   } as const;
+  const connection = useConnectionLine(t("common:connection.no_answers"));
+  const connected = mode !== "offline" && mode !== "unreachable";
+  const aiOff = connected && mode !== "on" ? offLine[mode] : null;
   // While a sheet is open beside the map, the sheet already says it: one notice, never two.
-  const showOffLine = mode !== "on" && !inSheet;
-  const reachable = mode !== "offline" && mode !== "unreachable";
+  const line = inSheet ? "" : [connection, aiOff].filter(Boolean).join(" ");
 
   // Focus that moves inside the bar keeps the suggestions, so Tab and VoiceOver can reach them.
   const leaveBar = (event: FocusEvent<HTMLDivElement>) => {
@@ -173,20 +178,25 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           )}
         </div>
       )}
-      {showOffLine && (
+      {line && (
         <p
-          className={cn("glass px-3.5 py-2.5", !reachable && "text-warn")}
+          className={cn(
+            // On a phone, the map's buttons keep their place beside it.
+            "glass px-3.5 py-2.5 text-pretty text-ink-soft max-lg:mr-14.5 max-lg:justify-self-start",
+            !connected && "text-warn",
+          )}
           role="status"
         >
-          {offLine[mode]}{" "}
-          {/* Without a connection the form cannot save either. */}
-          {reachable && (
-            <Link
-              to="/missions/new"
-              className="inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring"
-            >
-              {t("director:add_by_form")}
-            </Link>
+          {line}
+          {/* Without Blip, the form still works, also without a connection. */}
+          {!enabled && (
+            <>
+              {" "}
+              <Link to="/missions/new" className={INLINE_LINK}>
+                {t("director:add_by_form")}
+              </Link>{" "}
+              <AskNearby className={INLINE_LINK} />
+            </>
           )}
         </p>
       )}

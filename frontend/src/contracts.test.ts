@@ -76,6 +76,19 @@ describe("the mock server", () => {
     mission_record: { verb: "completed", occurrence_date: "2027-01-01" },
     ai_command: { text: "Water the plants", source: "text", snapshot },
     ai_brief: { snapshot },
+    ai_suggest: {
+      snapshot,
+      free_minutes: 60,
+      candidates: [
+        {
+          ref: "c1",
+          name: "Tamarind Park",
+          category: "outdoors",
+          distance: "about 700 m",
+          open_until: null,
+        },
+      ],
+    },
     voice_session: {},
     voice_speak: { text: "Done" },
     event_undo: { scope: "event" },

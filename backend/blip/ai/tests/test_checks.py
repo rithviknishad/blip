@@ -113,6 +113,17 @@ class CommandChecksTest(SimpleTestCase):
         with self.assertRaises(Refused):
             self.check(answer(reply=""))
         self.check(answer(reply="Nothing to change."))
+        self.check(answer(reply="") | {"free_minutes": 60})
+
+    def test_free_time_is_a_number_of_minutes_and_may_be_left_out(self):
+        self.assertIsNone(self.check(answer()).free_minutes)
+        for minutes in (None, 0, 60):
+            with self.subTest(minutes):
+                data = answer() | {"free_minutes": minutes}
+                self.assertEqual(self.check(data).free_minutes, minutes)
+        for minutes in (-1, 1441, "an hour"):
+            with self.subTest(minutes), self.assertRaises(Refused):
+                self.check(answer() | {"free_minutes": minutes})
 
     def test_the_mission_the_reply_is_about_must_be_in_the_snapshot(self):
         with self.assertRaises(Refused):

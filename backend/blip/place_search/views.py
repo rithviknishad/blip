@@ -10,17 +10,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from blip.place_search.providers import get_place_search_provider
-from blip.place_search.spec import (
-    MAX_NEARBY,
-    NearbyKind,
-    PlaceSearchReadSpec,
-    PlacesNearbyReadSpec,
-)
+from blip.place_search.spec import PlaceSearchReadSpec
 from blip.security.authorization import AuthorizationController
 from blip.utils.exceptions import InvalidFieldError
 
 NEAR = re.compile(r"-?\d+(\.\d)?,-?\d+(\.\d)?")
-NEARBY = re.compile(r"-?\d+(\.\d{1,2})?,-?\d+(\.\d{1,2})?")
 CACHE_SECONDS = 7 * 24 * 60 * 60
 MAX_RESULTS = 8
 MIN_QUERY = 2
@@ -62,49 +56,6 @@ class PlaceSearchView(APIView):
         return Response(PlaceSearchReadSpec(results=results).model_dump(mode="json"))
 
 
-class PlacesNearbyView(APIView):
-    @extend_schema(
-        parameters=[
-            OpenApiParameter(
-                "near",
-                str,
-                required=True,
-                description="`latitude,longitude`, at most two decimals each (about 1 km).",
-            ),
-            OpenApiParameter(
-                "kind", str, enum=[*NearbyKind], description="Left out, all of them."
-            ),
-        ],
-        responses=PlacesNearbyReadSpec,
-    )
-    def get(self, request):
-        """Nice public places around a point: the ones that may be a side mission."""
-        raw = request.query_params.get("near")
-        near = parse_near(raw, NEARBY, "Send a point, with two decimals.")
-        if near is None:
-            raise InvalidFieldError("Send a point, with two decimals.", loc=["near"])
-        kinds = parse_kinds(request.query_params.get("kind"))
-        key = cache_key(["nearby", *kinds], near, settings.BLIP_SEARCH_PROVIDER)
-        results = cache.get(key)
-        if results is None:
-            answer = get_place_search_provider().nearby(near, kinds)
-            results = [
-                place.model_dump(mode="json") for place in answer.results[:MAX_NEARBY]
-            ]
-            # As above: half an answer is not kept for a week.
-            if answer.complete:
-                cache.set(key, results, timeout=CACHE_SECONDS)
-        return Response(PlacesNearbyReadSpec(results=results).model_dump(mode="json"))
-
-
-def parse_kinds(raw):
-    if not raw:
-        return tuple(NearbyKind)
-    if raw not in list(NearbyKind):
-        raise InvalidFieldError("There is no such kind.", loc=["kind"])
-    return (NearbyKind(raw),)
-
-
 def parse_query(raw):
     query = raw.strip()
     if not MIN_QUERY <= len(query) <= MAX_QUERY:
@@ -112,14 +63,18 @@ def parse_query(raw):
     return query
 
 
-def parse_near(raw, pattern=NEAR, hint="Send the centre of the map, with one decimal."):
+def parse_near(raw):
     if raw is None:
         return None
-    if not pattern.fullmatch(raw):
-        raise InvalidFieldError(hint, loc=["near"])
+    if not NEAR.fullmatch(raw):
+        raise InvalidFieldError(
+            "Send the centre of the map, with one decimal.", loc=["near"]
+        )
     latitude, longitude = (float(part) for part in raw.split(","))
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):  # noqa: PLR2004
-        raise InvalidFieldError(hint, loc=["near"])
+        raise InvalidFieldError(
+            "Send the centre of the map, with one decimal.", loc=["near"]
+        )
     return latitude, longitude
 
 
@@ -137,6 +92,5 @@ def middle_of_places(user):
 
 def cache_key(query, near, provider_name):
     """A hash, so the cache keys never show what was searched for."""
-    words = query.lower() if isinstance(query, str) else query
-    text = json.dumps([words, near, provider_name])
+    text = json.dumps([query.lower(), near, provider_name])
     return "place-search:" + hashlib.sha256(text.encode()).hexdigest()

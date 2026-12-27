@@ -9,7 +9,6 @@ import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
 import { cn } from "@/lib/utils";
 import type { PlaceRead } from "@/types/place/place";
-import { useOnline } from "@/Utils/request/connectivity";
 import { queries } from "@/Utils/request/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -30,7 +29,6 @@ export function PlaceDetail() {
 
 function Detail({ place, onLeave }: { place: PlaceRead; onLeave: () => void }) {
   const { t } = useTranslation(["place", "mission"]);
-  const online = useOnline();
   const [deleting, setDeleting] = useState(false);
   const { data: missions = [] } = useQuery(queries.missions());
   const hours = place.opening_rules.map(useHoursText());
@@ -96,7 +94,7 @@ function Detail({ place, onLeave }: { place: PlaceRead; onLeave: () => void }) {
         </Link>
         <Button
           variant="danger"
-          disabled={deleting || !online}
+          disabled={deleting}
           onClick={() => void remove()}
         >
           {t("mission:delete")}

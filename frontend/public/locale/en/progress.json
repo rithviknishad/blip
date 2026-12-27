@@ -1,0 +1,12 @@
+{
+  "level": "Level {{level}}",
+  "into_level": "{{into_level}} of {{points}} points",
+  "to_next": "{{count}} points to level {{level}}",
+  "streak_one": "1-day streak",
+  "streak_other": "{{count}}-day streak",
+  "week": "This week",
+  "streak_now": "Streak",
+  "streak_best": "Best streak",
+  "days_one": "1 day",
+  "days_other": "{{count}} days"
+}

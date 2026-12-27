@@ -7,7 +7,9 @@ import type hud from "../public/locale/en/hud.json";
 import type map from "../public/locale/en/map.json";
 import type mission from "../public/locale/en/mission.json";
 import type place from "../public/locale/en/place.json";
+import type progress from "../public/locale/en/progress.json";
 import type settings from "../public/locale/en/settings.json";
+import type suggest from "../public/locale/en/suggest.json";
 import type voice from "../public/locale/en/voice.json";
 
 declare module "i18next" {
@@ -22,7 +24,9 @@ declare module "i18next" {
       map: typeof map;
       mission: typeof mission;
       place: typeof place;
+      progress: typeof progress;
       settings: typeof settings;
+      suggest: typeof suggest;
       voice: typeof voice;
     };
   }

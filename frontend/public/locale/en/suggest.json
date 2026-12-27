@@ -1,0 +1,18 @@
+{
+  "found_one": "A side mission nearby: {{name}}, {{distance}} away.",
+  "found_other": "{{count}} side missions nearby. The closest is {{name}}, {{distance}} away.",
+  "found_somewhere_one": "A side mission nearby: {{name}}.",
+  "found_somewhere_other": "{{count}} side missions nearby, such as {{name}}.",
+  "or_one": "{{title}}, or a side mission nearby.",
+  "or_other": "{{title}}, or one of {{count}} side missions nearby.",
+  "none": "I found nothing nearby that fits your time.",
+  "no_position": "I can't see where you are, so I can't look nearby.",
+  "list": "Side missions nearby",
+  "away": "{{distance}} away",
+  "add": "Add",
+  "not_now": "Not now",
+  "plain_title": "Visit {{name}}",
+  "plain_reason": "It's close, and open now.",
+  "setting": "Offer side missions",
+  "setting_hint": "When you're free, at most 3 times a day."
+}

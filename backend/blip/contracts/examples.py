@@ -16,7 +16,7 @@ from blip.ai.spec import (
     AISuggestReadSpec,
 )
 from blip.area.spec import AreaReadSpec
-from blip.place_search.spec import PlaceSearchReadSpec, PlacesNearbyReadSpec
+from blip.place_search.spec import PlaceSearchReadSpec
 from blip.users.spec import (
     AccessTokenCreatedSpec,
     AccessTokenReadSpec,
@@ -190,27 +190,6 @@ def build_examples():
                 ]
             }
         ),
-        "place_nearby": PlacesNearbyReadSpec.model_validate(
-            {
-                "results": [
-                    {
-                        "name": name,
-                        "address": "Harbour side, Old town",
-                        "latitude": latitude,
-                        "longitude": longitude,
-                        "category": category,
-                        "osm_id": f"node/{number}",
-                    }
-                    for number, (name, category, latitude, longitude) in enumerate(
-                        [
-                            ("Tamarind Park", "outdoors", 9.9831, 76.2812),
-                            ("Paper Boat Cafe", "food", 9.9812, 76.2773),
-                        ],
-                        start=2001,
-                    )
-                ]
-            }
-        ),
         "mission_list": newest_first(missions),
         "mission_create": missions["parcel"],
         "mission_retrieve": missions["stall"],
@@ -253,6 +232,7 @@ def build_examples():
                 "question": None,
                 "options": [],
                 "mission_id": None,
+                "free_minutes": None,
             }
         ),
         "ai_brief": AIBriefReadSpec(

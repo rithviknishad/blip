@@ -5,7 +5,7 @@
  *
  * Run from frontend/: `npx tsx ../evals/director/snapshots.ts`.
  * Writes evals/director/.build/snapshots.json (git-ignored):
- * { "requests": { <case id>: snapshot }, "snapshots": { <case id>: snapshot } }
+ * { "requests": { <case id>: snapshot }, "snapshots": {...}, "suggest": {...} }
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -141,12 +141,19 @@ function buildOne(c: Case) {
 const requests: Case[] = read("cases/requests.json");
 const snapshots: Case[] = read("cases/snapshots.json");
 
-const out = { requests: {} as Record<string, unknown>, snapshots: {} as Record<string, unknown> };
+const suggest: Record<"asks" | "offers", Case[]> = read("cases/suggest.json");
+
+const out = {
+  requests: {} as Record<string, unknown>,
+  snapshots: {} as Record<string, unknown>,
+  suggest: {} as Record<string, unknown>,
+};
 for (const c of requests) out.requests[c.id] = buildOne(c);
 for (const c of snapshots) out.snapshots[c.id] = buildOne(c);
+for (const c of [...suggest.asks, ...suggest.offers]) out.suggest[c.id] = buildOne(c);
 
 mkdirSync(join(HERE, ".build"), { recursive: true });
 writeFileSync(join(HERE, ".build/snapshots.json"), JSON.stringify(out, null, 2) + "\n");
 console.log(
-  `snapshots: ${requests.length} request cases, ${snapshots.length} snapshot cases -> evals/director/.build/snapshots.json`,
+  `snapshots: ${requests.length} request cases, ${snapshots.length} snapshot cases, ${suggest.asks.length + suggest.offers.length} about side missions -> evals/director/.build/snapshots.json`,
 );

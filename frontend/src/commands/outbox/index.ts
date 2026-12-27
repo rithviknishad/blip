@@ -2,9 +2,11 @@ import type { Outbox, OutgoingWrite } from "@/commands/outbox/types";
 import mutate from "@/Utils/request/mutate";
 import { Type, type ApiRoute } from "@/Utils/request/types";
 
+export { createOutbox } from "@/commands/outbox/outbox";
+export { createStore, type QueueStore } from "@/commands/outbox/store";
 export type * from "@/commands/outbox/types";
 
-/** Sends each write at once and keeps nothing. */
+/** The way out: sends each write at once and keeps nothing. */
 export const passThroughOutbox: Outbox = {
   send<TResponse>(write: OutgoingWrite) {
     const route: ApiRoute<TResponse> = {

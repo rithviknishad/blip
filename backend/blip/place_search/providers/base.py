@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import NamedTuple
 
-from blip.place_search.spec import NearbyKind, PlaceSearchResultSpec
+from blip.place_search.spec import PlaceSearchResultSpec
 
 
 class SearchAnswer(NamedTuple):
@@ -16,17 +16,6 @@ class PlaceSearchProvider(ABC):
         """
         Find public places called `query`. `near` is (latitude, longitude) of the
         centre of the map, or None. It is never the user's position.
-
-        Raises `blip.utils.exceptions.ProviderUnavailableError` when no service answers.
-        """
-
-    @abstractmethod
-    def nearby(
-        self, near: tuple[float, float], kinds: tuple[NearbyKind, ...]
-    ) -> SearchAnswer:
-        """
-        Named public places of these kinds within walking distance, a good mix of them
-        first. `near` is (latitude, longitude), rounded to about 1 km. Never log it.
 
         Raises `blip.utils.exceptions.ProviderUnavailableError` when no service answers.
         """

@@ -2,6 +2,7 @@
  * Sends one sentence to the director, and runs what it proposes. The AI only
  * proposes; every change goes through `dispatch` and `dispatchBatch`.
  */
+import { lineFor, offersFor, showOffers } from "@/ai/side-missions/offers";
 import { buildSnapshot } from "@/ai/snapshot";
 import type { CommandProposal, EarlierTurn } from "@/ai/types";
 import {
@@ -61,6 +62,7 @@ const AnswerSchema = z.object({
   question: z.string().nullable(),
   options: z.array(z.string()),
   mission_id: z.string().nullable(),
+  free_minutes: z.number().nullish(),
 });
 
 const STOPPED = Symbol("stopped");
@@ -112,6 +114,38 @@ async function answersFor(
     tap: { type: "save_place", result },
   }));
   return { type: "question", question, answers: [...places, ...last] };
+}
+
+/**
+ * They have time to spare: side missions go on the map as offers. A mission that
+ * the answer names stands beside them, instead of a card that would cover them.
+ */
+async function withOffers(
+  answer: { said: number; reply: string; mission_id: string | null },
+  { world, mayRun }: Parameters<typeof askDirector>[0],
+  signal: AbortSignal,
+): Promise<Outcome> {
+  const { said, reply, mission_id } = answer;
+  const offers = await offersFor(said, { world, ai: true, signal });
+  if (signal.aborted) return { type: "cancelled" };
+  const named = world.missions.find(({ id }) => id === mission_id);
+  const count = offers.length;
+  // One short sentence, also when it is spoken.
+  let line = lineFor(offers, world);
+  if (named && count)
+    line = i18n.t("suggest:or", { title: named.title, count });
+  else if (named && reply) line = reply;
+  if (mayRun && !(await mayRun(line))) return { type: "cancelled" };
+  if (count > 0) {
+    const also = named?.place_read ? [named.place_read] : [];
+    showOffers(offers, world, { by: "me", also });
+  }
+  return {
+    type: "done",
+    reply: line,
+    mission_id: count > 0 ? null : mission_id,
+    batch: null,
+  };
 }
 
 /** Maps a failure of the call itself to a reason. */
@@ -167,7 +201,12 @@ export async function askDirector(input: {
   const commands = answer.commands as CommandProposal[];
   const reply = answer.reply;
   const question = answer.question || null;
-  if (!commands.length && !reply && !question) return failed("unavailable");
+  if (!commands.length && !question) {
+    const { free_minutes: said, mission_id } = answer;
+    if (said != null)
+      return withOffers({ said, reply, mission_id }, input, signal);
+    if (!reply) return failed("unavailable");
+  }
   if (input.mayRun && !(await input.mayRun(question ?? reply)))
     return { type: "cancelled" };
 

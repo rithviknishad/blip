@@ -10,6 +10,7 @@ import { askInDialog } from "@/atoms/confirm";
 import { mapCentreAtom } from "@/atoms/map";
 import { createDispatcher } from "@/commands/dispatch";
 import { passThroughOutbox } from "@/commands/outbox";
+import { withQueue } from "@/commands/outbox/withQueue";
 import { deriveWorld } from "@/engine";
 import { getDevicePosition } from "@/lib/geolocation";
 import { queryClient } from "@/Utils/request/queryClient";
@@ -27,14 +28,16 @@ function openDirections(url: string) {
   else window.location.assign(url);
 }
 
-export const { dispatch, dispatchBatch } = createDispatcher({
-  queryClient,
-  outbox: passThroughOutbox,
-  confirm: askInDialog,
-  locate: getDevicePosition,
-  searchNear: () => getDefaultStore().get(mapCentreAtom),
-  openDirections,
-  deriveWorld,
-  now: () => new Date(),
-  newId: () => crypto.randomUUID(),
-});
+export const { dispatch, dispatchBatch } = createDispatcher(
+  withQueue({
+    queryClient,
+    outbox: passThroughOutbox,
+    confirm: askInDialog,
+    locate: getDevicePosition,
+    searchNear: () => getDefaultStore().get(mapCentreAtom),
+    openDirections,
+    deriveWorld,
+    now: () => new Date(),
+    newId: () => crypto.randomUUID(),
+  }),
+);

@@ -4,6 +4,7 @@ import { MissionList } from "@/components/MissionList/MissionList";
 import { buttonVariants } from "@/components/ui/button";
 import { timeText } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { ProgressLine } from "@/progress/ProgressLine";
 import { useWorld } from "@/world/useWorld";
 import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
@@ -74,6 +75,7 @@ export function Board() {
           </Link>
         </div>
       </div>
+      <ProgressLine className="pr-3" />
       <Legend />
       <div className="scroll">
         <MissionList selectedId={missionId} />

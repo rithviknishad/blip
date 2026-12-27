@@ -24,7 +24,7 @@ const MIN_LETTERS = 2;
 
 /** Finds a public place to save. Packet 1E. */
 export function PlaceSearch() {
-  const { t } = useTranslation(["place", "map"]);
+  const { t } = useTranslation(["place", "map", "common"]);
   const navigate = useNavigate();
   const online = useOnline();
   const position = useAtomValue(positionAtom);
@@ -99,7 +99,7 @@ export function PlaceSearch() {
     <>
       <SheetHeader title={t("search")} onBack={back} />
       <SheetBody>
-        <ConnectionNote />
+        <ConnectionNote cannot={t("common:connection.no_search")} />
         <form onSubmit={(event) => void search(event)} className="grid gap-3">
           <label
             htmlFor="place-search-query"

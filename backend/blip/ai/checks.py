@@ -60,6 +60,12 @@ TWENTY_FOUR_HOUR = re.compile(
     r"\b(\d{1,2}):(\d{2})\b(?!\s?[ap]\.?m(?![a-z]))", re.IGNORECASE
 )
 CLOCK_IN_TEXT = re.compile(r"(\d{1,2}):(\d{2})")
+# What a place is like. Nobody told the AI, so it can only be made up.
+PRAISE = re.compile(
+    r"\b(quiet|peaceful|famous|popular|lovely|beautiful|charming|stunning|historic|"
+    r"co[sz]y|delicious|best)\b",
+    re.IGNORECASE,
+)
 DIGITS = re.compile(r"\d+")
 DAY_WORD = re.compile(r"\b(" + "|".join(WEEKDAYS) + r"|tomorrow)\b", re.IGNORECASE)
 
@@ -80,6 +86,7 @@ UNKNOWN_REF = "Use only refs of the candidates, each at most once."
 NAME = "Each title has to hold the name of its candidate, exactly as it is given."
 OFFER_LONG = "A reason is over 110 characters."
 NUMBER = "A number is not in the request."
+MADE_UP = "You can't know what a place is like, such as quiet or famous. Leave it out."
 DAY = "A day is named that is not the day the next mission starts or ends."
 
 
@@ -136,9 +143,12 @@ def check_suggest(data, request: AISuggestRequestSpec) -> AISuggestReadSpec:
         _check_clock(texts, request.snapshot, candidate)
         known = f"{request.free_minutes} {candidate.name} {candidate.distance}"
         _check_numbers(texts, set(DIGITS.findall(known)))
+        own = [text.replace(candidate.name, "") for text in texts]
         # It is for now, so no day has a place in it.
-        if any(DAY_WORD.search(text.replace(candidate.name, "")) for text in texts):
+        if any(DAY_WORD.search(text) for text in own):
             raise Refused(DAY)
+        if any(PRAISE.search(text) for text in own):
+            raise Refused(MADE_UP)
         _check_script(texts, request.snapshot, candidate)
     return answer
 
@@ -224,7 +234,11 @@ def _check_question(data):
         )
         if not alone:
             raise Refused(QUESTION_ALONE)
-    elif not commands and not data["reply"].strip():
+    elif (
+        not commands
+        and not data["reply"].strip()
+        and data.get("free_minutes") is None  # The app says what it found
+    ):
         raise Refused(EMPTY)
 
 

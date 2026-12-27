@@ -1,17 +1,14 @@
 import time
-from itertools import chain, zip_longest
 
 import requests
 from django.core.cache import cache
 from pydantic import ValidationError
 
 from blip.place_search.providers.base import PlaceSearchProvider, SearchAnswer
-from blip.place_search.spec import NearbyKind, PlaceSearchResultSpec
+from blip.place_search.spec import PlaceSearchResultSpec
 from blip.utils.exceptions import ProviderUnavailableError
-from blip.world.resources.place.spec import PlaceCategory
 
 PHOTON_URL = "https://photon.komoot.io/api/"
-PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 HEADERS = {"User-Agent": "blip-map/1.0"}
 TIMEOUT_SECONDS = 5
@@ -19,11 +16,6 @@ LIMIT = 8
 BOX_DEGREES = 0.5  # Each side of the centre of the map
 ADDRESS_MAX_LENGTH = 200
 NOMINATIM_KEY = "place-search:nominatim"
-PHOTON_KEY = "place-search:photon"
-TURN_TRIES = 25
-TURN_WAIT_SECONDS = 0.2
-NEARBY_KM = 2.5  # An hour on foot, and the point is rounded to about 1 km
-NEARBY_LIMIT = 50  # The most that Photon gives
 OSM_TYPE_NAMES = {"N": "node", "W": "way", "R": "relation"}
 
 
@@ -32,10 +24,7 @@ class ServiceFailedError(Exception):
 
 
 class OsmPlaceSearchProvider(PlaceSearchProvider):
-    """
-    Asks Photon first, then Nominatim. Sends the query and the map centre, nothing else.
-    `nearby` sends a point that is rounded to about 1 km, and the kinds of places.
-    """
+    """Asks Photon first, then Nominatim. Sends the query and the map centre, nothing else."""
 
     def search(self, query, near):
         try:
@@ -60,9 +49,12 @@ class OsmPlaceSearchProvider(PlaceSearchProvider):
             lat, lon = near
             west, south, east, north = box(lat, lon)
             params |= {"lat": lat, "lon": lon, "bbox": f"{west},{south},{east},{north}"}
+        data = self._get(PHOTON_URL, params)
+        if not isinstance(data, dict) or not isinstance(data.get("features"), list):
+            raise ServiceFailedError
         return [
             result
-            for feature in self._features(self._get(PHOTON_URL, params))
+            for feature in data["features"]
             if (result := photon_result(feature)) is not None
         ]
 
@@ -84,56 +76,6 @@ class OsmPlaceSearchProvider(PlaceSearchProvider):
         return [
             result for item in data if (result := nominatim_result(item)) is not None
         ]
-
-    def nearby(self, near, kinds):
-        """
-        Photon again, which also filters by tag. It answers with the closest ones, and a
-        city has more cafes than anything else, so they are asked for by themselves.
-        """
-        cafes = [kind for kind in kinds if kind is NearbyKind.cafe]
-        others = [kind for kind in kinds if kind is not NearbyKind.cafe]
-        found, failed = {}, 0
-        groups = [group for group in (others, cafes) if group]
-        for group in groups:
-            try:
-                for kind, place in self._photon_nearby(near, group):
-                    found.setdefault(kind, []).append(place)
-            except ServiceFailedError:
-                failed += 1
-        if failed == len(groups):
-            raise ProviderUnavailableError
-        # The closest of each kind, then the second closest of each, and so on.
-        turns = zip_longest(*(found.get(kind, []) for kind in kinds))
-        mixed = [place for place in chain.from_iterable(turns) if place]
-        return SearchAnswer(results=without_twins(mixed), complete=not failed)
-
-    def _photon_nearby(self, near, kinds):
-        lat, lon = near
-        tags = {tag: kind for kind in kinds for tag in NEARBY_TAGS[kind]}
-        params = {
-            "lat": lat,
-            "lon": lon,
-            "radius": NEARBY_KM,
-            "limit": NEARBY_LIMIT,
-            "lang": "en",
-            "osm_tag": list(tags),
-        }
-        wait_for_turn(PHOTON_KEY)
-        for feature in self._features(self._get(PHOTON_REVERSE_URL, params)):
-            place = photon_result(feature)
-            if place is None:
-                continue
-            properties = feature["properties"]
-            tag = f"{properties.get('osm_key')}:{properties.get('osm_value')}"
-            kind = tags.get(tag)
-            if kind is not None:
-                category = NEARBY_CATEGORY[kind]
-                yield kind, place.model_copy(update={"category": category})
-
-    def _features(self, data):
-        if not isinstance(data, dict) or not isinstance(data.get("features"), list):
-            raise ServiceFailedError
-        return data["features"]
 
     def _get(self, url, params):
         try:
@@ -180,23 +122,6 @@ def wait_for_nominatim_turn():
     """Nominatim allows one request a second. Wait once if another one just went."""
     if not cache.add(NOMINATIM_KEY, 1, timeout=1):
         time.sleep(1)
-
-
-def wait_for_turn(key):
-    """One request a second to a server, counted over all processes of this one."""
-    for _ in range(TURN_TRIES):
-        if cache.add(key, 1, timeout=1):
-            return
-        time.sleep(TURN_WAIT_SECONDS)
-    raise ServiceFailedError
-
-
-def without_twins(places):
-    """A park is often there twice, as a point and as an area. The first one stays."""
-    names = {}
-    for place in places:
-        names.setdefault(place.name.casefold(), place)
-    return list(names.values())
 
 
 def photon_result(feature):
@@ -265,21 +190,6 @@ def build_result(*, name, address, latitude, longitude, category, osm_id):
     except (TypeError, ValueError, ValidationError):
         return None
 
-
-NEARBY_TAGS = {
-    NearbyKind.park: ("leisure:park", "leisure:garden"),
-    NearbyKind.viewpoint: ("tourism:viewpoint",),
-    NearbyKind.cafe: ("amenity:cafe",),
-    NearbyKind.museum: ("tourism:museum", "tourism:gallery"),
-    NearbyKind.market: ("amenity:marketplace",),
-}
-NEARBY_CATEGORY = {
-    NearbyKind.park: PlaceCategory.outdoors,
-    NearbyKind.viewpoint: PlaceCategory.outdoors,
-    NearbyKind.cafe: PlaceCategory.food,
-    NearbyKind.museum: PlaceCategory.culture,
-    NearbyKind.market: PlaceCategory.shop,
-}
 
 FOOD = {"restaurant", "cafe", "fast_food", "bar", "pub", "food_court"}
 HEALTH = {"hospital", "clinic", "doctors", "dentist", "pharmacy"}

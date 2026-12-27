@@ -200,14 +200,6 @@
     "file": null
   },
   {
-    "operation_id": "place_nearby",
-    "method": "GET",
-    "path": "/api/v1/place/nearby/",
-    "status": 200,
-    "content_type": "application/json",
-    "file": "place_nearby.json"
-  },
-  {
     "operation_id": "place_search_external",
     "method": "GET",
     "path": "/api/v1/place/search_external/",

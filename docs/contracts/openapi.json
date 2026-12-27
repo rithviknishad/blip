@@ -638,8 +638,16 @@
     "/api/v1/event/": {
       "get": {
         "operationId": "event_list",
-        "description": "Newest first.",
+        "description": "Newest first, except with `counted`.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "counted",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only what was not undone, oldest first. Each event also has the `kind` of its mission, which may be deleted by now."
+          },
           {
             "in": "query",
             "name": "for_status",
@@ -1973,82 +1981,6 @@
         }
       }
     },
-    "/api/v1/place/nearby/": {
-      "get": {
-        "operationId": "place_nearby",
-        "description": "Nice public places around a point: the ones that may be a side mission.",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "kind",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "cafe",
-                "market",
-                "museum",
-                "park",
-                "viewpoint"
-              ]
-            },
-            "description": "Left out, all of them."
-          },
-          {
-            "in": "query",
-            "name": "near",
-            "schema": {
-              "type": "string"
-            },
-            "description": "`latitude,longitude`, at most two decimals each (about 1 km).",
-            "required": true
-          }
-        ],
-        "tags": [
-          "place"
-        ],
-        "security": [
-          {
-            "agentKey": []
-          },
-          {
-            "jwtAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlacesNearbyReadSpec"
-                }
-              }
-            },
-            "description": ""
-          },
-          "default": {
-            "description": "Every error, whatever its status.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "errors"
-                  ],
-                  "properties": {
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/ErrorSpec"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/place/search_external/": {
       "get": {
         "operationId": "place_search_external",
@@ -2599,6 +2531,20 @@
               }
             ],
             "description": "The mission that `reply` is about. The app opens it."
+          },
+          "free_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when they have time to spare: the minutes they said, or 0 when they did not say how long. The app then looks for side missions."
           }
         },
         "required": [
@@ -2606,7 +2552,8 @@
           "reply",
           "question",
           "options",
-          "mission_id"
+          "mission_id",
+          "free_minutes"
         ],
         "type": "object"
       },
@@ -4232,22 +4179,6 @@
             "type": "string"
           }
         },
-        "type": "object"
-      },
-      "PlacesNearbyReadSpec": {
-        "additionalProperties": false,
-        "properties": {
-          "results": {
-            "items": {
-              "$ref": "#/components/schemas/PlaceSearchResultSpec"
-            },
-            "maxItems": 20,
-            "type": "array"
-          }
-        },
-        "required": [
-          "results"
-        ],
         "type": "object"
       },
       "ProposedCommandSpec": {

@@ -137,6 +137,13 @@ class AICommandReadSpec(Spec):
     mission_id: UUID | None = Field(
         description="The mission that `reply` is about. The app opens it."
     )
+    free_minutes: int | None = Field(
+        default=None,
+        ge=0,
+        le=1440,
+        description="Set when they have time to spare: the minutes they said, or 0 when "
+        "they did not say how long. The app then looks for side missions.",
+    )
 
 
 class AIBriefRequestSpec(Spec):
