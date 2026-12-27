@@ -225,6 +225,32 @@ it("never deletes, never takes a position, and never does half", async () => {
   }
 });
 
+it("leaves parts of the map to the app, and says so", async () => {
+  const unlock = { name: "unlock_area", args: { place_name: "Lisbon" } };
+  const [fine] = commands;
+  const APP = /^Only the app unlocks or removes a part of the map\./;
+
+  reply = { commands: [unlock], reply: "Lisbon is on its way." };
+  const alone = await agent.ok("ask_blip", { text });
+  expect(alone.changed).toBe(false);
+  expect(alone.not_here).toMatch(APP);
+  expect(alone.says).toBeUndefined();
+  expect(alone.would_do).toBeUndefined();
+
+  reply = { commands: [fine, unlock], reply: "Lisbon is on its way." };
+  const plan = await agent.ok("ask_blip", { text });
+  expect(plan.not_here).toMatch(APP);
+  expect(plan.would_do).toEqual([{ tool: "update_mission", args: fine!.args }]);
+
+  for (const name of ["unlock_area", "remove_area", "set_home_area"]) {
+    reply = { commands: [fine, { name, args: {} }] };
+    expect(await agent.refused("ask_blip", { text, run: true })).toMatch(
+      /^Nothing was changed\. Only the app/,
+    );
+  }
+  expect(changes()).toEqual([]);
+});
+
 it("never takes back a change by itself", async () => {
   const event = await world.api.person(
     "POST",

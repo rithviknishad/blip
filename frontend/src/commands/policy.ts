@@ -2,12 +2,13 @@
  * Which commands need a yes before they run.
  *
  * Deleting always asks, whoever calls it. `update_mission` and `set_days` ask
- * when the AI changes more than one mission in the same batch.
+ * when the AI changes more than one mission in the same batch. Choosing the home
+ * area asks when the AI wants it, because the old one can be removed then.
  */
 import type { CommandName, ValidCommand } from "@/commands/schemas";
 import type { EventSource } from "@/types/event/event";
 
-export type ConfirmRule = "never" | "always" | "if_many";
+export type ConfirmRule = "never" | "always" | "if_many" | "if_ai";
 
 export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
   create_mission: "never",
@@ -20,6 +21,9 @@ export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
   complete: "never",
   skip: "never",
   arrive: "never",
+  unlock_area: "never",
+  remove_area: "always",
+  set_home_area: "if_ai",
   undo: "never",
   find_place: "never",
   list_missions: "never",
@@ -78,6 +82,8 @@ export function commandsNeedingYes(
         return true;
       case "if_many":
         return isAiSource(source) && changed.size > 1;
+      case "if_ai":
+        return isAiSource(source);
       default:
         return false;
     }

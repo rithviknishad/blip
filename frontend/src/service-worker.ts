@@ -7,6 +7,7 @@
  */
 import { TILE_CACHE } from "@/lib/caches";
 import { serveTiles } from "@/lib/tileCache";
+import { keptPart } from "@/map/keptFile";
 import { clientsClaim } from "workbox-core";
 import {
   cleanupOutdatedCaches,
@@ -36,5 +37,7 @@ registerRoute(
 registerRoute(
   ({ url, request }) =>
     url.pathname.endsWith(".pmtiles") && request.headers.has("range"),
-  async ({ request }) => serveTiles(await caches.open(TILE_CACHE), request),
+  async ({ request }) =>
+    (await keptPart(request)) ??
+    serveTiles(await caches.open(TILE_CACHE), request),
 );

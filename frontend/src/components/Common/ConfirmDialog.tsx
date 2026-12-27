@@ -27,16 +27,44 @@ function localNow(timezone = "UTC") {
 
 /** What the dialog says about one command, from data that is already loaded. */
 function useWording() {
-  const { t } = useTranslation(["common", "place", "mission", "director"]);
+  const { t } = useTranslation([
+    "common",
+    "place",
+    "mission",
+    "director",
+    "area",
+  ]);
   const queryClient = useQueryClient();
   const places = queryClient.getQueryData(queries.places().queryKey) ?? [];
   const missions = queryClient.getQueryData(queries.missions().queryKey) ?? [];
+  const areas = queryClient.getQueryData(queries.areas().queryKey) ?? [];
   const me = queryClient.getQueryData(queries.me().queryKey);
 
   const missionTitle = (missionId: string) =>
     missions.find(({ id }) => id === missionId)?.title ?? t("this_one");
 
-  return ({ name, args }: ValidCommand): { ask: string; text?: string } => {
+  /** `yes` is the word on the button, when it is not "Delete". */
+  return ({
+    name,
+    args,
+  }: ValidCommand): { ask: string; text?: string; yes?: string } => {
+    if (name === "remove_area" || name === "set_home_area") {
+      const saved = areas.find(({ id }) => id === args.area_id)?.name;
+      const which = { name: args.area_name || saved || t("area:unnamed") };
+      const does = name === "remove_area" ? "remove" : "home";
+      return {
+        ask: t(`area:${does}_ask`, which),
+        text: t(`area:${does}_body`),
+        yes: t(`area:${does}_yes`),
+      };
+    }
+    if (name === "unlock_area") {
+      const place = places.find(({ id }) => id === args.place_id);
+      const which = args.place_name ?? place?.name;
+      return {
+        ask: which ? t("area:unlock_named", { name: which }) : t("area:unlock"),
+      };
+    }
     if (name === "delete_place") {
       const place = places.find(({ id }) => id === args.place_id);
       const count = missions.filter((m) => m.place === args.place_id).length;
@@ -100,7 +128,7 @@ export function ConfirmDialog() {
 
   const { commands, answer } = shown;
   const [first] = commands;
-  const deletes = commands.some(({ name }) => name.startsWith("delete_"));
+  const deletes = commands.some(({ name }) => /^(delete|remove)_/.test(name));
   // A plan can hold more than missions, such as a new place.
   const mixed = commands.some(
     ({ name }) =>
@@ -142,13 +170,14 @@ export function ConfirmDialog() {
             variant={deletes ? "danger" : "primary"}
             onClick={() => answer(true)}
           >
-            {t(
-              single
-                ? "mission:delete"
-                : mixed
-                  ? "director:confirm_changes_yes"
-                  : "director:confirm_many_yes",
-            )}
+            {single?.yes ??
+              t(
+                single
+                  ? "mission:delete"
+                  : mixed
+                    ? "director:confirm_changes_yes"
+                    : "director:confirm_many_yes",
+              )}
           </Button>
           <AlertDialogCancel>
             {t(single ? "mission:keep" : "director:confirm_no")}

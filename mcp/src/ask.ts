@@ -37,11 +37,20 @@ const FAILED =
 const REPEATED =
   "These words were run already, a moment ago, and not again now. This is what they changed. If something is missing, use the other tools.";
 
+/** Commands about parts of the map. A key may only read those, so no tool here does it. */
+const ON_THE_MAP = ["unlock_area", "remove_area", "set_home_area"] as const;
+const ONLY_IN_THE_APP =
+  "Only the app unlocks or removes a part of the map. The person finds a button for it on the map, and all parts in Blip under Settings, Map areas.";
+type ToolCommand = Exclude<AiCommandName, (typeof ON_THE_MAP)[number]>;
+type Plan = Proposal & { name: ToolCommand };
+const hasTool = (proposal: Proposal): proposal is Plan =>
+  !ON_THE_MAP.some((name) => name === proposal.name);
+
 /**
  * What the tools here are called, for each command that the AI can propose.
  * `arrive` is not one: only the position of the phone says it.
  */
-const TOOL_OF: Record<AiCommandName, string> = {
+const TOOL_OF: Record<ToolCommand, string> = {
   create_mission: "add_missions",
   update_mission: "update_mission",
   set_days: "set_days",
@@ -58,7 +67,7 @@ const TOOL_OF: Record<AiCommandName, string> = {
 const LOOKS = new Set<AiCommandName>(["find_place", "list_missions"]);
 
 /** One proposal, named after the tool that does the same. */
-const planned = ({ name, args }: Proposal) => ({
+const planned = ({ name, args }: Plan) => ({
   tool: TOOL_OF[name],
   args,
   ...(args.use_current_location === true && { problem: ONLY_THE_APP }),
@@ -70,7 +79,7 @@ const ONLY_THE_APP =
  * A plan as calls that the tools here take. New missions go into one call, because only
  * there can one wait for another by its `ref`.
  */
-function callsFor(changes: readonly Proposal[]) {
+function callsFor(changes: readonly Plan[]) {
   const missions = changes
     .filter(({ name }) => name === "create_mission")
     .map(({ args }) => args);
@@ -133,9 +142,18 @@ export async function askBlip(
   const before = run ? doneBefore(session, day, call, REPEATED) : null;
   if (before) return before;
   const answer = await answerTo(session, text, earlier, buildSnapshot(day));
-  const looks = answer.commands.filter(({ name }) => LOOKS.has(name));
-  const changes = answer.commands.filter(({ name }) => !LOOKS.has(name));
-  const says = answer.reply ? { says: plain(answer.reply) } : {};
+  const plan = answer.commands.filter(hasTool);
+  const looks = plan.filter(({ name }) => LOOKS.has(name));
+  const changes = plan.filter(({ name }) => !LOOKS.has(name));
+  // Its sentence says that the map is on its way, and here it is not.
+  const wantsMap = plan.length < answer.commands.length;
+  if (wantsMap && run)
+    throw new Refusal(`Nothing was changed. ${ONLY_IN_THE_APP}`);
+  const says = wantsMap
+    ? { not_here: ONLY_IN_THE_APP }
+    : answer.reply
+      ? { says: plain(answer.reply) }
+      : {};
 
   if (answer.question)
     return {
@@ -154,6 +172,7 @@ export async function askBlip(
   if (!run)
     return {
       changed: false,
+      ...(wantsMap && says),
       would_do: callsFor(changes),
       next: `Nothing was changed. After a yes to this plan, make these calls. ask_blip with run: true plans again, so it can do something else than this.${pointsToNew(changes) ? ` ${REFS}` : ""}`,
     };

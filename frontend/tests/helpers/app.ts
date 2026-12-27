@@ -33,7 +33,9 @@ export async function signIn(
   account: "empty" | "sample" = "empty",
 ) {
   const { username, password } = credentials(info, account);
-  await page.goto("/");
+  // The page goes on to the sign-in by itself, and Safari's engine then takes
+  // waiting for the first address to load for an error.
+  await page.goto("/", { waitUntil: "commit" });
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();

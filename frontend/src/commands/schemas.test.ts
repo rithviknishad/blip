@@ -34,6 +34,12 @@ describe("command schemas", () => {
     ["save_place", { name: "Found", search_result_id: "node/1" }],
     ["save_place", { name: "Pin", position }],
     ["save_place", { name: "Moved", place_id: id, position }],
+    ["unlock_area", { place_name: "Lisbon" }],
+    ["unlock_area", { place_id: id }],
+    ["unlock_area", { search_result_id: "node/1" }],
+    ["unlock_area", { cells: ["10/0/0", "10/1023/1023"], place_name: "A" }],
+    ["remove_area", { area_name: "Lisbon" }],
+    ["set_home_area", { area_id: id, area_name: "Lisbon" }],
     ["undo", {}],
   ] as const)("accepts %s %o", (name, args) => {
     expect(problems(name, args)).toBeUndefined();
@@ -92,6 +98,19 @@ describe("command schemas", () => {
       { name: "Two", use_current_location: true, search_result_id: "node/1" },
       /position: .*position_conflict/,
     ],
+    ["unlock_area", {}, /place_name: .*which/],
+    ["unlock_area", { place_name: "A", place_id: id }, /which/],
+    ["unlock_area", { cells: ["10/1/2"], place_id: id }, /which/],
+    ["unlock_area", { cells: ["10/1024/1"] }, /cells\.0/],
+    ["unlock_area", { cells: ["9/1/1"] }, /cells\.0/],
+    ["unlock_area", { cells: [] }, /cells/],
+    [
+      "unlock_area",
+      { cells: ["10/1/1", "10/1/2", "10/1/3", "10/1/4", "10/1/5"] },
+      /cells/,
+    ],
+    ["remove_area", {}, /area_name: .*which/],
+    ["set_home_area", {}, /area_name: .*which/],
     ["complete", { mission_id: "the ferry" }, /mission_id: .*validation.id/],
     ["complete", { mission_id: id, when: "now" }, /when/],
   ] as const)("refuses %s %o", (name, args, message) => {
@@ -124,7 +143,12 @@ describe("the schemas for the AI", () => {
         .filter((field) => !(field in aiCommandSchemas[name].shape))
         .map((field) => `${name}.${field}`),
     );
-    expect(hidden).toEqual(["save_place.position"]);
+    expect(hidden).toEqual([
+      "save_place.position",
+      "unlock_area.cells",
+      "remove_area.area_id",
+      "set_home_area.area_id",
+    ]);
   });
 
   it("leave out the command that only the position may send", () => {

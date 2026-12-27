@@ -153,6 +153,9 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 | `complete` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
 | `skip` | `mission_id`, optional `occurrence_date` | No | POST `record/` |
 | `arrive` | `mission_id`, optional `occurrence_date` | Not for the AI: only the position sends it | POST `record/` |
+| `unlock_area` | one of `place_name`, `place_id` or `search_result_id` | No | POST `area/`. The app looks up the cell |
+| `remove_area` | `area_name` | Always | DELETE `area/{id}/`, for each of its cells |
+| `set_home_area` | `area_name` | Always | PATCH `area/{id}/` |
 | `undo` | optional `event_id`. Default is the last batch | No | POST `event/{id}/undo/` |
 | `find_place` | `query` | Read only | GET `place/search_external/` |
 | `list_missions` | optional `kind, status` | Read only | none, answered from the engine |
@@ -162,3 +165,5 @@ It never holds coordinates, notes, addresses or anything about past movement. Th
 **Refs.** `create_mission` and `save_place` may carry `ref`, from `new-1` to `new-99`. A later command of the same request may use it in `after` or `place_id`, so "post the parcel, then see the gallery" works in one go. The dispatcher puts the real ID in its place, and the API never sees a ref.
 
 If `occurrence_date` is left out, the dispatcher fills it from the engine. Coordinates are never an argument: the form and the pin drop call `save_place` with a `position` that is marked as not allowed for AI, and it is left out of `commands.schema.json`.
+
+**Areas in commands.** The AI knows names only. The app itself sends `unlock_area` with `cells` (1 to 4, and `place_name` for what to call them), and the other two with `area_id`. Those are marked as not allowed for AI too. The three go straight to the API: they have no command headers, are not kept for later without a connection, and have no undo. Cells of one name that touch are one area. The first area ever unlocked becomes the home area.

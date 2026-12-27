@@ -10,6 +10,7 @@
  *   not in the generated file, and an AI that sends it anyway is refused.
  */
 import { MISSION_STATUSES } from "@/engine/types";
+import type { Cell } from "@/types/area/area";
 import { MISSION_KINDS } from "@/types/mission/mission";
 import {
   PLACE_CATEGORIES,
@@ -245,6 +246,32 @@ const occurrenceDate = dateSchema
     "The date it counts for, YYYY-MM-DD. Leave it out for the current one.",
   );
 
+/* Areas ----------------------------------------------------------------- */
+
+const cellSchema = z
+  .string()
+  .regex(/^10\/(\d{1,3}|10[01]\d|102[0-3])\/(\d{1,3}|10[01]\d|102[0-3])$/)
+  .transform((cell) => cell as Cell);
+
+/** The snapshot holds no areas, so the AI calls one by its name. */
+const areaFields = {
+  area_name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .optional()
+    .describe("The name of the area, as the user says it, such as a city."),
+  // It decides when it is given. The name is then only for the question.
+  area_id: id().optional().meta({ ai: false }),
+};
+const someArea = (
+  ctx: z.core.ParsePayload<{ area_name?: string; area_id?: string }>,
+) => {
+  if (!ctx.value.area_name && !ctx.value.area_id)
+    issuesInto(ctx.issues, ctx.value)("area_name", "area:validation.which");
+};
+
 /* Commands -------------------------------------------------------------- */
 
 type Issue = (path: string, message: string) => void;
@@ -422,6 +449,58 @@ export const commandSchemas = {
   arrive: z
     .strictObject({ mission_id: missionId, occurrence_date: occurrenceDate })
     .meta({ ai: false }),
+
+  unlock_area: z
+    .strictObject({
+      place_name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe(
+          "The name of a city or a place, with the country if the user said it.",
+        ),
+      place_id: id()
+        .optional()
+        .describe("ID of a saved place from the snapshot."),
+      search_result_id: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("The `osm_id` of a result that `find_place` returned."),
+      // Where the map looks. The AI knows names only, and the app looks them up.
+      cells: z.array(cellSchema).min(1).max(4).optional().meta({ ai: false }),
+    })
+    .check((ctx) => {
+      const { place_name, place_id, search_result_id, cells } = ctx.value;
+      const given = [place_id, search_result_id, cells ?? place_name].filter(
+        (origin) => origin !== undefined,
+      );
+      // With `cells`, the name is only what the area is called.
+      if (given.length !== 1)
+        issuesInto(ctx.issues, ctx.value)(
+          "place_name",
+          "area:validation.which",
+        );
+    })
+    .describe(
+      "Unlock the map of a part of the world, about 30 km wide, with all its streets. It then works without a connection too. Use it when the user asks for the map of a city or of the area around a place. Give exactly one of `place_name`, `place_id` or `search_result_id`. It takes a minute, so never say that it is ready.",
+    ),
+
+  remove_area: z
+    .strictObject(areaFields)
+    .check(someArea)
+    .describe(
+      "Remove an unlocked part of the map. Use it only when the user asks for it. Give `area_name`.",
+    ),
+
+  set_home_area: z
+    .strictObject(areaFields)
+    .check(someArea)
+    .describe(
+      "Choose which unlocked part of the map is the home area, the one that always stays. Give `area_name`.",
+    ),
 
   undo: z
     .strictObject({
