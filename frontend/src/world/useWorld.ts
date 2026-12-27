@@ -1,6 +1,7 @@
 import { positionAtom } from "@/atoms/position";
 import { localDateTime } from "@/engine/time";
 import type { DevicePosition } from "@/lib/geolocation";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import { queries } from "@/Utils/request/queries";
 import { nowAtom } from "@/world/clock";
 import {
@@ -13,6 +14,8 @@ import type { World } from "@/world/types";
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
+
+const NO_CHAPTERS: ChapterRead[] = [];
 
 /** The timezone of the device, used until the user's own has loaded. */
 const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -28,6 +31,7 @@ function frameFor(input: FrameInput): Frame {
   if (
     last &&
     last.input.missions === input.missions &&
+    last.input.chapters === input.chapters &&
     last.input.places === input.places &&
     last.input.events === input.events &&
     last.input.now === input.now &&
@@ -73,6 +77,8 @@ function answerFor(answer: Omit<Answer, "world">): World {
         local_now: localDateTime(now.toISOString(), timezone),
         timezone,
         missions: [],
+        chapters: [],
+        focus: null,
         places: [],
         position: position
           ? { latitude: position.latitude, longitude: position.longitude }
@@ -89,6 +95,8 @@ function answerFor(answer: Omit<Answer, "world">): World {
  */
 export function useWorld(): World {
   const missions = useQuery(queries.missions());
+  // They change what comes first, not what is there, so nothing waits for them.
+  const chapters = useQuery(queries.chapters()).data ?? NO_CHAPTERS;
   const places = useQuery(queries.places());
   const events = useQuery(queries.events());
   const me = useQuery(queries.me());
@@ -110,13 +118,14 @@ export function useWorld(): World {
       ready && missions.data && places.data && events.data && me.data
         ? frameFor({
             missions: missions.data,
+            chapters,
             places: places.data,
             events: events.data,
             now,
             timezone: me.data.timezone,
           })
         : null,
-    [ready, missions.data, places.data, events.data, me.data, now],
+    [ready, missions.data, chapters, places.data, events.data, me.data, now],
   );
 
   return useMemo(

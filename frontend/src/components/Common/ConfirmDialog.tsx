@@ -33,15 +33,20 @@ function useWording() {
     "mission",
     "director",
     "area",
+    "chapter",
   ]);
   const queryClient = useQueryClient();
   const places = queryClient.getQueryData(queries.places().queryKey) ?? [];
   const missions = queryClient.getQueryData(queries.missions().queryKey) ?? [];
+  const chapters = queryClient.getQueryData(queries.chapters().queryKey) ?? [];
   const areas = queryClient.getQueryData(queries.areas().queryKey) ?? [];
   const me = queryClient.getQueryData(queries.me().queryKey);
 
   const missionTitle = (missionId: string) =>
     missions.find(({ id }) => id === missionId)?.title ?? t("this_one");
+
+  const chapterTitle = (chapterId: string) =>
+    chapters.find(({ id }) => id === chapterId)?.title ?? t("this_one");
 
   /** `yes` is the word on the button, when it is not "Delete". */
   return ({
@@ -73,6 +78,41 @@ function useWording() {
         text: count > 0 ? t("place:delete_body_used", { count }) : undefined,
       };
     }
+    if (name === "create_chapter")
+      return { ask: t("chapter:confirm_create", { title: args.title }) };
+    if (name === "tick_items")
+      return {
+        ask: t(
+          args.ticked ? "chapter:confirm_tick" : "chapter:confirm_untick",
+          {
+            items: args.items.join(", "),
+          },
+        ),
+      };
+    if (name === "update_chapter")
+      return {
+        ask: t("chapter:confirm_change", {
+          title: chapterTitle(args.chapter_id),
+        }),
+      };
+    if (name === "move_chapter") {
+      const way = args.days > 0 ? "later" : "earlier";
+      return {
+        ask: t("chapter:move_ask", { title: chapterTitle(args.chapter_id) }),
+        text: t(`chapter:move_${way}`, { count: Math.abs(args.days) }),
+        yes: t("chapter:move_yes"),
+      };
+    }
+    if (name === "delete_chapter")
+      return {
+        ask: t("chapter:delete_ask", { title: chapterTitle(args.chapter_id) }),
+        text: t(
+          args.with_missions
+            ? "chapter:delete_body_all"
+            : "chapter:delete_body",
+        ),
+        yes: t("chapter:delete_yes"),
+      };
     if (name === "create_mission")
       return { ask: t("director:confirm_add", { title: args.title }) };
     if (name === "save_place")
@@ -85,7 +125,7 @@ function useWording() {
         }),
       };
     if (name === "undo") return { ask: t("director:confirm_undo") };
-    const title = missionTitle("mission_id" in args ? args.mission_id : "");
+    const title = missionTitle(("mission_id" in args && args.mission_id) || "");
     if (name === "delete_mission")
       return { ask: t("mission:delete_ask", { title }) };
     if (name === "skip") return { ask: t("director:confirm_skip", { title }) };
@@ -105,6 +145,7 @@ function useWording() {
           ? changeText(args, {
               place: (id) =>
                 places.find((place) => place.id === id)?.name ?? t("this_one"),
+              chapter: chapterTitle,
               mission: missionTitle,
               now: localNow(me?.timezone),
             })

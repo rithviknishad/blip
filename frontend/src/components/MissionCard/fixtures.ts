@@ -54,6 +54,9 @@ export function missionOf(
     after: [],
     estimate_minutes: null,
     notes: "",
+    chapter: null,
+    optional: false,
+    checklist: [],
     created_date: "2026-12-01",
     modified_date: "2026-12-01",
     derived,
@@ -70,6 +73,8 @@ export function worldOf(missions: WorldMission[]): World {
     local_now: NOW,
     timezone: "Asia/Kolkata",
     missions,
+    chapters: [],
+    focus: null,
     places: [place],
     position: null,
   };

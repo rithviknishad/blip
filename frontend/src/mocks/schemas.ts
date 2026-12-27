@@ -30,6 +30,22 @@ const placeFields = {
   notes: z.string(),
 };
 
+const checklist = z
+  .array(z.strictObject({ id: z.uuid(), text: name }))
+  .max(100)
+  .refine(
+    (items) => new Set(items.map((item) => item.id)).size === items.length,
+  );
+
+const chapterFields = {
+  title: name,
+  starts_on: date,
+  ends_on: date.nullable(),
+  focused_at: z.iso.datetime({ offset: true }).nullable(),
+  ended_at: z.iso.datetime({ offset: true }).nullable(),
+  checklist,
+};
+
 const missionFields = {
   title: name,
   kind: z.enum(["main", "chore", "exploration"]),
@@ -53,6 +69,9 @@ const missionFields = {
   after: z.array(z.uuid()).max(10),
   estimate_minutes: z.int().min(1).max(1440).nullable(),
   notes: z.string(),
+  chapter: z.uuid().nullable(),
+  optional: z.boolean(),
+  checklist,
 };
 
 const id = z.uuid().optional();
@@ -62,6 +81,7 @@ const snapshot = z.strictObject({
   timezone: z.string(),
   missions: z.array(z.looseObject({ id: z.string() })),
   places: z.array(z.looseObject({ id: z.string() })),
+  chapters: z.array(z.looseObject({ id: z.string() })),
 });
 
 export const bodies = {
@@ -87,8 +107,32 @@ export const bodies = {
     after: missionFields.after.default([]),
     estimate_minutes: missionFields.estimate_minutes.default(null),
     notes: missionFields.notes.default(""),
+    chapter: missionFields.chapter.default(null),
+    optional: missionFields.optional.default(false),
+    checklist: missionFields.checklist.default([]),
   }),
   missionUpdate: z.strictObject(missionFields).partial(),
+  chapterCreate: z.strictObject({
+    ...chapterFields,
+    id,
+    ends_on: chapterFields.ends_on.default(null),
+    focused_at: chapterFields.focused_at.default(null),
+    ended_at: chapterFields.ended_at.default(null),
+    checklist: chapterFields.checklist.default([]),
+  }),
+  chapterUpdate: z.strictObject(chapterFields).partial(),
+  chapterMove: z.strictObject({
+    days: z
+      .int()
+      .min(-366)
+      .max(366)
+      .refine((days) => days !== 0),
+    missions: z.array(z.uuid()).max(200).default([]),
+  }),
+  tick: z.strictObject({
+    items: z.array(z.uuid()).min(1).max(100),
+    ticked_for: date.nullable(),
+  }),
   setDays: z.strictObject({
     days: z
       .array(

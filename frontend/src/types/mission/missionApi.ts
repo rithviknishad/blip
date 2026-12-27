@@ -1,3 +1,4 @@
+import type { TickRequest } from "@/types/checklist";
 import type { EventRead, RecordEvent } from "@/types/event/event";
 import type {
   MissionCreate,
@@ -42,6 +43,13 @@ export default {
     path: "/api/v1/mission/{id}/set_days/",
     method: "POST",
     TBody: Type<MissionSetDays>(),
+    TRes: Type<MissionRead>(),
+    write: true,
+  },
+  tick: {
+    path: "/api/v1/mission/{id}/tick/",
+    method: "POST",
+    TBody: Type<TickRequest>(),
     TRes: Type<MissionRead>(),
     write: true,
   },

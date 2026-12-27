@@ -10,6 +10,7 @@ export const NAMESPACES = [
   "map",
   "hud",
   "mission",
+  "chapter",
   "progress",
   "place",
   "director",

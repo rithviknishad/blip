@@ -92,6 +92,8 @@ function world(
     local_now: LOCAL_NOW,
     timezone: sampleWorld.timezone,
     missions,
+    chapters: [],
+    focus: null,
     places: [],
     position,
   };

@@ -54,10 +54,14 @@ class ExamplesTest(SimpleTestCase):
 
 class ExportTest(SimpleTestCase):
     def test_check_finds_changed_missing_and_extra_files(self):
-        world = (settings.CONTRACTS_DIR / "sample-world.json").read_text()
+        samples = {
+            name: (settings.CONTRACTS_DIR / name).read_text()
+            for name in ("sample-world.json", "sample-chapter.json")
+        }
         with TemporaryDirectory() as temporary:
             folder = Path(temporary)
-            (folder / "sample-world.json").write_text(world)
+            for name, text in samples.items():
+                (folder / name).write_text(text)
             with override_settings(CONTRACTS_DIR=folder):
                 for command, name in (
                     ("export_openapi", "openapi.json"),

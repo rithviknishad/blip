@@ -1,8 +1,11 @@
 import type { Brief, DirectorReply } from "@/ai/types";
+import { addDays } from "@/engine/time";
 import { cellsWithin } from "@/map/areas";
-import type { CommandInfo, MockDb } from "@/mocks/db";
+import { withTicks, type CommandInfo, type MockDb } from "@/mocks/db";
 import { bodies } from "@/mocks/schemas";
 import type { AreaRead, Cell } from "@/types/area/area";
+import type { ChapterRead } from "@/types/chapter/chapter";
+import type { ChecklistItem } from "@/types/checklist";
 import type { EventRead, EventSource } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
@@ -234,7 +237,10 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     };
   }
 
-  function find<Kind extends "places" | "missions">(kind: Kind, id: string) {
+  function find<Kind extends "places" | "missions" | "chapters">(
+    kind: Kind,
+    id: string,
+  ) {
     const rows: { id: string }[] = db.state[kind];
     const row = rows.find((item) => item.id === id);
     if (!row) throw notFound();
@@ -249,7 +255,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
   });
   const now = () => new Date().toISOString();
   const stamps = () => ({ created_date: now(), modified_date: now() });
-  const newId = (kind: "places" | "missions", id?: string) => {
+  const newId = (kind: "places" | "missions" | "chapters", id?: string) => {
     if (id && db.state[kind].some((row) => row.id === id))
       throw invalid("This id is already used.", "id");
     return id ?? crypto.randomUUID();
@@ -261,6 +267,11 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     const once = mission.recurrence.type === "once";
     if (mission.place && !state.places.some(({ id }) => id === mission.place))
       throw invalid("There is no such place.", "place");
+    if (
+      mission.chapter &&
+      !state.chapters.some(({ id }) => id === mission.chapter)
+    )
+      throw invalid("There is no such chapter.", "chapter");
     if (once && ends_on)
       throw invalid("Only a repeating mission has a last day.", "ends_on");
     if (!once && due_on)
@@ -290,6 +301,38 @@ export function createHandlers(db: MockDb): HttpHandler[] {
       if (!next) throw invalid("There is no such mission.", "after");
       queue.push(...next.after);
     }
+  }
+
+  function checkChapter({ starts_on, ends_on }: ChapterRead) {
+    if (ends_on && ends_on < starts_on)
+      throw invalid("The last day is before the first day.", "ends_on");
+  }
+
+  const tickItems = (
+    old: readonly ChecklistItem[],
+    { items, ticked_for }: z.output<typeof bodies.tick>,
+  ) => {
+    if (!items.every((id) => old.some((item) => item.id === id)))
+      throw invalid("There is no such item.", "items");
+    return old.map((item) =>
+      items.includes(item.id) ? { ...item, ticked_for } : item,
+    );
+  };
+
+  function moved(mission: MissionRead, days: number): MissionRead {
+    const move = <Day extends string | null>(date: Day) =>
+      (date && addDays(date, days)) as Day;
+    return {
+      ...mission,
+      starts_on: move(mission.starts_on),
+      ends_on: move(mission.ends_on),
+      due_on: move(mission.due_on),
+      overrides: mission.overrides.map((day) => ({
+        ...day,
+        date: move(day.date),
+      })),
+      modified_date: now(),
+    };
   }
 
   return [
@@ -499,6 +542,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         ...fields,
         id: newId("missions", id),
         overrides: [],
+        checklist: withTicks(fields.checklist),
         ...stamps(),
       } as MissionRead;
       checkMission(mission);
@@ -514,6 +558,9 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         ...changes,
         // A mission that happens once has no times for single days.
         ...(changes.recurrence?.type === "once" && { overrides: [] }),
+        ...(changes.checklist && {
+          checklist: withTicks(changes.checklist, before.checklist),
+        }),
         modified_date: now(),
       } as MissionRead;
       checkMission(mission);
@@ -542,6 +589,17 @@ export function createHandlers(db: MockDb): HttpHandler[] {
       db.addEvent(info, "updated", { mission: id }, { mission: before });
       return { body: mission };
     }),
+    command("post", "mission/:id/tick/", async ({ id, request }, info) => {
+      const before = find("missions", id);
+      const checklist = tickItems(
+        before.checklist,
+        await read(request, bodies.tick),
+      );
+      const mission = { ...before, checklist, modified_date: now() };
+      db.put("missions", mission);
+      db.addEvent(info, "updated", { mission: id }, { mission: before });
+      return { body: mission };
+    }),
     command("post", "mission/:id/record/", async ({ id, request }, info) => {
       find("missions", id);
       const { verb, occurrence_date } = await read(request, bodies.record);
@@ -550,6 +608,86 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         occurrence_date,
       });
       return { body: event };
+    }),
+
+    /* Chapters */
+    route("get", "chapter/", (call) => list(call, db.state.chapters)),
+    route("get", "chapter/:id/", ({ id }) => ({ body: find("chapters", id) })),
+    command("post", "chapter/", async ({ request }, info) => {
+      const { id, ...fields } = await read(request, bodies.chapterCreate);
+      const chapter: ChapterRead = {
+        ...fields,
+        id: newId("chapters", id),
+        checklist: withTicks(fields.checklist),
+        ...stamps(),
+      };
+      checkChapter(chapter);
+      db.put("chapters", chapter);
+      db.addEvent(info, "created", { chapter: chapter.id }, { chapter: null });
+      return { body: chapter };
+    }),
+    command("patch", "chapter/:id/", async ({ id, request }, info) => {
+      const before = find("chapters", id);
+      const changes = await read(request, bodies.chapterUpdate);
+      const chapter = {
+        ...before,
+        ...changes,
+        checklist: changes.checklist
+          ? withTicks(changes.checklist, before.checklist)
+          : before.checklist,
+        modified_date: now(),
+      } as ChapterRead;
+      checkChapter(chapter);
+      db.put("chapters", chapter);
+      db.addEvent(info, "updated", { chapter: id }, { chapter: before });
+      return { body: chapter };
+    }),
+    command("delete", "chapter/:id/", async ({ id }, info) => {
+      const chapter = find("chapters", id);
+      const unlinked = db.unlinkChapter(id);
+      db.remove("chapters", id);
+      db.addEvent(info, "deleted", { chapter: id }, { chapter, unlinked });
+      return { status: 204, body: null };
+    }),
+    command("post", "chapter/:id/tick/", async ({ id, request }, info) => {
+      const before = find("chapters", id);
+      const checklist = tickItems(
+        before.checklist,
+        await read(request, bodies.tick),
+      );
+      const chapter = { ...before, checklist, modified_date: now() };
+      db.put("chapters", chapter);
+      db.addEvent(info, "updated", { chapter: id }, { chapter: before });
+      return { body: chapter };
+    }),
+    command("post", "chapter/:id/move/", async ({ id, request }, info) => {
+      const before = find("chapters", id);
+      const { days, missions } = await read(request, bodies.chapterMove);
+      const old = missions.map((name) => {
+        const mission = db.state.missions.find((row) => row.id === name);
+        if (mission?.chapter !== id)
+          throw invalid(
+            "There is no such mission in this chapter.",
+            "missions",
+          );
+        return mission;
+      });
+      const chapter: ChapterRead = {
+        ...before,
+        starts_on: addDays(before.starts_on, days),
+        ends_on: before.ends_on && addDays(before.ends_on, days),
+        modified_date: now(),
+      };
+      const after = old.map((mission) => moved(mission, days));
+      db.put("chapters", chapter);
+      for (const mission of after) db.put("missions", mission);
+      db.addEvent(
+        info,
+        "updated",
+        { chapter: id },
+        { chapter: before, moved: old },
+      );
+      return { body: { chapter, missions: after } };
     }),
 
     /* Events */
@@ -570,7 +708,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
       if (searchParams.get("counted") !== "true") return list(call, events);
       const counted = events
         .filter(({ id, verb }) => verb !== "undone" && !db.isUndone(id))
-        .map((event) => ({ ...event, kind: db.kindOf(event.mission) }))
+        .map((event) => ({ ...event, ...db.countsOf(event.mission) }))
         .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at));
       // `list` turns them around: the newest first is what it is for.
       return list(call, counted.toReversed());
@@ -593,12 +731,13 @@ export function createHandlers(db: MockDb): HttpHandler[] {
           : [target];
       const events = targets.toReversed().map((stored, index) => {
         db.revert(stored);
-        const { mission, place, occurrence_date } = stored.event;
+        const { mission, place, chapter, occurrence_date } = stored.event;
         // Only the first one can carry the command ID of the request.
         const own = index === 0 ? {} : { command_id: crypto.randomUUID() };
         return db.addEvent({ ...info, ...own }, "undone", {
           mission,
           place,
+          chapter,
           occurrence_date,
           reverts: stored.event.id,
         }).event;

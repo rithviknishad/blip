@@ -2,6 +2,8 @@
 import { aiCommandSchemas, type CommandName } from "@/commands/schemas";
 import { LOCK_REASONS, MISSION_STATUSES } from "@/engine/types";
 import { NAMESPACES } from "@/i18n";
+import { seed } from "@/mocks/db";
+import { db } from "@/mocks/server";
 import commandContract from "@contracts/commands.schema.json";
 import engineCases from "@contracts/engine-cases.json";
 import examples from "@contracts/examples/index.json";
@@ -19,6 +21,9 @@ const example = (operation: string) => {
 };
 const id = "20000000-0000-4000-8000-000000000001";
 const placeId = "10000000-0000-4000-8000-000000000001";
+/** Of the sample chapter, with a list. */
+const pierId = "20000000-0000-4000-8000-000000000022";
+const chapterId = "a0000000-0000-4000-8000-000000000001";
 
 /** These hold different things in different rows. */
 const VARIES = new Set([
@@ -53,6 +58,7 @@ describe("the mock server", () => {
     timezone: "UTC",
     missions: [],
     places: [],
+    chapters: [],
   };
   const subscription = {
     endpoint: "https://push.example/one",
@@ -78,6 +84,21 @@ describe("the mock server", () => {
         },
       ],
     },
+    mission_tick: {
+      items: ["b0000000-0000-4000-8000-000000000011"],
+      ticked_for: "2026-12-28",
+    },
+    chapter_create: {
+      title: "A",
+      starts_on: "2027-01-01",
+      checklist: [{ id: pierId, text: "Socks" }],
+    },
+    chapter_partial_update: { ends_on: null },
+    chapter_tick: {
+      items: ["b0000000-0000-4000-8000-000000000001"],
+      ticked_for: null,
+    },
+    chapter_move: { days: 1, missions: [pierId] },
     mission_record: { verb: "completed", occurrence_date: "2027-01-01" },
     ai_command: { text: "Water the plants", source: "text", snapshot },
     ai_brief: { snapshot },
@@ -127,6 +148,9 @@ describe("the mock server", () => {
   it.each(examples.map((entry) => [entry.operation_id, entry] as const))(
     "answers %s like the example",
     async (operation, { method, path, status, content_type }) => {
+      db.reset(
+        seed(operation.startsWith("chapter") || operation.endsWith("tick")),
+      );
       const recorded = await send(
         "POST",
         `/api/v1/mission/${id}/record/`,
@@ -157,7 +181,11 @@ describe("the mock server", () => {
               ? browser.id
               : path.includes("/place/")
                 ? placeId
-                : id;
+                : path.includes("/chapter/")
+                  ? chapterId
+                  : operation === "mission_tick"
+                    ? pierId
+                    : id;
       const query = operation === "place_search_external" ? "?q=a" : "";
       const response = await send(
         method,
@@ -176,7 +204,7 @@ describe("the mock server", () => {
 describe("the command contract", () => {
   it("shows the AI no position, and no part of the grid", () => {
     const text = JSON.stringify(commandContract);
-    expect(Object.keys(commandContract.$defs)).toHaveLength(15);
+    expect(Object.keys(commandContract.$defs)).toHaveLength(20);
     expect(text).not.toMatch(/"(position|latitude|longitude|cells?)"/);
   });
 

@@ -1,5 +1,6 @@
 import {
   isOpenAt,
+  nextDateAfter,
   nextOpening,
   occursOn,
   windowOn,
@@ -18,6 +19,13 @@ import type {
   PredecessorState,
 } from "@/engine/types";
 
+export {
+  byFocus,
+  deriveChapters,
+  isInBackground,
+  isSettled,
+} from "@/engine/chapters";
+export { listDate, shownItems, type ShownItem } from "@/engine/checklist";
 export type * from "@/engine/types";
 
 /** A started turn that is this young still counts as the one of yesterday. */
@@ -118,16 +126,13 @@ function currentOccurrence(
   return null;
 }
 
-/** The start of the first occurrence after today, looking 400 days ahead. */
+/** The start of the first occurrence after today. */
 function nextStart(
   mission: EngineMission,
   today: string,
 ): LocalDateTime | null {
-  for (let offset = 1; offset <= 400; offset++) {
-    const date = addDays(today, offset);
-    if (occursOn(mission, date)) return windowOn(mission, date).starts_at;
-  }
-  return null;
+  const date = nextDateAfter(mission, today);
+  return date && windowOn(mission, date).starts_at;
 }
 
 /** Whether a predecessor is still in the way of a mission that ends at `end`. */

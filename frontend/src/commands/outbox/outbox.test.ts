@@ -5,7 +5,9 @@ import type { QueueStore } from "@/commands/outbox/store";
 import { withQueue } from "@/commands/outbox/withQueue";
 import type { BatchResult, CommandResult } from "@/commands/types";
 import { deriveWorld } from "@/engine";
+import { seed } from "@/mocks/db";
 import { db, server } from "@/mocks/server";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
@@ -69,6 +71,7 @@ async function openTab(
     queries.me(),
     queries.missions(),
     queries.places(),
+    queries.chapters(),
     queries.events(),
   ];
   const reload = () =>
@@ -88,6 +91,7 @@ async function openTab(
     reload,
     missions: () => queryClient.getQueryData<MissionRead[]>(["missions"]) ?? [],
     places: () => queryClient.getQueryData<PlaceRead[]>(["places"]) ?? [],
+    chapters: () => queryClient.getQueryData<ChapterRead[]>(["chapters"]) ?? [],
     events: () => queryClient.getQueryData<EventRead[]>(["events"]) ?? [],
     close: () => store.close?.(),
   };
@@ -171,16 +175,30 @@ const told = (tab: Awaited<ReturnType<typeof openTab>>) => ({
   places: tab
     .places()
     .map(({ created_date: _c, modified_date: _m, ...place }) => place),
+  chapters: tab
+    .chapters()
+    .map(({ created_date: _c, modified_date: _m, ...chapter }) => chapter),
   events: tab
     .events()
-    .map(({ verb, mission, place, occurrence_date, occurred_at, source }) => ({
-      verb,
-      mission,
-      place,
-      occurrence_date,
-      occurred_at: Date.parse(occurred_at),
-      source,
-    })),
+    .map(
+      ({
+        verb,
+        mission,
+        place,
+        chapter,
+        occurrence_date,
+        occurred_at,
+        source,
+      }) => ({
+        verb,
+        mission,
+        place,
+        chapter,
+        occurrence_date,
+        occurred_at: Date.parse(occurred_at),
+        source,
+      }),
+    ),
 });
 
 beforeEach(() => {
@@ -359,6 +377,174 @@ describe("without a connection", () => {
     await vi.advanceTimersByTimeAsync(4100);
     expect((await answer).ok).toBe(true);
     expect(waiting()).toBe(1);
+  });
+});
+
+describe("chapters and lists without a connection", () => {
+  const FESTIVAL = "a0000000-0000-4000-8000-000000000001";
+  const PIER = "20000000-0000-4000-8000-000000000022";
+  type Tab = Awaited<ReturnType<typeof openTab>>;
+
+  const changes: [
+    string,
+    (tab: Tab) => Promise<BatchResult | CommandResult>,
+  ][] = [
+    [
+      "a new chapter with its missions",
+      ({ dispatchBatch }) =>
+        dispatchBatch([
+          {
+            name: "create_chapter",
+            args: {
+              ref: "new-1",
+              title: "Exam month",
+              starts_on: "2027-01-04",
+              checklist: ["Pens", "A clock"],
+            },
+          },
+          {
+            name: "create_mission",
+            args: {
+              title: "First exam",
+              kind: "main",
+              chapter_id: "new-1",
+              checklist: ["Ruler"],
+            },
+          },
+        ]),
+    ],
+    [
+      "another list, and the focus",
+      ({ dispatch }) =>
+        dispatch("update_chapter", {
+          chapter_id: FESTIVAL,
+          title: "Lights",
+          checklist: ["Warm jacket", "Tea", "paper lanterns"],
+          focus: true,
+        }),
+    ],
+    [
+      "a chapter that is ended",
+      ({ dispatch }) =>
+        dispatch("update_chapter", { chapter_id: FESTIVAL, ended: true }),
+    ],
+    [
+      "a chapter that moves",
+      ({ dispatch }) =>
+        dispatch("move_chapter", { chapter_id: FESTIVAL, days: 2 }),
+    ],
+    [
+      "a chapter that goes, without its missions",
+      ({ dispatch }) => dispatch("delete_chapter", { chapter_id: FESTIVAL }),
+    ],
+    [
+      "a chapter that goes, with its missions",
+      ({ dispatch }) =>
+        dispatch("delete_chapter", {
+          chapter_id: FESTIVAL,
+          with_missions: true,
+        }),
+    ],
+    [
+      "ticks on a chapter",
+      ({ dispatch }) =>
+        dispatch("tick_items", {
+          chapter_id: FESTIVAL,
+          items: ["warm jacket", "Camera with a full battery"],
+        }),
+    ],
+    [
+      "a tick that goes, on a mission",
+      ({ dispatch }) =>
+        dispatch("tick_items", {
+          mission_id: PIER,
+          items: ["Scissors"],
+          ticked: false,
+        }),
+    ],
+    [
+      "another list on a mission, out of its chapter",
+      ({ dispatch }) =>
+        dispatch("update_mission", {
+          mission_id: PIER,
+          checklist: ["Step ladder", "Gloves"],
+          chapter_id: null,
+          optional: true,
+        }),
+    ],
+  ];
+
+  it.each(changes)(
+    "%s: the device says what the server will",
+    async (_, make) => {
+      db.reset(seed(true));
+      const tab = await openTab(fakeDevice().openTab());
+      const before = told(tab);
+      cut();
+      const result = await make(tab);
+      expect(result.ok, JSON.stringify(result)).toBe(true);
+      const shown = told(tab);
+      expect(shown).not.toEqual(before);
+      expect(db.state.events).toEqual([]);
+
+      await restore(tab);
+      await settled();
+      await tab.reload();
+      expect(told(tab)).toEqual(shown);
+    },
+  );
+
+  it.each(changes)("%s: and back again", async (_, make) => {
+    db.reset(seed(true));
+    const tab = await openTab(fakeDevice().openTab());
+    const { events: _none, ...before } = told(tab);
+    const result = await make(tab);
+    await settled();
+
+    // It was sent, and is taken back where nothing gets through.
+    cut();
+    expect((await result.undo?.())?.ok).toBe(true);
+    const { events, ...shown } = told(tab);
+    const sorted = (lists: typeof shown) =>
+      Object.values(lists).map((rows) =>
+        (rows as { id: string }[]).toSorted((a, b) => a.id.localeCompare(b.id)),
+      );
+    expect(sorted(shown)).toEqual(sorted(before));
+    expect(events[0].verb).toBe("undone");
+
+    await restore(tab);
+    await settled();
+    await tab.reload();
+    const { events: _all, ...after } = told(tab);
+    expect(sorted(after)).toEqual(sorted(before));
+  });
+
+  it("an undo of another list keeps the ticks since, and what was added", async () => {
+    db.reset(seed(true));
+    const tab = await openTab(fakeDevice().openTab());
+    cut();
+    const list = () =>
+      tab
+        .chapters()[0]
+        .checklist.map(({ text, ticked_for }) => [text, ticked_for !== null]);
+    const edited = await tab.dispatch("update_chapter", {
+      chapter_id: FESTIVAL,
+      checklist: ["Tea", "Warm jacket"],
+    });
+    await tab.dispatch("tick_items", {
+      chapter_id: FESTIVAL,
+      items: ["Warm jacket"],
+    });
+    expect(list()).toEqual([
+      ["Tea", false],
+      ["Warm jacket", true],
+    ]);
+    await edited.undo?.();
+    expect(list()).toEqual([
+      ["Paper lanterns", true],
+      ["Camera with a full battery", false],
+      ["Warm jacket", true],
+    ]);
   });
 });
 

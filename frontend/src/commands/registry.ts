@@ -6,15 +6,18 @@
  * asks for a yes: the dispatcher has done that already.
  */
 import { removeArea, setHomeArea, unlockArea } from "@/commands/areas";
-import type { CommandName } from "@/commands/schemas";
+import { sameItem, type CommandName } from "@/commands/schemas";
 import {
   CommandError,
   type CommandContext,
   type CommandRunner,
   type DispatchDeps,
 } from "@/commands/types";
+import { isSettled, listDate } from "@/engine";
 import { dateInTimezone } from "@/lib/dates";
 import { roundCoordinates } from "@/lib/geolocation";
+import chapterApi from "@/types/chapter/chapterApi";
+import type { ChecklistItem } from "@/types/checklist";
 import type { RecordVerb } from "@/types/event/event";
 import eventApi from "@/types/event/eventApi";
 import type { MissionRead } from "@/types/mission/mission";
@@ -33,8 +36,42 @@ async function findMission({ queryClient }: DispatchDeps, id: string) {
   return mission;
 }
 
+async function findChapter({ queryClient }: DispatchDeps, id: string) {
+  const chapters = await queryClient.ensureQueryData(queries.chapters());
+  const chapter = chapters.find((item) => item.id === id);
+  if (!chapter) throw new CommandError("not_found");
+  return chapter;
+}
+
 async function userTimezone({ queryClient }: DispatchDeps) {
   return (await queryClient.ensureQueryData(queries.me())).timezone;
+}
+
+const today = async (deps: DispatchDeps) =>
+  dateInTimezone(deps.now(), await userTimezone(deps));
+
+/** A list as it is sent. An item that keeps its text keeps its ID, and so its tick. */
+function itemsFor(
+  texts: readonly string[],
+  old: readonly ChecklistItem[],
+  newId: () => string,
+) {
+  const known = new Map(old.map(({ id, text }) => [sameItem(text), id]));
+  return texts.map((text) => ({
+    id: known.get(sameItem(text)) ?? newId(),
+    text,
+  }));
+}
+
+/** The IDs of items that are named by their text, or by their ID. */
+function itemIds(names: readonly string[], items: readonly ChecklistItem[]) {
+  return names.map((name) => {
+    const item = items.find(
+      ({ id, text }) => id === name || sameItem(text) === sameItem(name),
+    );
+    if (!item) throw new CommandError("not_found");
+    return item.id;
+  });
 }
 
 async function deriveNow(deps: DispatchDeps) {
@@ -136,15 +173,24 @@ export async function undoEvent(
 type Registry = { [Name in CommandName]: CommandRunner<Name> };
 
 export const registry: Registry = {
-  async create_mission({ days, place_id, starts_on, ...fields }, context) {
+  async create_mission(
+    { days, place_id, chapter_id, starts_on, checklist, ...fields },
+    context,
+  ) {
     const { deps, write } = context;
+    // For a trip that is still to come, "today" is its first day.
+    const now = await today(deps);
+    const first = chapter_id
+      ? (await findChapter(deps, chapter_id)).starts_on
+      : now;
     let mission: MissionRead = await write(missionApi.create, {
       body: {
         ...fields,
         id: context.newId(),
         place: place_id,
-        starts_on:
-          starts_on ?? dateInTimezone(deps.now(), await userTimezone(deps)),
+        chapter: chapter_id,
+        starts_on: starts_on ?? (first > now ? first : now),
+        checklist: checklist && itemsFor(checklist, [], context.newId),
       },
     });
     if (days)
@@ -155,11 +201,27 @@ export const registry: Registry = {
     return mission;
   },
 
-  update_mission: ({ mission_id, place_id, ...fields }, { write }) =>
-    write(missionApi.update, {
+  async update_mission(
+    { mission_id, place_id, chapter_id, checklist, ...fields },
+    { deps, write, newId },
+  ) {
+    const items =
+      checklist &&
+      itemsFor(
+        checklist,
+        (await findMission(deps, mission_id)).checklist ?? [],
+        newId,
+      );
+    return write(missionApi.update, {
       pathParams: { id: mission_id },
-      body: { ...fields, place: place_id },
-    }),
+      body: {
+        ...fields,
+        place: place_id,
+        chapter: chapter_id,
+        checklist: items,
+      },
+    });
+  },
 
   set_days: ({ mission_id, days }, { write }) =>
     write(missionApi.setDays, {
@@ -169,6 +231,97 @@ export const registry: Registry = {
 
   delete_mission: ({ mission_id }, { write }) =>
     write(missionApi.delete, { pathParams: { id: mission_id } }),
+
+  async create_chapter(
+    { starts_on, checklist, focus, ...fields },
+    { deps, write, newId },
+  ) {
+    return write(chapterApi.create, {
+      body: {
+        ...fields,
+        id: newId(),
+        starts_on: starts_on ?? (await today(deps)),
+        focused_at: focus && deps.now().toISOString(),
+        checklist: checklist && itemsFor(checklist, [], newId),
+      },
+    });
+  },
+
+  async update_chapter(
+    { chapter_id, checklist, focus, ended, ...fields },
+    { deps, write, newId },
+  ) {
+    const now = deps.now().toISOString();
+    const items =
+      checklist &&
+      itemsFor(
+        checklist,
+        (await findChapter(deps, chapter_id)).checklist,
+        newId,
+      );
+    return write(chapterApi.update, {
+      pathParams: { id: chapter_id },
+      body: {
+        ...fields,
+        checklist: items,
+        focused_at: focus && now,
+        ended_at: ended === undefined ? undefined : ended ? now : null,
+      },
+    });
+  },
+
+  async move_chapter({ chapter_id, days }, { deps, write }) {
+    const { ends_on } = await findChapter(deps, chapter_id);
+    const { missions, world } = await deriveNow(deps);
+    const date = await today(deps);
+    // The server can't tell what is finished: only the engine can.
+    const open = missions.filter((mission) => {
+      const derived = world[mission.id];
+      return (
+        mission.chapter === chapter_id &&
+        !(derived && isSettled(mission, derived, date, ends_on))
+      );
+    });
+    return write(chapterApi.move, {
+      pathParams: { id: chapter_id },
+      body: { days, missions: open.map(({ id }) => id) },
+    });
+  },
+
+  async delete_chapter({ chapter_id, with_missions }, { deps, write }) {
+    if (with_missions) {
+      const missions = await deps.queryClient.ensureQueryData(
+        queries.missions(),
+      );
+      for (const { id, chapter } of missions)
+        if (chapter === chapter_id)
+          await write(missionApi.delete, { pathParams: { id } });
+    }
+    return write(chapterApi.delete, { pathParams: { id: chapter_id } });
+  },
+
+  async tick_items({ mission_id, chapter_id, items, ticked }, { deps, write }) {
+    const date = await today(deps);
+    if (chapter_id) {
+      const { checklist } = await findChapter(deps, chapter_id);
+      return write(chapterApi.tick, {
+        pathParams: { id: chapter_id },
+        body: {
+          items: itemIds(items, checklist),
+          ticked_for: ticked ? date : null,
+        },
+      });
+    }
+    const mission = await findMission(deps, mission_id!);
+    const derived = (await deriveNow(deps)).world[mission.id];
+    return write(missionApi.tick, {
+      pathParams: { id: mission.id },
+      body: {
+        items: itemIds(items, mission.checklist ?? []),
+        ticked_for: ticked && derived ? listDate(mission, derived, date) : null,
+      },
+    });
+  },
 
   async save_place(args, context) {
     const { deps, write } = context;

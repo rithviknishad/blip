@@ -32,6 +32,7 @@ export interface EventRead {
   verb: EventVerb;
   mission: string | null;
   place: string | null;
+  chapter: string | null;
   occurrence_date: string | null;
   /** When it happened on the device. ISO 8601 with an offset. */
   occurred_at: string;

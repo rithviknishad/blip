@@ -50,6 +50,7 @@ describe("joinWorld", () => {
     };
     const joined = joinWorld({
       missions: db.state.missions,
+      chapters: db.state.chapters,
       places: db.state.places,
       events: [],
       now: new Date("2026-12-28T00:50:00Z"),
@@ -73,6 +74,7 @@ describe("joinWorld", () => {
   it("has no distance without a position", () => {
     const joined = joinWorld({
       missions: db.state.missions,
+      chapters: db.state.chapters,
       places: db.state.places,
       events: [],
       now: new Date("2026-12-28T00:50:00Z"),

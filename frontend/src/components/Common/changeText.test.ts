@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const names: Names = {
   place: (id) => (id === "p" ? "Old town post office" : "this one"),
   mission: (id) => (id === "m" ? "Catch the ferry" : "this one"),
+  chapter: (id) => (id === "c" ? "Lantern festival" : "this one"),
   now: "2026-12-28T06:20",
 };
 const change = (args: object) =>
@@ -25,6 +26,9 @@ describe("changeText", () => {
     expect(
       change({ kind: "chore", recurrence: { type: "daily", every: 1 } }),
     ).toBe("Kind: Chores, Repeats: Daily");
+    expect(
+      change({ chapter_id: "c", optional: true, checklist: ["Lens", "Socks"] }),
+    ).toBe("Chapter: Lantern festival, Optional: Yes, Checklist: Lens, Socks");
   });
 
   it("says when a field becomes empty", () => {

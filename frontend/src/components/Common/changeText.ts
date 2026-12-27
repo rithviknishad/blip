@@ -11,6 +11,7 @@ type UpdateArgs = Extract<ValidCommand, { name: "update_mission" }>["args"];
 export interface Names {
   place: (id: string) => string;
   mission: (id: string) => string;
+  chapter: (id: string) => string;
   now: LocalDateTime;
 }
 
@@ -36,6 +37,9 @@ export function changeText(args: UpdateArgs, names: Names): string {
   const lines: [
     label:
       | "field_title"
+      | "field_chapter"
+      | "field_optional"
+      | "field_checklist"
       | "field_kind"
       | "field_place"
       | "field_when"
@@ -77,6 +81,17 @@ export function changeText(args: UpdateArgs, names: Names): string {
       () => MINUTES.format(args.estimate_minutes!),
     ],
     ["field_notes", args.notes, () => args.notes! || EMPTY],
+    ["field_chapter", args.chapter_id, () => names.chapter(args.chapter_id!)],
+    [
+      "field_optional",
+      args.optional,
+      () => i18n.t(args.optional ? "common:yes" : "common:no"),
+    ],
+    [
+      "field_checklist",
+      args.checklist,
+      () => args.checklist!.join(", ") || EMPTY,
+    ],
   ];
   return lines
     .filter(([, value]) => value !== undefined)

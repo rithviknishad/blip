@@ -3,6 +3,7 @@ import type agents from "../public/locale/en/agents.json";
 import type alerts from "../public/locale/en/alerts.json";
 import type area from "../public/locale/en/area.json";
 import type auth from "../public/locale/en/auth.json";
+import type chapter from "../public/locale/en/chapter.json";
 import type common from "../public/locale/en/common.json";
 import type director from "../public/locale/en/director.json";
 import type hud from "../public/locale/en/hud.json";
@@ -23,6 +24,7 @@ declare module "i18next" {
       alerts: typeof alerts;
       area: typeof area;
       auth: typeof auth;
+      chapter: typeof chapter;
       common: typeof common;
       director: typeof director;
       hud: typeof hud;

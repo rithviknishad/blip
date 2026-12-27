@@ -10,6 +10,7 @@ import type {
   DeriveWorldInput,
 } from "@/engine/types";
 import type { AreaRead } from "@/types/area/area";
+import type { ChapterMoved, ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead, EventSource } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type {
@@ -26,6 +27,12 @@ export interface CommandData {
   update_mission: MissionRead;
   set_days: MissionRead;
   delete_mission: null;
+  create_chapter: ChapterRead;
+  update_chapter: ChapterRead;
+  move_chapter: ChapterMoved;
+  delete_chapter: null;
+  /** What has the list. */
+  tick_items: MissionRead | ChapterRead;
   save_place: PlaceRead;
   delete_place: null;
   start_navigation: { event: EventRead; directions_url: string | null };

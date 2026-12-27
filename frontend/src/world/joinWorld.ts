@@ -2,9 +2,10 @@
  * Joins missions with their place, status and distance, for one instant. Pure:
  * the clock and the position come in as arguments.
  */
-import { deriveWorld } from "@/engine";
+import { deriveChapters, deriveWorld } from "@/engine";
 import { localDateTime } from "@/engine/time";
 import { metresBetween } from "@/lib/geo";
+import type { ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { Coordinates, PlaceRead } from "@/types/place/place";
@@ -13,6 +14,7 @@ import type { World, WorldMission } from "@/world/types";
 /** Everything the status depends on. The position is not one of them. */
 export interface FrameInput {
   missions: MissionRead[];
+  chapters: ChapterRead[];
   places: PlaceRead[];
   events: EventRead[];
   now: Date;
@@ -28,7 +30,8 @@ export type Frame = Omit<
 };
 
 export function joinFrame(input: FrameInput): Frame {
-  const { missions, places, events, now, timezone } = input;
+  const { places, events, now, timezone } = input;
+  const missions = input.missions.map(complete);
   const instant = now.toISOString();
   const derived = deriveWorld({
     missions,
@@ -37,6 +40,17 @@ export function joinFrame(input: FrameInput): Frame {
     now: instant,
     timezone,
   });
+  const states = deriveChapters({
+    chapters: input.chapters,
+    missions,
+    derived,
+    now: instant,
+    timezone,
+  });
+  const chapters = input.chapters.map((chapter) => ({
+    ...chapter,
+    derived: states[chapter.id]!,
+  }));
   const placeById = new Map(places.map((place) => [place.id, place]));
   return {
     now: instant,
@@ -47,9 +61,19 @@ export function joinFrame(input: FrameInput): Frame {
       derived: derived[mission.id],
       place_read: mission.place ? (placeById.get(mission.place) ?? null) : null,
     })),
+    chapters,
+    focus: chapters.find(({ derived }) => derived.in_focus) ?? null,
     places,
   };
 }
+
+/** What was saved on this device before there were chapters lacks these. */
+const complete = (mission: MissionRead): MissionRead => ({
+  ...mission,
+  chapter: mission.chapter ?? null,
+  optional: mission.optional ?? false,
+  checklist: mission.checklist ?? [],
+});
 
 /** Adds the distances from the user. Only this depends on the position. */
 export function withPosition(

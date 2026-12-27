@@ -5,19 +5,25 @@
  */
 import type { Alert, AlertSettings } from "@/alerts/types";
 import type { AreaRead } from "@/types/area/area";
+import type { ChapterRead } from "@/types/chapter/chapter";
+import type { ChecklistItem, ChecklistItemWrite } from "@/types/checklist";
 import type { EventRead, EventSource, EventVerb } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
 import type { TokenRead } from "@/types/token/token";
 import type { UserRead } from "@/types/user/user";
+import sampleChapter from "@contracts/sample-chapter.json";
 import sampleWorld from "@contracts/sample-world.json";
 
 /** What a row was before an event. Null means that it did not exist. */
 interface Before {
   place?: PlaceRead | null;
   mission?: MissionRead | null;
-  /** Missions that lost their place when it was deleted. */
+  chapter?: ChapterRead | null;
+  /** Missions that lost their place or chapter when it was deleted. */
   unlinked?: string[];
+  /** Missions that moved with their chapter. */
+  moved?: MissionRead[];
 }
 
 interface StoredEvent {
@@ -32,6 +38,7 @@ export interface MockState {
   /** All lists are oldest first. */
   places: PlaceRead[];
   missions: MissionRead[];
+  chapters: ChapterRead[];
   events: StoredEvent[];
   areas: AreaRead[];
   tokens: TokenRead[];
@@ -53,13 +60,17 @@ export interface CommandInfo {
 
 const SEEDED_AT = "2026-12-25T04:30:00Z";
 
-export function seed(): MockState {
+/** `withChapter` adds the chapter of sample-chapter.json and its missions. */
+export function seed(withChapter = false): MockState {
   const stamps = { created_date: SEEDED_AT, modified_date: SEEDED_AT };
   const placeIds = new Map<string | null, string>(
     sampleWorld.places.map(({ key, id }) => [key, id]),
   );
   const missionIds = new Map(
-    sampleWorld.missions.map(({ key, id }) => [key, id]),
+    [...sampleWorld.missions, ...sampleChapter.missions].map(({ key, id }) => [
+      key,
+      id,
+    ]),
   );
   return structuredClone({
     user: {
@@ -70,7 +81,18 @@ export function seed(): MockState {
     places: sampleWorld.places.map(
       ({ key: _key, ...place }) => ({ ...place, ...stamps }) as PlaceRead,
     ),
-    missions: sampleWorld.missions.map(
+    missions: [
+      ...sampleWorld.missions.map((mission) => ({
+        ...mission,
+        chapter: null,
+        optional: false,
+        checklist: [],
+      })),
+      ...(withChapter ? sampleChapter.missions : []).map((mission) => ({
+        ...mission,
+        chapter: sampleChapter.chapter.id,
+      })),
+    ].map(
       ({ key: _key, ...mission }) =>
         ({
           ...mission,
@@ -78,6 +100,9 @@ export function seed(): MockState {
           after: mission.after.map((key: string) => missionIds.get(key)),
           ...stamps,
         }) as MissionRead,
+    ),
+    chapters: (withChapter ? [sampleChapter.chapter] : []).map(
+      ({ key: _key, ...chapter }) => ({ ...chapter, ...stamps }) as ChapterRead,
     ),
     events: [],
     // The sample world is unlocked, and nothing else.
@@ -110,6 +135,19 @@ export function seed(): MockState {
   });
 }
 
+type RowKind = "places" | "missions" | "chapters";
+
+/** A list as it was sent, with the ticks of the items that were there. */
+export function withTicks(
+  sent: readonly ChecklistItemWrite[],
+  old: readonly ChecklistItem[] = [],
+): ChecklistItem[] {
+  return sent.map((item) => ({
+    ...item,
+    ticked_for: old.find(({ id }) => id === item.id)?.ticked_for ?? null,
+  }));
+}
+
 export class MockDb {
   state = seed();
 
@@ -117,14 +155,14 @@ export class MockDb {
     this.state = state;
   }
 
-  put(kind: "places" | "missions", row: PlaceRead | MissionRead) {
-    const rows: (PlaceRead | MissionRead)[] = this.state[kind];
+  put(kind: RowKind, row: PlaceRead | MissionRead | ChapterRead) {
+    const rows: { id: string }[] = this.state[kind];
     const index = rows.findIndex(({ id }) => id === row.id);
     if (index < 0) rows.push(row);
     else rows[index] = row;
   }
 
-  remove(kind: "places" | "missions", id: string) {
+  remove(kind: RowKind, id: string) {
     const rows: { id: string }[] = this.state[kind];
     const index = rows.findIndex((row) => row.id === id);
     if (index >= 0) rows.splice(index, 1);
@@ -134,6 +172,13 @@ export class MockDb {
   unlinkPlace(placeId: string) {
     const missions = this.state.missions.filter((m) => m.place === placeId);
     for (const mission of missions) mission.place = null;
+    return missions.map(({ id }) => id);
+  }
+
+  /** The same for a chapter. */
+  unlinkChapter(chapterId: string) {
+    const missions = this.state.missions.filter((m) => m.chapter === chapterId);
+    for (const mission of missions) mission.chapter = null;
     return missions.map(({ id }) => id);
   }
 
@@ -148,6 +193,7 @@ export class MockDb {
       verb,
       mission: null,
       place: null,
+      chapter: null,
       occurrence_date: null,
       reverts: null,
       ...fields,
@@ -167,14 +213,17 @@ export class MockDb {
     return this.state.events.some(({ event }) => event.reverts === eventId);
   }
 
-  /** The kind of a mission, which may be deleted. Then its delete still knows it. */
-  kindOf(missionId: string | null) {
+  /** What counts of a mission, which may be deleted. Then its delete still knows it. */
+  countsOf(missionId: string | null) {
     const { missions, events } = this.state;
     const deleted = events.map(({ before }) => before.mission);
-    return (
-      [...missions, ...deleted].find((mission) => mission?.id === missionId)
-        ?.kind ?? null
+    const mission = [...missions, ...deleted].find(
+      (row) => row?.id === missionId,
     );
+    return {
+      kind: mission?.kind ?? null,
+      optional: Boolean(mission?.optional && mission.chapter),
+    };
   }
 
   /** Puts back what one event changed. */
@@ -188,7 +237,15 @@ export class MockDb {
     if (before.mission === null && event.mission)
       this.remove("missions", event.mission);
     else if (before.mission) this.put("missions", before.mission);
+    if (before.chapter === null && event.chapter) {
+      this.unlinkChapter(event.chapter);
+      this.remove("chapters", event.chapter);
+    } else if (before.chapter) this.put("chapters", before.chapter);
+    for (const mission of before.moved ?? []) this.put("missions", mission);
     for (const mission of this.state.missions)
-      if (before.unlinked?.includes(mission.id)) mission.place = event.place;
+      if (before.unlinked?.includes(mission.id)) {
+        if (event.place) mission.place = event.place;
+        else mission.chapter = event.chapter;
+      }
   }
 }

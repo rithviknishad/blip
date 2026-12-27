@@ -104,6 +104,7 @@ export function createDispatcher(deps: DispatchDeps) {
   function idsFor(command: ValidCommand) {
     const creates =
       command.name === "create_mission" ||
+      command.name === "create_chapter" ||
       (command.name === "save_place" && !command.args.place_id);
     const now = deps.now().getTime();
     const key = JSON.stringify(command);

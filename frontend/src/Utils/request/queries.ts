@@ -6,6 +6,7 @@
  */
 import aiApi from "@/types/ai/aiApi";
 import areaApi from "@/types/area/areaApi";
+import chapterApi from "@/types/chapter/chapterApi";
 import eventApi from "@/types/event/eventApi";
 import missionApi from "@/types/mission/missionApi";
 import placeApi from "@/types/place/placeApi";
@@ -27,6 +28,12 @@ export const queries = {
     queryOptions({
       queryKey: ["missions"],
       queryFn: query.all(missionApi.list),
+      meta: persist,
+    }),
+  chapters: () =>
+    queryOptions({
+      queryKey: ["chapters"],
+      queryFn: query.all(chapterApi.list),
       meta: persist,
     }),
   /** Newest first. Only those that can still change a status, not all history. */

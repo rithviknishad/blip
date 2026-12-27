@@ -4,8 +4,10 @@ import { brokenStore, fakeDevice } from "@/commands/outbox/fakeDevice";
 import type { QueueStore } from "@/commands/outbox/store";
 import { withQueue } from "@/commands/outbox/withQueue";
 import type { DispatchDeps } from "@/commands/types";
+import { deriveWorld } from "@/engine";
 import type { DerivedWorld } from "@/engine/types";
 import { LocationError } from "@/lib/geolocation";
+import { seed } from "@/mocks/db";
 import { db, server } from "@/mocks/server";
 import type { EventSource } from "@/types/event/event";
 import type { PlaceRead } from "@/types/place/place";
@@ -423,6 +425,165 @@ describe("refs", () => {
     expect(results.map((item) => !item.ok && item.error.code)).toEqual(
       commands.map((_, index) => (index === bad ? "invalid" : "not_run")),
     );
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("chapters", () => {
+  const FESTIVAL = "a0000000-0000-4000-8000-000000000001";
+  const title = (id: string) =>
+    db.state.missions.find((item) => item.id === id)?.title;
+  /** Monday of the sample world, 9:00 there. */
+  const onMonday = {
+    deriveWorld,
+    now: () => new Date("2026-12-28T03:30:00Z"),
+  };
+
+  it("holds the missions of the same request, from its first day on", async () => {
+    const { dispatchBatch, sent } = setUp();
+    const mission = { title: "Dinner", kind: "main", chapter_id: "new-1" };
+    const { ok, results } = await dispatchBatch(
+      [
+        {
+          name: "create_chapter",
+          args: { ref: "new-1", title: "Trip", starts_on: "2027-03-12" },
+        },
+        { name: "create_mission", args: mission },
+        {
+          name: "create_mission",
+          args: { ...mission, optional: true, starts_on: "2027-03-13" },
+        },
+      ],
+      { source: "text" },
+    );
+    expect(ok, JSON.stringify(results)).toBe(true);
+    const [chapter] = db.state.chapters;
+    const inside = db.state.missions.filter((m) => m.chapter === chapter.id);
+    expect(inside.map((m) => [m.starts_on, m.optional])).toEqual([
+      ["2027-03-12", false],
+      ["2027-03-13", true],
+    ]);
+    expect(JSON.stringify(sent)).not.toMatch(/new-\d|"ref"/);
+  });
+
+  it("in one that has begun, a new mission is for today", async () => {
+    db.reset(seed(true));
+    const { dispatch } = setUp();
+    await dispatch("create_mission", {
+      title: "Dinner",
+      kind: "main",
+      chapter_id: FESTIVAL,
+    });
+    // In the sample's timezone it is the next day already.
+    expect(db.state.missions.at(-1)?.starts_on).toBe("2027-03-02");
+  });
+
+  it("moves only what is not finished", async () => {
+    db.reset(seed(true));
+    const { dispatch, sent } = setUp(onMonday);
+    const [string] = db.state.missions.filter((m) => m.chapter === FESTIVAL);
+    await dispatch("complete", { mission_id: string.id });
+    const result = await dispatch("move_chapter", {
+      chapter_id: FESTIVAL,
+      days: 1,
+    });
+    expect(result.ok).toBe(true);
+    const { missions } = sent.at(-1)?.body as { missions: string[] };
+    expect(missions.map(title).toSorted()).toEqual([
+      "Hang lanterns at the jetty",
+      "Sketch the fishing nets",
+      "Watch the light show",
+    ]);
+    expect(db.state.chapters[0].starts_on).toBe("2026-12-29");
+  });
+
+  it("the AI has to ask before it moves one, and a tap does not", async () => {
+    db.reset(seed(true));
+    const confirm = vi.fn(() => Promise.resolve(false));
+    const { dispatch, sent } = setUp({ ...onMonday, confirm });
+    const move = { chapter_id: FESTIVAL, days: 1 };
+    expect((await dispatch("move_chapter", move, { source: "text" })).ok).toBe(
+      false,
+    );
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(sent).toEqual([]);
+    expect((await dispatch("move_chapter", move)).ok).toBe(true);
+  });
+
+  it("goes with its missions only when that is asked for", async () => {
+    db.reset(seed(true));
+    const { dispatch } = setUp();
+    const count = db.state.missions.length;
+    const kept = await dispatch("delete_chapter", { chapter_id: FESTIVAL });
+    expect(db.state.missions).toHaveLength(count);
+    await kept.undo?.();
+    await dispatch("delete_chapter", {
+      chapter_id: FESTIVAL,
+      with_missions: true,
+    });
+    expect(db.state.missions).toHaveLength(count - 4);
+    expect(db.state.chapters).toEqual([]);
+  });
+
+  it("ticks by text or by ID, and says when there is no such item", async () => {
+    db.reset(seed(true));
+    const { dispatch, sent } = setUp();
+    const [first, , last] = db.state.chapters[0].checklist;
+    await dispatch("tick_items", {
+      chapter_id: FESTIVAL,
+      items: [` ${last.text.toUpperCase()} `, first.id],
+    });
+    expect(sent.at(-1)?.body).toEqual({
+      items: [last.id, first.id],
+      ticked_for: "2027-03-02",
+    });
+    const missing = await dispatch("tick_items", {
+      chapter_id: FESTIVAL,
+      items: ["An umbrella"],
+    });
+    expect(missing).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+
+  it("a tick on a repeating mission is for its turn, or for the next one", async () => {
+    const swim = {
+      title: "Swim",
+      kind: "chore" as const,
+      recurrence: { type: "daily" as const },
+      checklist: ["Towel"],
+    };
+    const { dispatch, sent } = setUp(onMonday);
+    const made = await dispatch("create_mission", swim);
+    const mission_id = made.ok ? made.data.id : "";
+    const tick = async () => {
+      await dispatch("tick_items", { mission_id, items: ["Towel"] });
+      return (sent.at(-1)?.body as { ticked_for: string }).ticked_for;
+    };
+    expect(await tick()).toBe("2026-12-28");
+    await dispatch("complete", { mission_id });
+    expect(await tick()).toBe("2026-12-29");
+  });
+
+  it.each([
+    ["two owners", { mission_id: mission.id, chapter_id: FESTIVAL }],
+    ["no owner", {}],
+  ])("refuses a tick with %s", async (_, owner) => {
+    const { dispatch, sent } = setUp();
+    const result = await dispatch("tick_items", { ...owner, items: ["A"] });
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(sent).toEqual([]);
+  });
+
+  it("refuses the same thing twice on a list, and a move by nothing", async () => {
+    const { dispatch, sent } = setUp();
+    for (const result of [
+      await dispatch("create_chapter", {
+        title: "Trip",
+        checklist: ["Socks", "socks "],
+      }),
+      await dispatch("move_chapter", { chapter_id: FESTIVAL, days: 0 }),
+      await dispatch("update_chapter", { chapter_id: FESTIVAL }),
+    ])
+      expect(result).toMatchObject({ ok: false, error: { code: "invalid" } });
     expect(sent).toEqual([]);
   });
 });

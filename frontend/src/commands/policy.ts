@@ -3,7 +3,8 @@
  *
  * Deleting always asks, whoever calls it. `update_mission` and `set_days` ask
  * when the AI changes more than one mission in the same batch. Choosing the home
- * area asks when the AI wants it, because the old one can be removed then.
+ * area asks when the AI wants it, because the old one can be removed then. So does
+ * moving a chapter, because all its missions move.
  */
 import type { CommandName, ValidCommand } from "@/commands/schemas";
 import type { EventSource } from "@/types/event/event";
@@ -15,6 +16,11 @@ export const CONFIRM_RULES: Record<CommandName, ConfirmRule> = {
   update_mission: "if_many",
   set_days: "if_many",
   delete_mission: "always",
+  create_chapter: "never",
+  update_chapter: "never",
+  move_chapter: "if_ai",
+  delete_chapter: "always",
+  tick_items: "never",
   save_place: "never",
   delete_place: "always",
   start_navigation: "never",

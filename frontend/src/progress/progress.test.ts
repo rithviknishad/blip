@@ -286,6 +286,7 @@ const event = (id: string, fields: Partial<EventRead> = {}): EventRead => ({
   verb: "completed",
   mission: "ferry",
   place: null,
+  chapter: null,
   occurrence_date: "2026-12-28",
   occurred_at: "2026-12-28T06:50:00+05:30",
   source: "map",

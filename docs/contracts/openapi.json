@@ -3707,7 +3707,7 @@
         "additionalProperties": false,
         "properties": {
           "snapshot": {
-            "$ref": "#/components/schemas/SnapshotSpec"
+            "$ref": "#/components/schemas/SnapshotSpecRequest"
           }
         },
         "required": [
@@ -3801,7 +3801,7 @@
             "type": "array"
           },
           "snapshot": {
-            "$ref": "#/components/schemas/SnapshotSpec"
+            "$ref": "#/components/schemas/SnapshotSpecRequest"
           },
           "source": {
             "$ref": "#/components/schemas/CommandSource"
@@ -3871,7 +3871,7 @@
         "additionalProperties": false,
         "properties": {
           "snapshot": {
-            "$ref": "#/components/schemas/SnapshotSpec"
+            "$ref": "#/components/schemas/SnapshotSpecRequest"
           },
           "free_minutes": {
             "maximum": 1440,
@@ -4649,6 +4649,11 @@
           "update_mission",
           "set_days",
           "delete_mission",
+          "create_chapter",
+          "update_chapter",
+          "move_chapter",
+          "delete_chapter",
+          "tick_items",
           "save_place",
           "delete_place",
           "start_navigation",
@@ -6201,6 +6206,65 @@
         ],
         "type": "object"
       },
+      "SnapshotChapterSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "coming",
+              "running"
+            ],
+            "type": "string"
+          },
+          "in_focus": {
+            "type": "boolean"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_do": {
+            "description": "Missions that still have to be done in it.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotItemSpec"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "in_focus",
+          "starts_on",
+          "ends_on",
+          "to_do",
+          "checklist"
+        ],
+        "type": "object"
+      },
       "SnapshotDaySpec": {
         "additionalProperties": false,
         "properties": {
@@ -6244,7 +6308,24 @@
         ],
         "type": "object"
       },
-      "SnapshotMissionSpec": {
+      "SnapshotItemSpec": {
+        "additionalProperties": false,
+        "description": "Of a checklist. An item is like a title, so the AI may read it (ADR 0029).",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "ticked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "ticked"
+        ],
+        "type": "object"
+      },
+      "SnapshotMissionSpecRequest": {
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -6372,6 +6453,29 @@
                 "type": "null"
               }
             ]
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "optional": {
+            "default": false,
+            "type": "boolean"
+          },
+          "checklist": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SnapshotItemSpec"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -6431,7 +6535,7 @@
         ],
         "type": "object"
       },
-      "SnapshotSpec": {
+      "SnapshotSpecRequest": {
         "additionalProperties": false,
         "description": "All that the AI sees. Unknown keys are errors, so that a coordinate, a note or an\naddress added by mistake is refused instead of sent on.",
         "properties": {
@@ -6459,13 +6563,20 @@
           },
           "missions": {
             "items": {
-              "$ref": "#/components/schemas/SnapshotMissionSpec"
+              "$ref": "#/components/schemas/SnapshotMissionSpecRequest"
             },
             "type": "array"
           },
           "places": {
             "items": {
               "$ref": "#/components/schemas/SnapshotPlaceSpec"
+            },
+            "type": "array"
+          },
+          "chapters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SnapshotChapterSpec"
             },
             "type": "array"
           }

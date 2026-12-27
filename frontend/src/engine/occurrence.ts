@@ -106,6 +106,21 @@ export function windowOn(
   };
 }
 
+/** How far ahead the next occurrence is looked for. */
+const DAYS_AHEAD = 400;
+
+/** The first date after `date` on which the mission occurs, or null. */
+export function nextDateAfter(
+  mission: EngineMission,
+  date: string,
+): string | null {
+  for (let offset = 1; offset <= DAYS_AHEAD; offset++) {
+    const day = addDays(date, offset);
+    if (occursOn(mission, day)) return day;
+  }
+  return null;
+}
+
 /** The interval of one opening rule on `day`, `[start, end)`. */
 function openingOn(rule: OpeningRule, day: string) {
   const end = rule.close <= rule.open ? addDays(day, 1) : day;

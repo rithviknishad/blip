@@ -212,6 +212,53 @@ export const missionFields = {
     .nullable()
     .describe("How long it takes, in minutes. Null when unknown."),
   notes: z.string().describe("Free text for the user. Empty clears it."),
+  optional: z
+    .boolean()
+    .describe(
+      "True when its chapter is complete without it. Only for a mission in a chapter.",
+    ),
+};
+
+/* Checklists and chapters ------------------------------------------------ */
+
+const itemText = z
+  .string()
+  .trim()
+  .min(1, { error: "chapter:validation.item_required" })
+  .max(120, { error: "chapter:validation.item_long" });
+
+export const checklistSchema = z
+  .array(itemText)
+  .max(100, { error: "chapter:validation.items_many" })
+  .refine((items) => new Set(items.map(sameItem)).size === items.length, {
+    error: "chapter:validation.item_twice",
+  })
+  .describe(
+    "Everything to bring or to look after, one short thing each. This replaces the old list. An item that keeps its text keeps its tick, so send the ones that stay exactly as they are.",
+  );
+
+/** Two items that a person would call the same. */
+export function sameItem(text: string) {
+  return text.trim().toLowerCase();
+}
+
+export const chapterFields = {
+  title: z
+    .string()
+    .trim()
+    .min(1, { error: "chapter:validation.title_required" })
+    .max(120, { error: "chapter:validation.title_long" })
+    .describe("Short, such as the name of a trip."),
+  starts_on: dateSchema.describe("The first day, YYYY-MM-DD. Default today."),
+  ends_on: dateSchema
+    .nullable()
+    .describe("The last day, YYYY-MM-DD. Null when nobody knows it yet."),
+  checklist: checklistSchema,
+  focus: z
+    .literal(true)
+    .describe(
+      "Puts it in focus now, in the place of another chapter. One that begins takes the focus by itself, so leave it out unless the user asks for it.",
+    ),
 };
 
 /** What one request makes and then points to. `refs.ts` puts the ID in its place. */
@@ -237,6 +284,13 @@ const afterOrNew = z
   .max(10, { error: "mission:validation.after_many" })
   .describe(
     `${missionFields.after.description} For a mission made earlier in the same request, use its \`ref\`.`,
+  );
+
+const chapterId = id().describe("ID of a chapter from the snapshot.");
+const chapterOrNew = idOrRef
+  .nullable()
+  .describe(
+    "ID of the chapter that it belongs to, from the snapshot. For a chapter made earlier in the same request, use its `ref`. Null for none.",
   );
 
 const missionId = id().describe("ID of a mission from the snapshot.");
@@ -302,6 +356,14 @@ function checkDates(
     issue("ends_on", "mission:validation.ends_on_early");
 }
 
+function checkChapterDates(
+  args: { starts_on?: string; ends_on?: string | null },
+  issues: z.core.ParsePayload["issues"],
+) {
+  if (args.starts_on && args.ends_on && args.ends_on < args.starts_on)
+    issuesInto(issues, args)("ends_on", "chapter:validation.ends_on_early");
+}
+
 export const commandSchemas = {
   create_mission: z
     .strictObject({
@@ -323,6 +385,9 @@ export const commandSchemas = {
       after: afterOrNew.optional(),
       estimate_minutes: missionFields.estimate_minutes.optional(),
       notes: missionFields.notes.optional(),
+      chapter_id: chapterOrNew.optional(),
+      optional: missionFields.optional.optional(),
+      checklist: checklistSchema.optional(),
     })
     .check((ctx) => {
       const issue = issuesInto(ctx.issues, ctx.value);
@@ -350,6 +415,9 @@ export const commandSchemas = {
       after: afterOrNew.optional(),
       estimate_minutes: missionFields.estimate_minutes.optional(),
       notes: missionFields.notes.optional(),
+      chapter_id: chapterOrNew.optional(),
+      optional: missionFields.optional.optional(),
+      checklist: checklistSchema.optional(),
     })
     .check((ctx) => {
       const issue = issuesInto(ctx.issues, ctx.value);
@@ -377,6 +445,98 @@ export const commandSchemas = {
     .strictObject({ mission_id: missionId })
     .describe(
       "Remove a mission completely. To leave out one day, use `skip` or `set_days` instead.",
+    ),
+
+  create_chapter: z
+    .strictObject({
+      ref: ref("chapter"),
+      title: chapterFields.title,
+      starts_on: chapterFields.starts_on.optional(),
+      ends_on: chapterFields.ends_on.optional(),
+      checklist: checklistSchema.optional(),
+      focus: chapterFields.focus.optional(),
+    })
+    .check((ctx) => checkChapterDates(ctx.value, ctx.issues))
+    .describe(
+      "Begin a chapter: missions that belong together for some time, such as a trip, a move or a month of exams. Then add its missions with `create_mission` and `chapter_id`. Not for a single errand.",
+    ),
+
+  update_chapter: z
+    .strictObject({
+      chapter_id: chapterId,
+      title: chapterFields.title.optional(),
+      starts_on: chapterFields.starts_on.optional(),
+      ends_on: chapterFields.ends_on.optional(),
+      checklist: checklistSchema.optional(),
+      focus: chapterFields.focus.optional(),
+      ended: z
+        .boolean()
+        .optional()
+        .describe(
+          "True ends it now, also when something in it is not done. False opens it again. It ends by itself when all that must be done is done, or its last day is over.",
+        ),
+    })
+    .check((ctx) => {
+      checkChapterDates(ctx.value, ctx.issues);
+      if (Object.keys(ctx.value).length < 2)
+        issuesInto(ctx.issues, ctx.value)(
+          "chapter_id",
+          "common:validation.nothing_to_change",
+        );
+    })
+    .describe(
+      "Change a chapter. Send only the fields that change. Its missions keep their days: to move all of it, use `move_chapter`.",
+    ),
+
+  move_chapter: z
+    .strictObject({
+      chapter_id: chapterId,
+      days: z
+        .int()
+        .min(-366, { error: "chapter:validation.days" })
+        .max(366, { error: "chapter:validation.days" })
+        .refine((days) => days !== 0, { error: "chapter:validation.days" })
+        .describe("How many days later, or earlier when it is negative."),
+    })
+    .describe(
+      "Move a whole chapter: its days, and those of all its missions that are not finished. Use it when a trip is a day later, for example.",
+    ),
+
+  delete_chapter: z
+    .strictObject({
+      chapter_id: chapterId,
+      with_missions: z
+        .boolean()
+        .default(false)
+        .describe(
+          "True also deletes all its missions. Only when the user clearly wants that. Otherwise they stay, without a chapter.",
+        ),
+    })
+    .describe(
+      "Remove a chapter. One that is over needs no deleting: it stays as a memory.",
+    ),
+
+  tick_items: z
+    .strictObject({
+      mission_id: missionId.optional(),
+      chapter_id: chapterId.optional(),
+      items: z
+        .array(itemText)
+        .min(1)
+        .max(100)
+        .describe("The texts of the items, as they are in the snapshot."),
+      ticked: z
+        .boolean()
+        .default(true)
+        .describe("False takes the ticks off again."),
+    })
+    .check((ctx) => {
+      const { mission_id, chapter_id } = ctx.value;
+      if ((mission_id === undefined) === (chapter_id === undefined))
+        issuesInto(ctx.issues, ctx.value)("mission_id", "common:validation.id");
+    })
+    .describe(
+      "Tick items of a checklist, such as something that is packed. Give exactly one of `mission_id` or `chapter_id`.",
     ),
 
   save_place: z

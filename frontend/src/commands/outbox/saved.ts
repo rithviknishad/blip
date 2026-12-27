@@ -8,6 +8,20 @@
  * answer is on its way may hold the change already.
  */
 import type { OutgoingWrite } from "@/commands/outbox/types";
+import { addDays } from "@/engine/time";
+import type {
+  ChapterCreate,
+  ChapterMove,
+  ChapterMoved,
+  ChapterRead,
+  ChapterUpdate,
+} from "@/types/chapter/chapter";
+import chapterApi from "@/types/chapter/chapterApi";
+import type {
+  ChecklistItem,
+  ChecklistItemWrite,
+  TickRequest,
+} from "@/types/checklist";
 import type {
   EventRead,
   EventSource,
@@ -26,21 +40,30 @@ import missionApi from "@/types/mission/missionApi";
 import type { PlaceRead, PlaceUpdate } from "@/types/place/place";
 import placeApi from "@/types/place/placeApi";
 
-/** The three lists, newest first. One that has not loaded is not there. */
+/** The lists, newest first. One that has not loaded is not there. */
 export interface Saved {
   places?: PlaceRead[];
   missions?: MissionRead[];
+  chapters?: ChapterRead[];
   events?: EventRead[];
 }
 export type Kind = keyof Saved;
-export const KINDS: readonly Kind[] = ["places", "missions", "events"];
+export const KINDS: readonly Kind[] = [
+  "places",
+  "missions",
+  "chapters",
+  "events",
+];
 
 /** How things were before a write, for its undo. The server never tells. */
 export interface Before {
   place?: PlaceRead;
   mission?: MissionRead;
-  /** Missions that lost their place when it was deleted. */
+  chapter?: ChapterRead;
+  /** Missions that lost their place or their chapter when it was deleted. */
   unlinked?: string[];
+  /** Missions that moved along with their chapter. */
+  moved?: MissionRead[];
 }
 
 export interface Change {
@@ -58,7 +81,13 @@ const ROUTES = {
   [`PATCH ${missionApi.update.path}`]: "update_mission",
   [`DELETE ${missionApi.delete.path}`]: "delete_mission",
   [`POST ${missionApi.setDays.path}`]: "set_days",
+  [`POST ${missionApi.tick.path}`]: "tick_mission",
   [`POST ${missionApi.record.path}`]: "record",
+  [`POST ${chapterApi.create.path}`]: "create_chapter",
+  [`PATCH ${chapterApi.update.path}`]: "update_chapter",
+  [`DELETE ${chapterApi.delete.path}`]: "delete_chapter",
+  [`POST ${chapterApi.tick.path}`]: "tick_chapter",
+  [`POST ${chapterApi.move.path}`]: "move_chapter",
   [`POST ${eventApi.undo.path}`]: "undo",
 } as const;
 type Action = (typeof ROUTES)[string];
@@ -71,17 +100,28 @@ export function actionOf({ method, path }: OutgoingWrite): Action {
   return action;
 }
 
-/** The place or the mission that a write is about. An undo is about an event. */
+/** What a write is about, such as a mission. An undo is about an event. */
 export function targetOf({ pathParams, body }: OutgoingWrite): string {
   return pathParams?.id ?? (body as { id: string }).id;
 }
+
+/** The list with what a write is about. */
+const listOf = (action: Action) =>
+  action.endsWith("place")
+    ? "places"
+    : action.endsWith("chapter")
+      ? "chapters"
+      : "missions";
 
 /** The lists that have to be loaded again after a write. */
 export function touchedBy(write: OutgoingWrite): readonly Kind[] {
   const action = actionOf(write);
   if (action === "record") return ["events"];
-  if (action === "undo" || action === "delete_place") return KINDS;
-  return [action.endsWith("place") ? "places" : "missions", "events"];
+  if (action === "undo") return KINDS;
+  if (action === "delete_place") return ["places", "missions", "events"];
+  if (action === "delete_chapter" || action === "move_chapter")
+    return ["chapters", "missions", "events"];
+  return [listOf(action), "events"];
 }
 
 const VERBS: Record<Exclude<Action, "record">, EventVerb> = {
@@ -89,6 +129,12 @@ const VERBS: Record<Exclude<Action, "record">, EventVerb> = {
   create_mission: "created",
   update_place: "updated",
   update_mission: "updated",
+  create_chapter: "created",
+  update_chapter: "updated",
+  delete_chapter: "deleted",
+  move_chapter: "updated",
+  tick_mission: "updated",
+  tick_chapter: "updated",
   set_days: "updated",
   delete_place: "deleted",
   delete_mission: "deleted",
@@ -119,7 +165,17 @@ const NEW_MISSION = {
   estimate_minutes: null,
   notes: "",
   overrides: [],
+  chapter: null,
+  optional: false,
+  checklist: [],
 } satisfies Partial<MissionRead>;
+
+const NEW_CHAPTER = {
+  ends_on: null,
+  focused_at: null,
+  ended_at: null,
+  checklist: [],
+} satisfies Partial<ChapterRead>;
 
 /* Lists ----------------------------------------------------------------- */
 
@@ -155,6 +211,7 @@ function eventOf(write: OutgoingWrite, fields: Partial<EventRead>): EventRead {
     verb: verbOf(write),
     mission: null,
     place: null,
+    chapter: null,
     occurrence_date: null,
     occurred_at: occurredAt(write),
     source: write.headers["Blip-Source"] as EventSource,
@@ -190,6 +247,43 @@ function withDays(old: MissionRead, days: MissionRead["overrides"]) {
   ].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** A list that is sent, with the ticks of the items that were there. */
+function withTicks(
+  sent: readonly ChecklistItemWrite[],
+  old: readonly ChecklistItem[] = [],
+): ChecklistItem[] {
+  const ticks = new Map(old.map(({ id, ticked_for }) => [id, ticked_for]));
+  return sent.map(({ id, text }) => ({
+    id,
+    text,
+    ticked_for: ticks.get(id) ?? null,
+  }));
+}
+
+/** The items of `old` with the ticks that a request sets or takes off. */
+function ticked(old: readonly ChecklistItem[] = [], body: unknown) {
+  const { items, ticked_for } = body as TickRequest;
+  return old.map((item) =>
+    items.includes(item.id) ? { ...item, ticked_for } : item,
+  );
+}
+
+const moveDate = <Day extends string | null>(date: Day, days: number) =>
+  (date && addDays(date, days)) as Day;
+
+function moveMission(mission: MissionRead, days: number): MissionRead {
+  return {
+    ...mission,
+    starts_on: moveDate(mission.starts_on, days),
+    ends_on: moveDate(mission.ends_on, days),
+    due_on: moveDate(mission.due_on, days),
+    overrides: mission.overrides.map((day) => ({
+      ...day,
+      date: moveDate(day.date, days),
+    })),
+  };
+}
+
 /* Doing ----------------------------------------------------------------- */
 
 /** How things are now, for the undo of a write that is about to happen. */
@@ -208,7 +302,25 @@ export function beforeOf(saved: Saved, write: OutgoingWrite): Before {
     case "update_mission":
     case "delete_mission":
     case "set_days":
+    case "tick_mission":
       return { mission: saved.missions?.find((mission) => mission.id === id) };
+    case "update_chapter":
+    case "tick_chapter":
+      return { chapter: saved.chapters?.find((chapter) => chapter.id === id) };
+    case "delete_chapter":
+      return {
+        chapter: saved.chapters?.find((chapter) => chapter.id === id),
+        unlinked: saved.missions?.flatMap((mission) =>
+          mission.chapter === id ? [mission.id] : [],
+        ),
+      };
+    case "move_chapter": {
+      const { missions } = write.body as ChapterMove;
+      return {
+        chapter: saved.chapters?.find((chapter) => chapter.id === id),
+        moved: saved.missions?.filter((row) => missions.includes(row.id)),
+      };
+    }
     default:
       return {};
   }
@@ -218,9 +330,8 @@ export function beforeOf(saved: Saved, write: OutgoingWrite): Before {
 export function isMissing(saved: Saved, write: OutgoingWrite): boolean {
   const action = actionOf(write);
   if (action.startsWith("create_") || action === "undo") return false;
-  const rows: { id: string }[] | undefined = action.endsWith("place")
-    ? saved.places
-    : saved.missions;
+  const kind = action === "record" ? "missions" : listOf(action);
+  const rows: { id: string }[] | undefined = saved[kind];
   return !rows?.some(({ id }) => id === targetOf(write));
 }
 
@@ -250,6 +361,13 @@ export function applyChange(
     saved: told(
       { ...saved, missions: put(saved.missions, row) },
       eventOf(write, { mission: id }),
+    ),
+    answer: row,
+  });
+  const chapter = (row: ChapterRead) => ({
+    saved: told(
+      { ...saved, chapters: put(saved.chapters, row) },
+      eventOf(write, { chapter: id }),
     ),
     answer: row,
   });
@@ -294,6 +412,7 @@ export function applyChange(
         ...NEW_MISSION,
         ...fields,
         after,
+        checklist: withTicks(fields.checklist ?? []),
         ...stamps,
       } as MissionRead);
     }
@@ -308,6 +427,9 @@ export function applyChange(
         after: fields.after?.toSorted() ?? old.after,
         // A mission that happens once has no times for single days.
         overrides: fields.recurrence?.type === "once" ? [] : old.overrides,
+        checklist: fields.checklist
+          ? withTicks(fields.checklist, old.checklist)
+          : old.checklist,
         modified_date: now,
       });
     }
@@ -322,6 +444,93 @@ export function applyChange(
         modified_date: now,
       });
     }
+    case "tick_mission": {
+      if (answer) return mission(answer as MissionRead);
+      const old = saved.missions?.find((row) => row.id === id);
+      if (!old) return unknown({ mission: id });
+      return mission({
+        ...old,
+        checklist: ticked(old.checklist, write.body),
+        modified_date: now,
+      });
+    }
+    case "create_chapter": {
+      const fields = sent<ChapterCreate>(write.body);
+      return chapter(
+        (answer as ChapterRead | undefined) ??
+          ({
+            ...NEW_CHAPTER,
+            ...fields,
+            checklist: withTicks(fields.checklist ?? []),
+            ...stamps,
+          } as ChapterRead),
+      );
+    }
+    case "update_chapter":
+    case "tick_chapter": {
+      if (answer) return chapter(answer as ChapterRead);
+      const old = saved.chapters?.find((row) => row.id === id);
+      if (!old) return unknown({ chapter: id });
+      if (action === "tick_chapter")
+        return chapter({
+          ...old,
+          checklist: ticked(old.checklist, write.body),
+          modified_date: now,
+        });
+      const fields = sent<ChapterUpdate>(write.body);
+      return chapter({
+        ...old,
+        ...fields,
+        checklist: fields.checklist
+          ? withTicks(fields.checklist, old.checklist)
+          : old.checklist,
+        modified_date: now,
+      });
+    }
+    case "move_chapter": {
+      const body = write.body as ChapterMove;
+      const old = saved.chapters?.find((row) => row.id === id);
+      if (!answer && !old) return unknown({ chapter: id });
+      const moved = (answer as ChapterMoved | undefined) ?? {
+        chapter: {
+          ...old!,
+          starts_on: moveDate(old!.starts_on, body.days),
+          ends_on: moveDate(old!.ends_on, body.days),
+          modified_date: now,
+        },
+        missions: (saved.missions ?? [])
+          .filter((row) => body.missions.includes(row.id))
+          .map((row) => ({
+            ...moveMission(row, body.days),
+            modified_date: now,
+          })),
+      };
+      return {
+        saved: told(
+          {
+            ...saved,
+            chapters: put(saved.chapters, moved.chapter),
+            missions: moved.missions.reduce(put, saved.missions),
+          },
+          eventOf(write, { chapter: id }),
+        ),
+        answer: moved,
+      };
+    }
+    case "delete_chapter":
+      return {
+        saved: told(
+          {
+            ...saved,
+            chapters: without(saved.chapters, id),
+            missions: saved.missions?.map((row) =>
+              row.chapter === id ? { ...row, chapter: null } : row,
+            ),
+          },
+          eventOf(write, { chapter: id }),
+        ),
+        answer: null,
+      };
     case "delete_mission":
       return {
         saved: told(
@@ -351,12 +560,123 @@ function oldFields<Row extends object>(old: Row, body: unknown) {
   ) as Partial<Row>;
 }
 
+/** `current` without what one write did, as `checklist_before` on the server. */
+function listBefore(
+  old: readonly ChecklistItem[] = [],
+  current: readonly ChecklistItem[] = [],
+  body: unknown,
+): ChecklistItem[] {
+  const now = new Map(current.map((item) => [item.id, item]));
+  if ("items" in (body as object)) {
+    const { items, ticked_for } = body as TickRequest;
+    const before = new Map(old.map((item) => [item.id, item]));
+    return current.map((item) => {
+      const was = before.get(item.id);
+      const changed = items.includes(item.id) && was?.ticked_for !== ticked_for;
+      return was && changed ? { ...item, ticked_for: was.ticked_for } : item;
+    });
+  }
+  const { checklist } = body as { checklist?: ChecklistItemWrite[] };
+  if (!checklist) return [...current];
+  const sentIds = new Set(checklist.map(({ id }) => id));
+  const oldIds = new Set(old.map(({ id }) => id));
+  return [
+    // One that was taken off since stays away. One that this took off comes back.
+    ...old
+      .filter(({ id }) => now.has(id) || !sentIds.has(id))
+      .map((item) => ({
+        ...item,
+        ticked_for: (now.get(item.id) ?? item).ticked_for,
+      })),
+    ...current.filter(({ id }) => !oldIds.has(id) && !sentIds.has(id)),
+  ];
+}
+
 /** Takes one change back. Without its `before`, only a new row can go. */
 function reverted(saved: Saved, { write, before }: Change): Saved {
   const id = targetOf(write);
   const place = saved.places?.find((row) => row.id === id);
   const mission = saved.missions?.find((row) => row.id === id);
+  const chapter = saved.chapters?.find((row) => row.id === id);
   switch (actionOf(write)) {
+    case "create_chapter":
+      return {
+        ...saved,
+        chapters: without(saved.chapters, id),
+        missions: saved.missions?.map((row) =>
+          row.chapter === id ? { ...row, chapter: null } : row,
+        ),
+      };
+    case "delete_chapter":
+      if (!before.chapter) return saved;
+      return {
+        ...saved,
+        chapters: put(saved.chapters, chapter ?? before.chapter),
+        // A mission that is in another chapter by now stays there.
+        missions: saved.missions?.map((row) =>
+          row.chapter === null && before.unlinked?.includes(row.id)
+            ? { ...row, chapter: id }
+            : row,
+        ),
+      };
+    case "update_chapter":
+    case "tick_chapter": {
+      if (!before.chapter || !chapter) return saved;
+      const fields =
+        actionOf(write) === "tick_chapter"
+          ? {}
+          : oldFields(before.chapter, write.body);
+      return {
+        ...saved,
+        chapters: put(saved.chapters, {
+          ...chapter,
+          ...fields,
+          checklist: listBefore(
+            before.chapter.checklist,
+            chapter.checklist,
+            write.body,
+          ),
+        }),
+      };
+    }
+    case "move_chapter": {
+      if (!before.chapter || !chapter) return saved;
+      const { starts_on, ends_on } = before.chapter;
+      const old = new Map(before.moved?.map((row) => [row.id, row]));
+      const { days } = write.body as ChapterMove;
+      return {
+        ...saved,
+        chapters: put(saved.chapters, { ...chapter, starts_on, ends_on }),
+        missions: saved.missions?.map((row) => {
+          const was = old.get(row.id);
+          if (!was) return row;
+          const moved = new Set(
+            was.overrides.map(({ date }) => addDays(date, days)),
+          );
+          const kept = row.overrides.filter(({ date }) => !moved.has(date));
+          return {
+            ...row,
+            starts_on: was.starts_on,
+            ends_on: was.ends_on,
+            due_on: was.due_on,
+            overrides: withDays({ ...row, overrides: kept }, was.overrides),
+          };
+        }),
+      };
+    }
+    case "tick_mission":
+      if (!before.mission || !mission) return saved;
+      return {
+        ...saved,
+        missions: put(saved.missions, {
+          ...mission,
+          checklist: listBefore(
+            before.mission.checklist,
+            mission.checklist,
+            write.body,
+          ),
+        }),
+      };
     case "create_place":
       return {
         ...saved,
@@ -396,7 +716,15 @@ function reverted(saved: Saved, { write, before }: Change): Saved {
       };
     case "update_mission": {
       if (!before.mission || !mission) return saved;
-      const row = { ...mission, ...oldFields(before.mission, write.body) };
+      const row = {
+        ...mission,
+        ...oldFields(before.mission, write.body),
+        checklist: listBefore(
+          before.mission.checklist,
+          mission.checklist,
+          write.body,
+        ),
+      };
       const { recurrence } = write.body as MissionUpdate;
       if (row.recurrence.type === "once") row.overrides = [];
       else if (recurrence?.type === "once")
@@ -444,6 +772,7 @@ function undone(
       command_id: own,
       mission: old?.mission ?? null,
       place: old?.place ?? null,
+      chapter: old?.chapter ?? null,
       occurrence_date: old?.occurrence_date ?? null,
       reverts: old?.id ?? command_id,
     });

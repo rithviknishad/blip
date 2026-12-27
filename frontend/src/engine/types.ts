@@ -4,6 +4,7 @@
  *
  * The engine is pure. It does no I/O and never reads the clock.
  */
+import type { ChapterRead } from "@/types/chapter/chapter";
 import type { EventRead } from "@/types/event/event";
 import type { MissionRead } from "@/types/mission/mission";
 import type { PlaceRead } from "@/types/place/place";
@@ -97,3 +98,46 @@ export interface DeriveWorldInput {
 
 /** The status of every mission, by mission ID. */
 export type DerivedWorld = Record<string, DerivedStatus>;
+
+/* Chapters ---------------------------------------------------------------- */
+
+export const CHAPTER_STATUSES = ["coming", "running", "finished"] as const;
+export type ChapterStatus = (typeof CHAPTER_STATUSES)[number];
+
+export type EngineChapter = Pick<
+  ChapterRead,
+  "id" | "starts_on" | "ends_on" | "focused_at" | "ended_at"
+>;
+
+export type ChapterMission = EngineMission &
+  Pick<MissionRead, "chapter" | "optional">;
+
+export interface DeriveChaptersInput {
+  chapters: readonly EngineChapter[];
+  /** All of them. Those of no chapter are ignored. */
+  missions: readonly ChapterMission[];
+  /** What `deriveWorld` said about them at the same `now`. */
+  derived: DerivedWorld;
+  /** ISO 8601 instant with an offset. */
+  now: string;
+  /** IANA name. */
+  timezone: string;
+}
+
+/** How many of its missions are settled. */
+export interface Tally {
+  settled: number;
+  total: number;
+}
+
+export interface DerivedChapter {
+  status: ChapterStatus;
+  /** At most one chapter is, and always one while any is running. */
+  in_focus: boolean;
+  /** The missions that must be done. */
+  must: Tally;
+  optional: Tally;
+}
+
+/** The state of every chapter, by chapter ID. */
+export type DerivedChapters = Record<string, DerivedChapter>;

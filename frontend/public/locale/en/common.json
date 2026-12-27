@@ -1,5 +1,7 @@
 {
   "app_name": "Blip",
+  "yes": "Yes",
+  "no": "No",
   "actions": {
     "back": "Back",
     "cancel": "Cancel",

@@ -2,29 +2,31 @@
  * Lets one request make something and point to it: "post the parcel, then see
  * the gallery" is two new missions, and the second waits for the first.
  *
- * `create_mission` and `save_place` may carry a `ref` such as `new-1`. Later
+ * `create_mission`, `create_chapter` and `save_place` may carry a `ref` such as `new-1`. Later
  * commands of the same request may use it where the ID would go. The dispatcher
  * puts the real ID in its place, so no route ever sees a ref.
  */
 import { REF, type CommandName, type ValidCommand } from "@/commands/schemas";
 import { CommandError } from "@/commands/types";
 
-type Kind = "mission" | "place";
+type Kind = "mission" | "place" | "chapter";
 
 const MAKES: Partial<Record<CommandName, Kind>> = {
   create_mission: "mission",
+  create_chapter: "chapter",
   save_place: "place",
 };
 
 const isRef = (value: string | null | undefined): value is string =>
   typeof value === "string" && REF.test(value);
 
-/** The refs that a command uses. Only these two fields may hold one. */
+/** The refs that a command uses. Only these fields may hold one. */
 function refsIn({ name, args }: ValidCommand) {
   if (name !== "create_mission" && name !== "update_mission") return [];
   return [
     ...(args.after ?? []).map((id) => ({ id, kind: "mission", path: "after" })),
     { id: args.place_id, kind: "place", path: "place_id" },
+    { id: args.chapter_id, kind: "chapter", path: "chapter_id" },
   ].filter((use) => isRef(use.id)) as {
     id: string;
     kind: Kind;

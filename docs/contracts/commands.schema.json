@@ -42,6 +42,51 @@
     {
       "type": "object",
       "properties": {
+        "name": { "const": "create_chapter" },
+        "args": { "$ref": "#/$defs/create_chapter" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "update_chapter" },
+        "args": { "$ref": "#/$defs/update_chapter" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "move_chapter" },
+        "args": { "$ref": "#/$defs/move_chapter" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "delete_chapter" },
+        "args": { "$ref": "#/$defs/delete_chapter" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "name": { "const": "tick_items" },
+        "args": { "$ref": "#/$defs/tick_items" }
+      },
+      "required": ["name", "args"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
         "name": { "const": "save_place" },
         "args": { "$ref": "#/$defs/save_place" }
       },
@@ -350,6 +395,28 @@
         "notes": {
           "type": "string",
           "description": "Free text for the user. Empty clears it."
+        },
+        "chapter_id": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string", "format": "uuid" },
+                { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+              ]
+            },
+            { "type": "null" }
+          ],
+          "description": "ID of the chapter that it belongs to, from the snapshot. For a chapter made earlier in the same request, use its `ref`. Null for none."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "True when its chapter is complete without it. Only for a mission in a chapter."
+        },
+        "checklist": {
+          "maxItems": 100,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": "Everything to bring or to look after, one short thing each. This replaces the old list. An item that keeps its text keeps its tick, so send the ones that stay exactly as they are."
         }
       },
       "required": ["title", "kind"],
@@ -520,6 +587,28 @@
         "notes": {
           "type": "string",
           "description": "Free text for the user. Empty clears it."
+        },
+        "chapter_id": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string", "format": "uuid" },
+                { "type": "string", "pattern": "^new-[1-9]\\d?$" }
+              ]
+            },
+            { "type": "null" }
+          ],
+          "description": "ID of the chapter that it belongs to, from the snapshot. For a chapter made earlier in the same request, use its `ref`. Null for none."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "True when its chapter is complete without it. Only for a mission in a chapter."
+        },
+        "checklist": {
+          "maxItems": 100,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": "Everything to bring or to look after, one short thing each. This replaces the old list. An item that keeps its text keeps its tick, so send the ones that stay exactly as they are."
         }
       },
       "required": ["mission_id"],
@@ -596,6 +685,160 @@
         }
       },
       "required": ["mission_id"],
+      "additionalProperties": false
+    },
+    "create_chapter": {
+      "description": "Begin a chapter: missions that belong together for some time, such as a trip, a move or a month of exams. Then add its missions with `create_mission` and `chapter_id`. Not for a single errand.",
+      "x-blip": { "confirm": "never", "read_only": false },
+      "type": "object",
+      "properties": {
+        "ref": {
+          "description": "A name for this new chapter, \"new-1\" to \"new-99\". Give it only when a later command of the same request points to it.",
+          "type": "string",
+          "pattern": "^new-[1-9]\\d?$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short, such as the name of a trip."
+        },
+        "starts_on": {
+          "type": "string",
+          "format": "date",
+          "description": "The first day, YYYY-MM-DD. Default today."
+        },
+        "ends_on": {
+          "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }],
+          "description": "The last day, YYYY-MM-DD. Null when nobody knows it yet."
+        },
+        "checklist": {
+          "maxItems": 100,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": "Everything to bring or to look after, one short thing each. This replaces the old list. An item that keeps its text keeps its tick, so send the ones that stay exactly as they are."
+        },
+        "focus": {
+          "type": "boolean",
+          "const": true,
+          "description": "Puts it in focus now, in the place of another chapter. One that begins takes the focus by itself, so leave it out unless the user asks for it."
+        }
+      },
+      "required": ["title"],
+      "additionalProperties": false
+    },
+    "update_chapter": {
+      "description": "Change a chapter. Send only the fields that change. Its missions keep their days: to move all of it, use `move_chapter`.",
+      "x-blip": { "confirm": "never", "read_only": false },
+      "type": "object",
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "ID of a chapter from the snapshot."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short, such as the name of a trip."
+        },
+        "starts_on": {
+          "type": "string",
+          "format": "date",
+          "description": "The first day, YYYY-MM-DD. Default today."
+        },
+        "ends_on": {
+          "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }],
+          "description": "The last day, YYYY-MM-DD. Null when nobody knows it yet."
+        },
+        "checklist": {
+          "maxItems": 100,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": "Everything to bring or to look after, one short thing each. This replaces the old list. An item that keeps its text keeps its tick, so send the ones that stay exactly as they are."
+        },
+        "focus": {
+          "type": "boolean",
+          "const": true,
+          "description": "Puts it in focus now, in the place of another chapter. One that begins takes the focus by itself, so leave it out unless the user asks for it."
+        },
+        "ended": {
+          "description": "True ends it now, also when something in it is not done. False opens it again. It ends by itself when all that must be done is done, or its last day is over.",
+          "type": "boolean"
+        }
+      },
+      "required": ["chapter_id"],
+      "additionalProperties": false
+    },
+    "move_chapter": {
+      "description": "Move a whole chapter: its days, and those of all its missions that are not finished. Use it when a trip is a day later, for example.",
+      "x-blip": { "confirm": "if_ai", "read_only": false },
+      "type": "object",
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "ID of a chapter from the snapshot."
+        },
+        "days": {
+          "type": "integer",
+          "minimum": -366,
+          "maximum": 366,
+          "description": "How many days later, or earlier when it is negative."
+        }
+      },
+      "required": ["chapter_id", "days"],
+      "additionalProperties": false
+    },
+    "delete_chapter": {
+      "description": "Remove a chapter. One that is over needs no deleting: it stays as a memory.",
+      "x-blip": { "confirm": "always", "read_only": false },
+      "type": "object",
+      "properties": {
+        "chapter_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "ID of a chapter from the snapshot."
+        },
+        "with_missions": {
+          "default": false,
+          "description": "True also deletes all its missions. Only when the user clearly wants that. Otherwise they stay, without a chapter.",
+          "type": "boolean"
+        }
+      },
+      "required": ["chapter_id"],
+      "additionalProperties": false
+    },
+    "tick_items": {
+      "description": "Tick items of a checklist, such as something that is packed. Give exactly one of `mission_id` or `chapter_id`.",
+      "x-blip": { "confirm": "never", "read_only": false },
+      "type": "object",
+      "properties": {
+        "mission_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "ID of a mission from the snapshot."
+        },
+        "chapter_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "ID of a chapter from the snapshot."
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": "The texts of the items, as they are in the snapshot."
+        },
+        "ticked": {
+          "default": true,
+          "description": "False takes the ticks off again.",
+          "type": "boolean"
+        }
+      },
+      "required": ["items"],
       "additionalProperties": false
     },
     "save_place": {
