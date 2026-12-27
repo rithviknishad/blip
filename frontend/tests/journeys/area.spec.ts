@@ -51,6 +51,12 @@ async function openAt(
   await page.waitForFunction(() => window.blipMap?.isSourceLoaded("base"));
 }
 
+/** Nothing is cut until `letCut`, however long a slow machine takes to look. */
+const holdCuts = (page: Page) =>
+  page.evaluate(() => sessionStorage.setItem("blip.mock.hold", "yes"));
+const letCut = (page: Page) =>
+  page.evaluate(() => sessionStorage.removeItem("blip.mock.hold"));
+
 /** Moves without a flight, and waits until nothing of the old view is drawn. */
 const goTo = (page: Page, center: [number, number], zoom = 12) =>
   page.evaluate(
@@ -128,12 +134,17 @@ test("unlock locked ground, and have it without a connection", async ({
 
   await test.step("a tap asks for it, and the streets light up", async () => {
     await listen(page);
+    await holdCuts(page);
     await pill(page).click();
     await expect(page.getByText("Unlocking", { exact: true })).toBeVisible();
     await expect(pill(page)).toBeHidden();
     await expectAccessible(page);
-    await page.waitForFunction(() => window.blipMap.getLayer("blip-lights"));
-    await expect(page.getByText(/ unlocked$/)).toBeVisible();
+    // Both are there for a moment only, so somebody has to look from the start.
+    await Promise.all([
+      page.waitForFunction(() => window.blipMap.getLayer("blip-lights")),
+      page.getByText(/ unlocked$/).waitFor(),
+      letCut(page),
+    ]);
     await shot(page, info, "lights");
     await expect.poll(() => streets(page)).toBeGreaterThan(5);
     await expect(page.getByText(/ unlocked$/)).toBeHidden();

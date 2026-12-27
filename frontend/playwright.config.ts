@@ -47,7 +47,7 @@ const preview = (
 // GitHub's machines have no graphics card, so they draw the map slowly. The limit is there
 // to end a test that hangs, not to measure speed.
 const slow = !!process.env.CI;
-// Such as 1/4: a quarter of the tests, so that four machines share them.
+// Such as 1/8: an eighth of the tests, so that eight machines share them.
 const [current, total] = (process.env.BLIP_SHARD ?? "").split("/").map(Number);
 
 export default defineConfig({

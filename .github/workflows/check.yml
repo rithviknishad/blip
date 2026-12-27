@@ -14,11 +14,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Four machines share the browser tests. The quick checks run on each.
+    # Eight machines share the browser tests. The quick checks run on each.
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/4", "2/4", "3/4", "4/4"]
+        shard: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
     env:
       BLIP_SHARD: ${{ matrix.shard }}
     steps:

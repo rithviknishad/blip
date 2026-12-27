@@ -16,6 +16,8 @@ help:
 # The four parts do not depend on each other. --output-sync would hide progress, so the
 # lines are mixed; the exit code is right.
 check: setup
+	@# Three of the parts need the services. Started by all at once, they get in each other's way.
+	scripts/dev-env.sh >/dev/null
 	$(MAKE) -j4 check-repo check-backend check-e2e-real check-mcp
 	$(MAKE) eval-director provider=fake ONLY=new-stamps && python3 -I -m unittest discover -s evals/director -p test_grade.py
 	$(MAKE) eval-voice provider=fake ONLY=mix-ferry-done && python3 -I -m unittest discover -s evals/voice -p test_voice.py

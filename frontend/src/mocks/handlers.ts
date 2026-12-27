@@ -80,6 +80,10 @@ function nextQueued(key: string): { status: number; body: unknown } | null {
   return first ?? null;
 }
 
+const isHeld = () =>
+  typeof sessionStorage !== "undefined" &&
+  sessionStorage.getItem("blip.mock.hold") !== null;
+
 export function createHandlers(db: MockDb): HttpHandler[] {
   /** What `for_status` keeps: recent events, and all of missions that happen once. */
   const countsNow = ({ occurred_at, mission }: EventRead) =>
@@ -323,9 +327,11 @@ export function createHandlers(db: MockDb): HttpHandler[] {
     }),
 
     /* Areas. Each look at the list takes one that is on its way a step further,
-       to the next failure that a test has queued or else to the end. */
+       to the next failure that a test has queued or else to the end. While a test
+       has "blip.mock.hold", they all stay where they are. */
     route("get", "area/", (call) => {
       const answer = list(call, structuredClone(db.state.areas));
+      if (isHeld()) return answer;
       for (const area of db.state.areas) {
         if (area.state === "waiting") area.state = "cutting";
         else if (area.state === "cutting") {

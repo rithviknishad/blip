@@ -77,6 +77,8 @@ async function withAreas(
           : null,
     }));
     sessionStorage.setItem("blip.mock.state", JSON.stringify(state));
+    // What waits stays so until the test takes this away.
+    sessionStorage.setItem("blip.mock.hold", "yes");
     localStorage.removeItem("blip.queries");
   }, areas);
   await page.reload();
@@ -238,8 +240,10 @@ test("an area that is cut appears without a reload, and joins its neighbour", as
   await test.step("then its streets are there, and the mist is gone", async () => {
     const before = await colourAt(page, 0.75, 0.5);
     const seen = await streets(page);
+    await page.evaluate(() => sessionStorage.removeItem("blip.mock.hold"));
+    // After a minute the app asks only every 15 seconds.
     await expect
-      .poll(() => streets(page), { timeout: 15_000 })
+      .poll(() => streets(page), { timeout: 40_000 })
       .toBeGreaterThan(seen);
     await settledMap(page);
     expect(difference(before, await colourAt(page, 0.75, 0.5))).toBeGreaterThan(

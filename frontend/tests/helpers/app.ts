@@ -150,14 +150,19 @@ export async function expectAccessible(page: Page) {
  */
 export function quietConsole(page: Page, allowed: RegExp[] = []) {
   const logged: string[] = [];
-  // Vite preloads only what it imports in the same moment, so this sentence of
-  // Safari's engine can only mean that the machine was busy.
-  const busy = /preloaded using link preload but not used within/;
+  const busy = [
+    // Vite preloads only what it imports in the same moment, so this sentence of
+    // Safari's engine can only mean that the machine was busy.
+    /preloaded using link preload but not used within/,
+    // Chrome reads its own picture of the map back when there is no graphics card, as
+    // at GitHub, and then its driver says this. Neither the app nor MapLibre does.
+    /GL Driver Message \(OpenGL, Performance, .*GPU stall due to ReadPixels/,
+  ];
   page.on("console", (message) => {
     const text = `${message.type()}: ${message.text()}`;
     if (
       (message.type() === "error" || message.type() === "warning") &&
-      ![...allowed, busy].some((pattern) => pattern.test(text))
+      ![...allowed, ...busy].some((pattern) => pattern.test(text))
     )
       logged.push(text);
   });
