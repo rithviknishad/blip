@@ -119,6 +119,7 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-27 | `docs/design/` (README, `hud.css`, messages), `commands/` (`dispatch.ts`, `types.ts`, `index.ts`), `atoms/hud.ts`, `lib/storage.ts`, `lib/undoToast.ts`, `ui/sonner.tsx`, `AppLayout.tsx` | "Who comes first": the order of cards, notices and pills. The parts measure where the HUD ends and count no pixels. `onDone`, which the sounds hear | 3E: parts of the screen covered each other |
 | 2026-12-27 | `lib/geolocation.ts`, `ui/hud-sheet.tsx`, `frontend/tests/helpers/app.ts`, `playwright.config.ts` | "I'm here" works after standing still in Chrome. The form keeps the focus after a pin is dropped. A less sharp map at GitHub, where no graphics card draws it | Found by the checks at GitHub, on slow machines |
 | 2026-12-27 | `docs/contracts/` (chapters, ticks, the message of an alert, five commands, `sample-chapter.json`), `docs/design/` (README, `hud.css`, messages), `commands/`, `world/types.ts`, `AppLayout.tsx`, `lib/storage.ts`, `lib/format.ts`, `ui/hud-sheet.tsx`, the prompts | Chapters, optional missions and checklists. Two buttons in the title of a sheet | ADR 0029 |
+| 2026-12-28 | `frontend/vite.config.mts`, `mcp/vitest.config.ts`, `scripts/check-e2e-real.sh` | The unit tests and the server of the real journeys begin on the days of the sample world | Three tests failed on 28 December, the day of that world, and about 60 would have failed from February on |
 
 ## Known limits
 

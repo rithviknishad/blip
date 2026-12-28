@@ -20,11 +20,13 @@ compose() {
 BLIP_E2E_LIVE=${1:-}
 export BLIP_E2E_LIVE
 starts=2026-12-28
+manage=../scripts/on_sample_monday.py
 # Whatever .env says: no check asks a real service, except the live one.
 export BLIP_SEARCH_PROVIDER=fake
 if [ "$BLIP_E2E_LIVE" = live ]; then
   # The server's own date is today, so the sample's Monday is today as well.
   starts=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+  manage=manage.py
   export BLIP_TEXT_PROVIDER="${BLIP_TEXT_PROVIDER:-claude}"
   # The key of the provider. Variables that are set already win over the file.
   export DJANGO_READ_DOT_ENV_FILE=1
@@ -65,7 +67,7 @@ uv run --locked python manage.py load_sample_world "$BLIP_E2E_TOGETHER_USERNAME"
 BLIP_OWNER_PASSWORD=$BLIP_E2E_PASSWORD uv run --locked python manage.py create_owner "$BLIP_E2E_CHAPTER_USERNAME"
 uv run --locked python manage.py load_sample_world "$BLIP_E2E_CHAPTER_USERNAME" --starts "$starts" --new-ids --chapter
 # Not `uv run`: that is a parent process, and killing it would leave the server running.
-.venv/bin/python manage.py runserver --noreload "127.0.0.1:$port" >"$log" 2>&1 &
+.venv/bin/python "$manage" runserver --noreload "127.0.0.1:$port" >"$log" 2>&1 &
 server=$!
 cd ../frontend
 
