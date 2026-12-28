@@ -33,7 +33,7 @@ The full check after each merge is in `docs/evidence/phase-3/merges.md`.
 
 | What | State | Evidence | Decision |
 |---|---|---|---|
-| Chapters, optional missions and checklists. The user asked for them on 2026-12-27 | Built | `docs/evidence/chapters/README.md` | ADR 0029 |
+| Chapters, optional missions and checklists. The user asked for them on 2026-12-27 | In version 0.3.0 | `docs/evidence/chapters/README.md` | ADR 0029 |
 
 ## Phase 1
 
@@ -71,7 +71,7 @@ The full check after each merge is in `docs/evidence/phase-3/merges.md`.
 | Flight mode: the map, the missions, a plain next step                | `offline.spec.ts` compares the map picture by picture              | Dropped             |
 | At least 90% of the requests right, no brief to a locked mission     | 93.2%, none (`docs/evidence/phase-1/1r.md`)                        | -                   |
 
-The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public, and version 0.1.0 has published images for amd64 and arm64. The user's own engineer installs it.
+The deployment is tied to no server any more (ADR 0024, 2026-12-26): Docker Compose first, or any Kubernetes. The repo is public, and each version has published images for amd64 and arm64: 0.1.0, 0.2.0 and 0.3.0. The user's own engineer installs it.
 
 The tests on the user's phone, S3 of Phase 0 among them, were dropped by the user on 2026-12-26. They are not run, and nothing waits for them. Safari's engine is tested on a computer, in every journey.
 
