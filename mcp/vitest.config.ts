@@ -13,5 +13,8 @@ export default defineConfig({
     ],
     dedupe: ["@tanstack/react-query", "msw", "zod"],
   },
-  test: { include: ["tests/**/*.test.ts"] },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    setupFiles: ["../frontend/src/mocks/fixedDay.ts"],
+  },
 });

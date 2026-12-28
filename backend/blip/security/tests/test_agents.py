@@ -139,7 +139,7 @@ class SeeingTest(SampleWorldBase):
             json.dumps(f"{latitude:.2f},76"),
             f"at {latitude:.3f}",
             f"[{latitude:.4f}]",
-            '"2026-12-28T01:12:34Z"',
+            '"2001-02-03T01:12:34Z"',  # only the times of today may look like one
             '"01:12"',
         ):
             with self.subTest(text), self.assertRaises(AssertionError):

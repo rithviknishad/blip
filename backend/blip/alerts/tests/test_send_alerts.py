@@ -400,13 +400,14 @@ class TwoAtOnceTest(TransactionTestCase):
 
     def setUp(self):
         self.user = User.objects.create(username="owner")
-        self.mission = Mission.objects.create(
-            owner=self.user,
-            title="Catch the ferry",
-            kind="main",
-            starts_on="2026-12-28",
-        )
+        # Both on that morning: a mission that is newer than its plan makes it stale.
         with clock(MORNING):
+            self.mission = Mission.objects.create(
+                owner=self.user,
+                title="Catch the ferry",
+                kind="main",
+                starts_on="2026-12-28",
+            )
             Alert.objects.create(
                 owner=self.user,
                 mission=self.mission,

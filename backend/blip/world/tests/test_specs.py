@@ -202,7 +202,7 @@ class MissionSpecModelTest(BlipAPITestBase):
         )
         self.assert_refused("due_on", MissionUpdateSpec, {"recurrence": WEEKLY}, once)
 
-        weekly = self.create_mission(recurrence=WEEKLY)
+        weekly = self.create_mission(recurrence=WEEKLY, starts_on="2026-12-28")
         self.check(MissionUpdateSpec, {"ends_on": "2027-01-31"}, weekly)
         self.assert_refused(
             "ends_on", MissionUpdateSpec, {"ends_on": "2020-01-01"}, weekly
