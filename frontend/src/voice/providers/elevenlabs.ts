@@ -9,9 +9,14 @@ import {
 
 /** The token is part of the address, so neither may be logged. */
 const ADDRESS = "wss://api.elevenlabs.io/v1/speech-to-text/realtime";
-const LAST_TEXT_MS = 1_500;
-/** 30 s, at 100 ms each. */
-const MOST_CHUNKS = 300;
+/** The end of the last word comes after the thumb has gone. */
+const TAIL_MS = 200;
+/** The last text takes 0.3 s (docs/evidence/push-to-talk). */
+const LAST_TEXT_MS = 4_000;
+/** For a connection that is still being made when I have finished. */
+const CONNECT_MS = 8_000;
+/** 100 s, at 100 ms each. More than a session allows. */
+const MOST_CHUNKS = 1_000;
 const SESSION_IS_OVER = ["auth_error", "session_time_limit_exceeded"];
 
 interface Message {
@@ -35,7 +40,7 @@ const toBase64 = (pcm: Int16Array) =>
     ),
   );
 
-/** One time of listening, from the tap to the end. */
+/** One time of listening, from the press to the end. */
 class Listening {
   private readonly handlers: SpeechToTextHandlers;
   private readonly newSession: () => Promise<VoiceSession>;
@@ -43,15 +48,16 @@ class Listening {
   private socket: WebSocket | null = null;
   /** The server takes sound: from `session_started` until the connection ends. */
   private ready = false;
+  /** The service finishes a part by itself about every 36 seconds. */
   private finished: string[] = [];
-  /** The sound since the last finished sentence, for the start and for a repeat. */
+  /** The sound since the last finished part, for the start and for a repeat. */
   private unfinished: Int16Array[] = [];
   private lostOnce = false;
-  private stopping = false;
+  private finishing = false;
   private ended = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private resolveDone!: () => void;
-  private readonly done = new Promise<void>((resolve) => {
+  private resolveDone!: (text: string) => void;
+  private readonly done = new Promise<string>((resolve) => {
     this.resolveDone = resolve;
   });
 
@@ -63,7 +69,7 @@ class Listening {
     this.newSession = newSession;
   }
 
-  /** The microphone comes first, because it needs the tap. What it hears is kept. */
+  /** The microphone comes first, because it needs the press. What it hears is kept. */
   async start(coming: VoiceSession | Promise<VoiceSession>) {
     // Without a session nobody listens. A refusal is thrown below, not lost here.
     Promise.resolve(coming).catch(() => undefined);
@@ -72,6 +78,7 @@ class Listening {
     );
     if (this.ended) return microphone.close();
     this.microphone = microphone;
+    this.handlers.onOpen();
     let session: VoiceSession;
     try {
       session = await coming;
@@ -81,28 +88,39 @@ class Listening {
       if (over) return;
       throw new VoiceError("network", error);
     }
-    if (this.ended) return;
-    this.timer = setTimeout(() => this.stop(), session.max_seconds * 1_000);
-    this.connect(session);
+    if (!this.ended) this.connect(session);
   }
 
-  stop() {
-    if (this.ended || this.stopping) return this.done;
-    this.stopping = true;
+  finish() {
+    if (this.ended || this.finishing) return this.done;
+    this.finishing = true;
     // Without a microphone, nothing was said yet.
     if (!this.microphone) this.end();
-    else {
-      this.microphone.close();
-      this.microphone = null;
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.end(), LAST_TEXT_MS);
-      if (this.ready) this.send("", true);
-    }
+    else this.timer = setTimeout(() => this.closeMicrophone(), TAIL_MS);
     return this.done;
   }
 
+  private closeMicrophone() {
+    this.microphone?.close();
+    this.microphone = null;
+    this.askForTheRest();
+  }
+
+  /**
+   * All the sound is there. Without an answer it is an error, and the last guess is
+   * not taken for one: it can be noise.
+   */
+  private askForTheRest() {
+    if (this.ready) this.send("", true);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(
+      () => this.fail("network"),
+      this.ready ? LAST_TEXT_MS : CONNECT_MS,
+    );
+  }
+
   /** Closes everything. No handler is called after this. */
-  end() {
+  end(text = "") {
     if (this.ended) return;
     this.ended = true;
     clearTimeout(this.timer);
@@ -112,7 +130,7 @@ class Listening {
       this.socket.close();
     }
     this.unfinished = [];
-    this.resolveDone();
+    this.resolveDone(text);
   }
 
   private fail(code: VoiceErrorCode, cause?: unknown) {
@@ -149,11 +167,17 @@ class Listening {
     this.socket.onclose = () => void this.reconnect();
   }
 
+  /** The sound of now is over, and only its text is missing. */
+  private get isWaiting() {
+    return this.finishing && !this.microphone;
+  }
+
   /** A token works once, so every connection needs a new session. */
   private async reconnect() {
     this.ready = false;
     if (this.lostOnce) return this.fail("network");
     this.lostOnce = true;
+    if (this.isWaiting) this.askForTheRest();
     try {
       const session = await this.newSession();
       if (!this.ended) this.connect(session);
@@ -167,25 +191,27 @@ class Listening {
     if (type === "session_started") {
       this.ready = true;
       for (const chunk of this.unfinished) this.send(toBase64(chunk));
-      if (this.stopping) this.send("", true);
+      if (this.isWaiting) this.askForTheRest();
     } else if (type === "partial_transcript") {
-      this.handlers.onPartial([...this.finished, words].join(" ").trim());
+      this.handlers.onPartial(this.with(words));
     } else if (type === "committed_transcript") {
-      const last = this.stopping;
-      if (words) {
-        this.finished.push(words);
-        this.unfinished = [];
-        this.handlers.onFinal(words);
-      }
-      if (last) this.end();
+      if (words) this.finished.push(words);
+      this.unfinished = [];
+      if (this.isWaiting) this.end(this.with(""));
+      else if (words) this.handlers.onPartial(this.with(""));
     } else if (error) {
-      // Nothing was said since the last sentence, so there is nothing to finish.
-      if (this.stopping && type === "commit_throttled") this.end();
+      // Too short for a word, so there is nothing to finish.
+      if (this.isWaiting && type === "commit_throttled")
+        this.end(this.with(""));
       else
         this.fail(
           SESSION_IS_OVER.includes(type) ? "session_expired" : "provider",
         );
     }
+  }
+
+  private with(words: string) {
+    return [...this.finished, words].join(" ").trim();
   }
 }
 
@@ -207,8 +233,8 @@ export class ElevenLabsSpeechToText implements SpeechToText {
     return this.listening.start(session);
   }
 
-  async stop() {
-    await this.listening?.stop();
+  finish() {
+    return this.listening?.finish() ?? Promise.resolve("");
   }
 
   cancel() {

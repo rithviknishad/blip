@@ -270,3 +270,41 @@ export async function mapPixels(page: Page, colour: string) {
     [picture.toString("base64"), colour] as const,
   );
 }
+
+/** Time in which nothing should happen, or that a finger takes. */
+export const pass = (page: Page, ms: number) =>
+  page.evaluate(
+    (time) => new Promise((resolve) => setTimeout(resolve, time)),
+    ms,
+  );
+
+/** Longer than a tap (`TAP_MS` in `pushToTalk.ts`). */
+const HOLD_MS = 400;
+
+/** The microphone, in the bar or in the panel that lies over it. */
+export const microphone = (page: Page) =>
+  page.getByRole("button", { name: "Talk to Blip" });
+
+/** Puts words into my mouth, for the next time that the microphone is open. */
+export const say = (page: Page, sentence: string) =>
+  page.evaluate(
+    (words) => sessionStorage.setItem("blip.mock.voice", words),
+    JSON.stringify([sentence]),
+  );
+
+/**
+ * Holds the microphone, says a sentence and lets go. `shown` is what the panel makes
+ * of it, when that is something else.
+ */
+export async function holdAndSay(page: Page, sentence: string, shown?: string) {
+  await say(page, sentence);
+  await microphone(page).hover();
+  await page.mouse.down();
+  const words = sentence.split(" ").length;
+  await expect(
+    page.getByRole("region", { name: "Talk to Blip" }),
+  ).toContainText(shown ?? sentence);
+  // One word is quicker than a tap, and words that aren't shown need their time.
+  await pass(page, shown ? words * 90 + HOLD_MS : HOLD_MS);
+  await page.mouse.up();
+}

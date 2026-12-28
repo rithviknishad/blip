@@ -18,10 +18,9 @@ from blip.voice.providers import elevenlabs as app
 
 ADDRESS = "wss://api.elevenlabs.io/v1/speech-to-text/realtime"
 STEP = providers.SECOND // 10  # 100 ms, as the app sends it
-QUIET = b"\0" * STEP
-# Seconds after the last word. `AFTER` is how long to look for a second sentence, when a
-# pause has cut one in two. `LONGEST` is how long to wait for the first one.
-AFTER, LONGEST = 2.0, 6.0
+# Seconds. The app closes the microphone this long after the thumb has let go, which is taken
+# to be at the last word. `LONGEST` is how long it waits for the text after that.
+TAIL, LONGEST = 0.2, 4.0
 
 # The app speaks with a quicker model, which has no Malayalam. This one has (documentation
 # of 2026-12-26), at the same price. It is a choice of the recordings, not of the app.
@@ -61,33 +60,36 @@ async def listen(session, sound, heard):
             heard.problem = started["message_type"]
             return
         start = perf_counter()
-        playing = asyncio.create_task(play(socket, sound.pcm, start))
-        until = sound.end + LONGEST
+        playing = asyncio.create_task(play(socket, sound, start))
+        until = sound.end + TAIL + LONGEST
         try:
             while (left := start + until - perf_counter()) > 0:
                 message = json.loads(await asyncio.wait_for(socket.recv(), left))
-                at = perf_counter() - start - sound.end
-                if message["message_type"] == "committed_transcript" and message["text"].strip():
-                    heard.sentences.append((message["text"].strip(), at))
-                    if at > 0:  # said to the end
-                        until = sound.end + max(AFTER, at + 0.5)
+                if message["message_type"] == "committed_transcript":
+                    if text := message["text"].strip():
+                        heard.sentences.append((text, perf_counter() - start - sound.end))
+                    if playing.done():
+                        return
                 elif "error" in message:
                     heard.problem = message["message_type"]
                     return
         except TimeoutError:
-            pass  # nothing more is coming
+            heard.problem = "no text"
         finally:
             playing.cancel()
             with suppress(asyncio.CancelledError, websockets.WebSocketException):
                 await playing
 
 
-async def play(socket, pcm, start):
-    """At real speed, and then silence until it is cancelled."""
-    i = 0
-    while True:
-        chunk = (pcm[i * STEP : (i + 1) * STEP] or QUIET).ljust(STEP, b"\0")
-        audio = base64.b64encode(chunk).decode()
-        await socket.send(json.dumps({"message_type": "input_audio_chunk", "audio_base_64": audio, "commit": False, "sample_rate": providers.RATE}))
-        i += 1
-        await asyncio.sleep(max(0, start + i * 0.1 - perf_counter()))
+async def play(socket, sound, start):
+    """At real speed, up to the moment when the thumb lets go. Then it asks for the text."""
+    pcm = sound.pcm[: int((sound.end + TAIL) * providers.SECOND) // 2 * 2]
+    for i in range(0, len(pcm), STEP):
+        await send(socket, pcm[i : i + STEP])
+        await asyncio.sleep(max(0, start + (i + STEP) / providers.SECOND - perf_counter()))
+    await send(socket, b"", commit=True)
+
+
+async def send(socket, pcm, commit=False):
+    audio = base64.b64encode(pcm).decode()
+    await socket.send(json.dumps({"message_type": "input_audio_chunk", "audio_base_64": audio, "commit": commit, "sample_rate": providers.RATE}))

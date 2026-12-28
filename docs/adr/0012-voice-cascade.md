@@ -28,6 +28,8 @@ The research was done by a Claude model and picked a Claude model. That is a con
 
 One prompt, one schema and one set of tests for typing and voice. Each part can be swapped alone. Harder: three services add up to more delay than one, and we handle interruptions ourselves. ElevenLabs may train on content; the user is fine with that (2026-12-26).
 
+Since 2026-12-28 the user says when a sentence begins and ends, and interrupts Blip with a press and not by voice ([ADR 0030](0030-push-to-talk.md)). The text is there 0.3 s after that, which brings the 2 seconds closer.
+
 ## Reopen if
 
 S2 gets fewer than 8 of 10 phrases right, or the time from end of speech to first sound is over 2 seconds.

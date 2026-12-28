@@ -8,9 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const OPTIONS = {
   model_id: "scribe_v3_live",
   audio_format: "pcm_16000",
-  commit_strategy: "turn_prediction",
-  end_of_turn_silence_ms: 700,
-  vad_silence_threshold_secs: 1.2,
+  commit_strategy: "manual",
   multilang_mode: true,
   language_code: "en",
   secondary_languages: ["ml"],
@@ -22,7 +20,7 @@ const sessionWith = (token: string): VoiceSession => ({
   provider: "elevenlabs",
   token,
   expires_at: "2026-12-28T01:05:00Z",
-  max_seconds: 180,
+  max_seconds: 90,
   options: OPTIONS,
 });
 
@@ -75,12 +73,13 @@ class FakeSocket {
 }
 
 const newSession = vi.fn<() => Promise<VoiceSession>>();
+const opened = vi.fn();
 let heard: string[];
 let errors: VoiceError[];
 let speech: ElevenLabsSpeechToText;
 const handlers = {
-  onPartial: (text: string) => heard.push(`... ${text}`),
-  onFinal: (text: string) => heard.push(text),
+  onOpen: () => opened(),
+  onPartial: (text: string) => heard.push(text),
   onLevel: (level: number) => heard.push(`level ${level}`),
   onError: (error: VoiceError) => errors.push(error),
 };
@@ -96,6 +95,7 @@ beforeEach(() => {
     Object.assign(microphone, { hear, loud });
     return { sampleRate: 16_000, close: microphone.close };
   });
+  opened.mockReset();
   newSession.mockReset().mockResolvedValue(sessionWith("second-token"));
   speech = new ElevenLabsSpeechToText(newSession);
 });
@@ -111,7 +111,13 @@ async function listen() {
   connections[0].say("session_started");
   return connections[0];
 }
-async function isDone(promise: Promise<void>) {
+/** I let go, and the last sound is in. */
+async function letGo() {
+  const text = speech.finish();
+  await vi.advanceTimersByTimeAsync(200);
+  return { text };
+}
+async function isDone(promise: Promise<string>) {
   let done = false;
   void promise.then(() => (done = true));
   await settle();
@@ -128,9 +134,7 @@ describe("the connection", () => {
       ["token", "first-token"],
       ["model_id", "scribe_v3_live"],
       ["audio_format", "pcm_16000"],
-      ["commit_strategy", "turn_prediction"],
-      ["end_of_turn_silence_ms", "700"],
-      ["vad_silence_threshold_secs", "1.2"],
+      ["commit_strategy", "manual"],
       ["multilang_mode", "true"],
       ["language_code", "en"],
       ["secondary_languages", "ml"],
@@ -192,7 +196,17 @@ describe("the connection", () => {
       speech.start(sessionWith("first-token"), handlers),
     ).rejects.toBe(refused);
     expect(connections).toHaveLength(0);
-    await speech.stop();
+    expect(opened).not.toHaveBeenCalled();
+    expect(await speech.finish()).toBe("");
+  });
+
+  it("says when the microphone is on, before the session is there", async () => {
+    void speech.start(new Promise(() => undefined), handlers);
+    expect(opened).not.toHaveBeenCalled();
+    await settle();
+    expect(opened).toHaveBeenCalledOnce();
+    expect(connections).toHaveLength(0);
+    speech.cancel();
   });
 });
 
@@ -228,108 +242,126 @@ describe("the sound", () => {
 });
 
 describe("the words", () => {
-  it("come with everything finished so far, and each sentence once", async () => {
+  it("come with everything so far, also when the service finishes a part itself", async () => {
     const server = await listen();
     server.say("partial_transcript", { text: "Plant" });
     server.say("partial_transcript", { text: "Plant seeds " });
+    // It does so after about 36 seconds.
     server.say("committed_transcript", { text: " Plant seeds." });
     server.say("partial_transcript", { text: "And" });
+    const { text } = await letGo();
     server.say("committed_transcript", { text: "And call." });
+    expect(await text).toBe("Plant seeds. And call.");
     expect(heard).toEqual([
-      "... Plant",
-      "... Plant seeds",
+      "Plant",
+      "Plant seeds",
       "Plant seeds.",
-      "... Plant seeds. And",
-      "And call.",
+      "Plant seeds. And",
     ]);
   });
 
-  it("ignores an empty sentence, and messages it does not know", async () => {
+  it("ignores an empty part, and messages it does not know", async () => {
     const server = await listen();
     server.say("committed_transcript", { text: " " });
     server.say("eager_end_of_turn", { text: "Plant", turn_probability: 0.6 });
-    server.say("turn_resumed", { text: "Plant" });
     server.say("warning", { warning: "slow" });
     for (const data of ["no json", "null", "[]"]) server.onmessage?.({ data });
     expect(heard).toEqual([]);
     expect(errors).toEqual([]);
   });
-});
 
-describe("stop", () => {
-  it("closes the microphone, asks for the last text and waits for it", async () => {
+  it("no pause finishes anything: only I do", async () => {
     const server = await listen();
     talk(1);
-    const stopped = speech.stop();
-    expect(microphone.close).toHaveBeenCalledOnce();
-    expect(server.sound).toEqual([1, "commit"]);
-    expect(server.got[1].audio_base_64).toBe("");
-    expect(await isDone(stopped)).toBe(false);
-    server.say("committed_transcript", { text: "Plant seeds." });
-    await stopped;
-    expect(heard).toEqual(["Plant seeds."]);
-    expect(server.closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.sound).toEqual([1]);
+    expect(microphone.close).not.toHaveBeenCalled();
   });
+});
 
-  it("waits at most 1.5 seconds", async () => {
+describe("finish", () => {
+  it("hears the end of the last word, closes the microphone and waits for the text", async () => {
     const server = await listen();
-    const stopped = speech.stop();
-    await vi.advanceTimersByTimeAsync(1_499);
-    expect(await isDone(stopped)).toBe(false);
+    talk(1);
+    const text = speech.finish();
+    await vi.advanceTimersByTimeAsync(199);
+    talk(2);
+    expect(microphone.close).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(await isDone(stopped)).toBe(true);
+    expect(microphone.close).toHaveBeenCalledOnce();
+    expect(server.sound).toEqual([1, 2, "commit"]);
+    expect(server.got[2].audio_base_64).toBe("");
+    expect(await isDone(text)).toBe(false);
+    server.say("partial_transcript", { text: "Plant seeds" });
+    server.say("committed_transcript", { text: "Plant seeds." });
+    expect(await text).toBe("Plant seeds.");
+    expect(await speech.finish()).toBe("Plant seeds.");
+    expect(heard).toEqual(["Plant seeds"]);
     expect(server.closed).toBe(true);
-    expect([heard, errors]).toEqual([[], []]);
   });
 
-  it.each(["committed_transcript", "commit_throttled"])(
-    "is no error when nothing was left to finish: %s",
-    async (type) => {
-      const server = await listen();
-      const stopped = speech.stop();
-      server.say(type, type === "commit_throttled" ? { error: "short" } : {});
-      await stopped;
-      expect([heard, errors]).toEqual([[], []]);
-    },
-  );
+  it("noise that looked like a word for a moment is nothing", async () => {
+    const server = await listen();
+    server.say("partial_transcript", { text: "Yeah." });
+    const { text } = await letGo();
+    server.say("committed_transcript", { text: "" });
+    expect(await text).toBe("");
+    expect(errors).toEqual([]);
+  });
+
+  it("without the final text it is an error, and never the last guess", async () => {
+    const server = await listen();
+    server.say("partial_transcript", { text: "Yeah." });
+    const { text } = await letGo();
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(await isDone(text)).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await text).toBe("");
+    expect(errors.map(({ code }) => code)).toEqual(["network"]);
+    expect(server.closed).toBe(true);
+  });
+
+  it("is no error when it was too short for a word", async () => {
+    const server = await listen();
+    const { text } = await letGo();
+    server.say("commit_throttled", { error: "short" });
+    expect(await text).toBe("");
+    expect(errors).toEqual([]);
+  });
 
   it("still sends what was said before the session had started", async () => {
     await speech.start(sessionWith("first-token"), handlers);
     const [server] = connections;
     talk(1, 2);
-    const stopped = speech.stop();
+    const { text } = await letGo();
+    // A slow connection gets more time than a text.
+    await vi.advanceTimersByTimeAsync(7_000);
     server.say("session_started");
     expect(server.sound).toEqual([1, 2, "commit"]);
+    await vi.advanceTimersByTimeAsync(3_000);
     server.say("committed_transcript", { text: "Plant seeds." });
-    await stopped;
-    expect(heard).toEqual(["Plant seeds."]);
+    expect(await text).toBe("Plant seeds.");
   });
 
-  it("does not wait twice, and may come before anything has opened", async () => {
-    await speech.stop();
+  it("closes the microphone at once, also when no session has come yet", async () => {
+    void speech.start(new Promise(() => undefined), handlers);
+    await settle();
+    talk(1);
+    const { text } = await letGo();
+    expect(microphone.close).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(await text).toBe("");
+    expect(errors.map(({ code }) => code)).toEqual(["network"]);
+  });
+
+  it("before the microphone is on: it stays closed, and nothing was said", async () => {
+    expect(await speech.finish()).toBe("");
     const started = speech.start(sessionWith("first-token"), handlers);
-    await speech.stop();
+    expect(await speech.finish()).toBe("");
     await started;
     expect(microphone.close).toHaveBeenCalledOnce();
     expect(connections).toHaveLength(0);
-
-    await speech.start(sessionWith("third-token"), handlers);
-    const both = Promise.all([speech.stop(), speech.stop()]);
-    await vi.advanceTimersByTimeAsync(1_500);
-    await both;
-  });
-
-  it("happens by itself at the time limit", async () => {
-    const server = await listen();
-    await vi.advanceTimersByTimeAsync(179_999);
-    expect(microphone.close).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(microphone.close).toHaveBeenCalledOnce();
-    expect(server.sound).toEqual(["commit"]);
-    server.say("committed_transcript", { text: "Plant seeds." });
-    expect(heard).toEqual(["Plant seeds."]);
-    expect(server.closed).toBe(true);
-    expect(errors).toEqual([]);
+    expect(opened).not.toHaveBeenCalled();
   });
 });
 
@@ -361,11 +393,11 @@ describe("cancel", () => {
     expect(errors).toEqual([]);
   });
 
-  it("ends a stop that is waiting, and is part of a new start", async () => {
+  it("ends a finish that is waiting, and is part of a new start", async () => {
     const server = await listen();
-    const stopped = speech.stop();
+    const { text } = await letGo();
     speech.cancel();
-    expect(await isDone(stopped)).toBe(true);
+    expect(await text).toBe("");
     expect(server.closed).toBe(true);
 
     await speech.start(sessionWith("third-token"), handlers);
@@ -395,12 +427,12 @@ describe("an error of the service", () => {
     expect(server.closed).toBe(true);
     expect(microphone.close).toHaveBeenCalledOnce();
     expect(newSession).not.toHaveBeenCalled();
-    await speech.stop();
+    expect(await speech.finish()).toBe("");
   });
 });
 
 describe("a lost connection", () => {
-  it("is made again once, and the unfinished sentence is said again", async () => {
+  it("is made again once, and what is not finished is said again", async () => {
     const first = await listen();
     talk(1, 2);
     first.say("committed_transcript", { text: "Plant seeds." });
@@ -418,26 +450,21 @@ describe("a lost connection", () => {
     second.say("session_started");
     talk(7);
     expect(second.sound).toEqual([3, 4, 5, 6, 7]);
-    second.say("partial_transcript", { text: "And call" });
+    const { text } = await letGo();
     second.say("committed_transcript", { text: "And call." });
-    expect(heard).toEqual([
-      "Plant seeds.",
-      "... Plant seeds. And",
-      "... Plant seeds. And call",
-      "And call.",
-    ]);
+    expect(await text).toBe("Plant seeds. And call.");
     expect(errors).toEqual([]);
     expect(microphone.open).toHaveBeenCalledOnce();
   });
 
-  it("keeps at most 30 seconds of sound", async () => {
+  it("keeps all the sound of the longest press", async () => {
     const first = await listen();
     first.drop();
     await settle();
-    for (let i = 1; i <= 310; i++) talk(i);
+    for (let i = 1; i <= 1_010; i++) talk(i);
     connections[1].say("session_started");
     const { sound } = connections[1];
-    expect([sound.length, sound[0], sound[299]]).toEqual([300, 11, 310]);
+    expect([sound.length, sound[0], sound[999]]).toEqual([1_000, 11, 1_010]);
   });
 
   it("is an error the second time", async () => {
@@ -459,17 +486,16 @@ describe("a lost connection", () => {
     expect(errors.map(({ code }) => code)).toEqual(["network"]);
   });
 
-  it("does not lose the last sentence while stopping", async () => {
+  it("does not lose the end when I have let go already", async () => {
     const first = await listen();
     talk(1);
-    const stopped = speech.stop();
+    const { text } = await letGo();
     first.drop();
     await settle();
     connections[1].say("session_started");
     expect(connections[1].sound).toEqual([1, "commit"]);
     connections[1].say("committed_transcript", { text: "Plant seeds." });
-    await stopped;
-    expect(heard).toEqual(["Plant seeds."]);
+    expect(await text).toBe("Plant seeds.");
   });
 });
 

@@ -86,6 +86,7 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | Row | How |
 |---|---|
 | I open the app | The plain line shows at once from the engine. The brief replaces it when it arrives, within 6 s, or not at all |
+| I say it | Push to talk (ADR 0030). Hold the mic, talk, let go: sent. Slide left: the bin, and letting go throws it away. Slide up, or a tap: hands-free, with a bin and "Send". My words are on the panel while I talk, under them how it ends, and the mic stays where the thumb is and glows with my voice. It is on only while I do this |
 | I have something to do | The bar is the largest control, with the mic in it. On an answer, new markers drop in, the map flies to show them, and one notice offers Undo |
 | Several things at once | One request, one `batch_id`, one notice, one Undo |
 | My week changes | `set_days` in one batch. The notice names the mission and how many days changed |
@@ -107,7 +108,7 @@ Space comes in 4 px steps: 10 px between floating panels and the screen edge on 
 
 Only one large thing is open at a time: a card, a sheet, the voice panel or a confirmation. Opening one closes the last. "Who comes first" below has the order. A card is at most 62% of the height and scrolls inside, with its buttons pinned.
 
-**Desktop keys:** `/` focuses the bar, `Escape` closes the open panel, `M` switches 2D and 3D, `L` goes to me, `S` starts the open mission, `D` marks it done, `1` `2` `3` show or hide a kind. Keys do nothing while typing, except `Escape`.
+**Desktop keys:** `/` focuses the bar, `T` talks and `Enter` then sends, `Escape` closes the open panel or throws away what I say, `M` switches 2D and 3D, `L` goes to me, `S` starts the open mission, `D` marks it done, `1` `2` `3` show or hide a kind. Keys do nothing while typing, except `Escape`.
 
 ## Who comes first
 

@@ -15,7 +15,7 @@ import {
 } from "@/components/Director/useDirector";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
-import { startTalking } from "@/voice/conversation/talk";
+import { useTalkButton } from "@/voice/conversation/pushToTalk";
 import { useWorld } from "@/world/useWorld";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "jotai";
@@ -50,6 +50,8 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
   const [focused, setFocused] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const mic = useRef<HTMLButtonElement>(null);
+  // Without a voice, the microphone opens the field.
+  const talkButton = useTalkButton(() => input.current?.focus());
   const docked = useIsDocked();
   const thinking = state.phase === "thinking";
 
@@ -230,11 +232,9 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
           type="button"
           className="mic disabled:bg-hud-raised disabled:bg-none disabled:text-ink-soft disabled:shadow-none"
           aria-label={t("voice:talk")}
+          data-key="t"
           disabled={!enabled}
-          onClick={() => {
-            // Without a voice, the microphone opens the field.
-            if (!startTalking()) input.current?.focus();
-          }}
+          {...talkButton}
         >
           <MicIcon aria-hidden />
         </button>

@@ -12,12 +12,19 @@ const answers = [
 ];
 const states = {
   closed: CLOSED,
-  listening: { type: "listening", words: "Post the parcel", level: 0.4 },
+  listening: {
+    type: "listening",
+    words: "Post the parcel",
+    level: 0.4,
+    grip: "hold",
+    on: true,
+    full: false,
+  },
   thinking: { type: "thinking", words: "Post the parcel" },
   answer: { type: "answer", line: "On the map." },
   question: { type: "question", line: "Delete it?", answers },
   speaking: { type: "speaking", line: "On the map." },
-  silent: { type: "silent" },
+  silent: { type: "silent", early: false },
   error: { type: "error", code: "provider" },
   offline: { type: "offline" },
 } as const satisfies Record<string, VoiceState>;
@@ -38,8 +45,14 @@ const failedBecause = (
   reason: "offline" | "limit" | "unavailable" | "commands",
 ) => outcome({ type: "failed", reason, error: null, undo: null });
 
-const fresh = { type: "listening", words: "", level: 0 };
-const heard = { type: "listening", words: "And then", level: 0 };
+const fresh = {
+  type: "listening",
+  words: "",
+  level: 0,
+  grip: "hold",
+  on: false,
+  full: false,
+};
 const thinking = { type: "thinking", words: "And then" };
 const closed = { type: "closed" };
 const offline = { type: "offline" };
@@ -49,50 +62,48 @@ const denied = { type: "error", code: "permission_denied" };
 const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
   [
     "open",
-    { type: "open" },
-    {
-      closed: fresh,
-      answer: fresh,
-      silent: fresh,
-      error: fresh,
-      offline: fresh,
-    },
+    { type: "open", grip: "hold" },
+    Object.fromEntries(
+      (Object.keys(states) as Name[]).map((name) => [name, fresh]),
+    ),
+  ],
+  ["on", { type: "on" }, { listening: { ...states.listening, on: true } }],
+  [
+    "grip",
+    { type: "grip", grip: "drop" },
+    { listening: { ...states.listening, grip: "drop" } },
   ],
   [
     "partial",
     { type: "partial", words: "And then" },
-    {
-      listening: { ...heard, level: 0.4 },
-      thinking: heard,
-      answer: heard,
-      question: heard,
-    },
-  ],
-  [
-    "partial without words",
-    { type: "partial", words: "" },
-    { listening: { ...fresh, level: 0.4 } },
-  ],
-  [
-    "final",
-    { type: "final", words: "And then" },
-    { listening: thinking, answer: thinking, question: thinking },
-  ],
-  [
-    "final without words",
-    { type: "final", words: " " },
-    { listening: { type: "silent" } },
+    { listening: { ...states.listening, words: "And then" }, thinking },
   ],
   [
     "level",
     { type: "level", level: 0.7 },
     { listening: { ...states.listening, level: 0.7 } },
   ],
-  ["stop", { type: "stop" }, { listening: closed }],
   [
-    "send_now",
-    { type: "send_now" },
-    { listening: { type: "thinking", words: "Post the parcel" } },
+    "full",
+    { type: "full" },
+    { listening: { ...states.listening, level: 0, full: true } },
+  ],
+  [
+    "sent",
+    { type: "sent", words: "And then" },
+    Object.fromEntries(
+      (Object.keys(states) as Name[]).map((name) => [name, thinking]),
+    ),
+  ],
+  [
+    "nothing",
+    { type: "nothing", early: true },
+    Object.fromEntries(
+      (Object.keys(states) as Name[]).map((name) => [
+        name,
+        { type: "silent", early: true },
+      ]),
+    ),
   ],
   [
     "outcome: done",
@@ -104,7 +115,7 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
     outcome(done("Parcel after 4 PM."), true),
     { thinking: { type: "speaking", line: "Parcel after 4 PM." } },
   ],
-  ["outcome: done, nothing to say", outcome(done("")), { thinking: fresh }],
+  ["outcome: done, nothing to say", outcome(done("")), { thinking: closed }],
   [
     "outcome: question",
     outcome({
@@ -119,7 +130,7 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
     outcome({ type: "list", kind: "chore" }),
     { thinking: closed },
   ],
-  ["outcome: declined", outcome({ type: "declined" }), { thinking: fresh }],
+  ["outcome: declined", outcome({ type: "declined" }), { thinking: closed }],
   ["outcome: cancelled", outcome({ type: "cancelled" }), {}],
   ["outcome: offline", failedBecause("offline"), { thinking: offline }],
   [
@@ -130,7 +141,6 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
   ["outcome: limit", failedBecause("limit"), { thinking: states.error }],
   ["outcome: commands", failedBecause("commands"), { thinking: states.error }],
   ["spoken", { type: "spoken" }, { speaking: states.answer }],
-  ["interrupted", { type: "interrupted" }, { speaking: fresh }],
   [
     "failed",
     { type: "failed", code: "permission_denied" },
@@ -140,6 +150,9 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
       answer: denied,
       question: denied,
       speaking: denied,
+      silent: denied,
+      error: denied,
+      offline: denied,
     },
   ],
   [
@@ -151,6 +164,9 @@ const table: [string, VoiceEvent, Partial<Record<Name, object>>][] = [
       answer: offline,
       question: offline,
       speaking: offline,
+      silent: offline,
+      error: offline,
+      offline: offline,
     },
   ],
   [
@@ -180,9 +196,14 @@ describe.each(table)("%s", (_, event, changes) => {
   });
 });
 
-it("cannot send before a word was heard", () => {
-  const empty = voiceReducer(CLOSED, { type: "open" });
-  expect(voiceReducer(empty, { type: "send_now" })).toBe(empty);
+it("hears no more when it is full", () => {
+  const full = voiceReducer(states.listening, { type: "full" });
+  expect(voiceReducer(full, { type: "level", level: 0.7 })).toBe(full);
+  // The final text still comes.
+  const words = "Post the parcel.";
+  expect(voiceReducer(full, { type: "partial", words })).toMatchObject({
+    words,
+  });
 });
 
 it.each([

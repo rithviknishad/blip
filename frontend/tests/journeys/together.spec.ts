@@ -11,6 +11,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { SOUNDS, type SoundName } from "../../src/sound/sounds";
 import {
   expectAccessible,
+  holdAndSay,
   mapPixels,
   markers,
   quietConsole,
@@ -44,8 +45,8 @@ const ROUTE = "#ff6b5e";
 const LINE = 300;
 
 /**
- * Closes the voice panel, or finds it closed: it goes by itself when nobody has said
- * anything for 8 seconds, and a slow machine needs that long to look at the screen.
+ * Closes the voice panel, or finds it closed: an answer goes by itself after 8 seconds,
+ * and a slow machine needs that long to look at the screen.
  */
 async function closePanel(panel: Locator) {
   await expect(async () => {
@@ -356,14 +357,8 @@ test("everything together: a day with all of its parts", async ({
         commands: [create("Buy stamps")],
         reply: "Stamps, at the post office.",
       });
-      await page.evaluate(() =>
-        sessionStorage.setItem(
-          "blip.mock.voice",
-          JSON.stringify(["Buy stamps at the post office"]),
-        ),
-      );
       const count = await markers(page).count();
-      await page.getByRole("button", { name: "Talk to Blip" }).click();
+      await holdAndSay(page, "Buy stamps at the post office");
       const panel = page.getByRole("region", { name: "Talk to Blip" });
       await expect(panel).toContainText("Stamps, at the post office.");
       await expect(notice(page, "On the map.")).toBeVisible();
@@ -504,10 +499,7 @@ test.describe("no two parts cover each other", MOCK, () => {
       await expect(notice(page, "Done")).toBeVisible();
 
       await queue(page, LONG_NOTICE);
-      await page.evaluate(() =>
-        sessionStorage.setItem("blip.mock.voice", '["Move the parcel"]'),
-      );
-      await page.getByRole("button", { name: "Talk to Blip" }).click();
+      await holdAndSay(page, "Move the parcel");
       const panel = page.getByRole("region", { name: "Talk to Blip" });
       await expect(panel).toContainText("Moved to ten");
       await expect(bar(page)).toBeHidden();

@@ -29,8 +29,10 @@ CHUNK = 4096
 
 LISTENING_MODEL = "scribe_v3_live"
 TOKEN_LIFETIME = timedelta(minutes=15)
-# The vendor closes a session after this time, so this is the most it can cost.
-MAX_SECONDS = 180
+# The vendor closes a session after this time, so this is the most it can cost. Every
+# press of the microphone is a session (ADR 0030), so it is not longer than one needs:
+# about 200 words.
+MAX_SECONDS = 90
 
 # The quickest one: a whole reply after 0.3 s. It speaks no Malayalam, and Blip answers in
 # English only (ADR 0018).
@@ -89,11 +91,9 @@ class ElevenLabsSpeechToTextProvider(SpeechToTextProvider):
             options={
                 "model_id": LISTENING_MODEL,
                 "audio_format": "pcm_16000",
-                "commit_strategy": "turn_prediction",
-                # 700 is no safer: at 400 no recorded sentence was cut, and it is 0.2 s
-                # quicker.
-                "end_of_turn_silence_ms": 400,
-                "vad_silence_threshold_secs": 1.2,
+                # The app says when I have finished, never the service. It refuses the
+                # options of the other strategies with this one.
+                "commit_strategy": "manual",
                 "multilang_mode": bool(others),
                 "language_code": language,
                 "secondary_languages": others,

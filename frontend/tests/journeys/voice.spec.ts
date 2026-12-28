@@ -2,8 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   expectAccessible,
+  holdAndSay,
   markers,
+  microphone,
+  pass,
   quietConsole,
+  say,
   setSampleTime,
   setServerDown,
   signIn,
@@ -35,13 +39,6 @@ const queueAnswers = (page: Page, ...answers: object[]) =>
     ),
   );
 
-/** I say this, as soon as the microphone is open. */
-const say = (page: Page, sentence: string) =>
-  page.evaluate(
-    (words) => sessionStorage.setItem("blip.mock.voice", words),
-    JSON.stringify([sentence]),
-  );
-
 const create = (ref: string, title: string, place_id: string) => ({
   name: "create_mission",
   args: { ref, title, kind: "chore", place_id, starts_on: "2026-12-28" },
@@ -55,10 +52,6 @@ const panel = (page: Page) =>
   page.getByRole("region", { name: "Talk to Blip" });
 const bar = (page: Page) =>
   page.getByRole("textbox", { name: "Tell me what to do" });
-/** The only tap of a conversation. */
-const tapTheMicrophone = (page: Page) =>
-  page.getByRole("button", { name: "Talk to Blip" }).click();
-
 /** The mock keeps its missions in sessionStorage. */
 const missionIds = (page: Page) =>
   page.evaluate(() => {
@@ -100,10 +93,10 @@ test("two tasks in one sentence: both markers land, Blip says so, and Undo takes
     ],
     reply: "Ladder to the garden, then a poster at the gallery.",
   });
-  await say(page, "Return the ladder and then buy a poster at the gallery");
-
-  await tapTheMicrophone(page);
-  await expect(panel(page)).toContainText("Return the ladder and");
+  await holdAndSay(
+    page,
+    "Return the ladder and then buy a poster at the gallery",
+  );
   await expect(bar(page)).toBeHidden();
   await expect(panel(page)).toContainText("Ladder to the garden");
   await expect(markers(page)).toHaveCount(before + 2);
@@ -132,18 +125,13 @@ test("a question, answered aloud", async ({ page }) => {
       reply: "Ladder, back to the garden.",
     },
   );
-  await say(page, "Take it back to the garden");
-  await tapTheMicrophone(page);
+  await holdAndSay(page, "Take it back to the garden");
   await expect(panel(page)).toContainText("Which one goes back?");
   await expect(page.getByText("Which one goes back?")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "The poster" })).toBeVisible();
   await expectAccessible(page);
 
-  const asked = page.waitForFunction(
-    () => (sessionStorage.getItem("blip.mock.ai.command") ?? "[]") === "[]",
-  );
-  await say(page, "The ladder please");
-  await asked;
+  await holdAndSay(page, "The ladder please");
   await expect(panel(page)).toContainText("Ladder, back to the garden.");
   await expect(markers(page)).toHaveCount(before + 1);
 });
@@ -160,26 +148,24 @@ test("a delete needs a yes: no keeps it, other words are a new request, and yes 
   );
   const question = panel(page).getByText('Delete "Post the parcel"?');
 
-  await say(page, "Delete the parcel");
-  await tapTheMicrophone(page);
+  await holdAndSay(page, "Delete the parcel");
   await expect(question).toBeVisible();
   await expect(page.getByRole("button", { name: "Yes, delete" })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toBeHidden();
   await expectAccessible(page);
-  await say(page, "No");
-  await expect(question).toBeHidden();
-  await expect(panel(page)).toContainText("Listening");
+  await holdAndSay(page, "No");
+  await expect(panel(page)).toBeHidden();
   expect(await missionIds(page)).toContain(POST_THE_PARCEL);
 
-  await say(page, "Delete the parcel");
+  await holdAndSay(page, "Delete the parcel");
   await expect(question).toBeVisible();
-  await say(page, "Yes but when is the ferry");
+  await holdAndSay(page, "Yes but when is the ferry");
   await expect(panel(page)).toContainText("Ferry at 6:40 AM.");
   expect(await missionIds(page)).toContain(POST_THE_PARCEL);
 
-  await say(page, "Delete the parcel");
+  await holdAndSay(page, "Delete the parcel");
   await expect(question).toBeVisible();
-  await say(page, "Yes");
+  await holdAndSay(page, "Yes");
   await expect(panel(page)).toContainText("The parcel is gone.");
   expect(await missionIds(page)).not.toContain(POST_THE_PARCEL);
   await page.getByRole("button", { name: "Undo" }).click();
@@ -204,23 +190,22 @@ test("a new plan for the day is one card, and a spoken yes changes all of it", a
     ],
     reply: "The day starts an hour later.",
   });
-  await say(page, "I'm running late move everything");
-  await tapTheMicrophone(page);
+  await holdAndSay(page, "I'm running late move everything");
   const card = page.getByRole("region", { name: "Change 2 missions?" });
   await expect(card).toBeVisible();
-  // The panel listens, and does not ask the same.
+  // The panel says how to answer, and does not ask the same.
   await expect(page.getByText("Change 2 missions?")).toHaveCount(1);
-  await expect(panel(page)).toContainText("Listening");
+  await expect(panel(page)).toContainText("Say yes or no, or tap.");
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath("plan.jpg"), type: "jpeg" });
 
-  await say(page, "Yes");
+  await holdAndSay(page, "Yes");
   await expect(card).toBeHidden();
   await expect(panel(page)).toContainText("The day starts an hour later.");
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 });
 
-test("I talk while Blip talks: the voice stops, and what I say is the next request", async ({
+test("I press while Blip talks: the voice stops, and what I say is the next request", async ({
   page,
 }) => {
   await queueAnswers(
@@ -230,11 +215,9 @@ test("I talk while Blip talks: the voice stops, and what I say is the next reque
     },
     { reply: "The filter is free all day.", mission_id: WATER_FILTER },
   );
-  await say(page, "What is next");
-  await tapTheMicrophone(page);
+  await holdAndSay(page, "What is next");
   await expect(page.getByText("Blip is talking.")).toBeVisible();
-  await say(page, "And what about the water filter today");
-  await expect(panel(page)).toContainText("And what about");
+  await holdAndSay(page, "And what about the water filter today");
   await expect(panel(page)).toContainText("The filter is free all day.");
   await expect(page).toHaveURL(new RegExp(WATER_FILTER));
 });
@@ -261,11 +244,8 @@ test("Malayalam words never reach the screen, and lead to an English answer", as
     commands: [create("new-1", "Buy a poster", GALLERY)],
     reply: "A poster from the gallery, tomorrow.",
   });
-  await say(page, "നാളെ ഗാലറിയിൽ നിന്ന് ഒരു പോസ്റ്റർ വാങ്ങണം");
-  await tapTheMicrophone(page);
-  await expect(panel(page)).toContainText(
-    "I hear you. I'll put it in English.",
-  );
+  const hidden = "I hear you. I'll put it in English.";
+  await holdAndSay(page, "നാളെ ഗാലറിയിൽ നിന്ന് ഒരു പോസ്റ്റർ വാങ്ങണം", hidden);
   await expect(panel(page)).toContainText("A poster from the gallery");
 
   // Nor when it fails. The bar cannot show them, so "Try again" keeps them.
@@ -275,7 +255,7 @@ test("Malayalam words never reach the screen, and lead to an English answer", as
       JSON.stringify([{ status: 500, body: {} }]),
     ),
   );
-  await say(page, "നാളെ വേണ്ട മറ്റന്നാൾ മതി");
+  await holdAndSay(page, "നാളെ വേണ്ട മറ്റന്നാൾ മതി", hidden);
   await expect(panel(page)).toContainText("Voice dropped out.");
   await queueAnswers(page, { reply: "The day after tomorrow, then." });
   await page.getByRole("button", { name: "Try again" }).click();
@@ -290,10 +270,11 @@ test("Malayalam words never reach the screen, and lead to an English answer", as
 });
 
 test("the AI is out of reach: what I said is in the bar", async ({ page }) => {
-  await tapTheMicrophone(page);
-  await expect(panel(page)).toContainText("Listening");
-  await setServerDown(page, true);
   await say(page, "Post the parcel tomorrow after four");
+  await microphone(page).click();
+  await expect(panel(page)).toContainText("tomorrow after four");
+  await setServerDown(page, true);
+  await panel(page).getByRole("button", { name: "Send" }).click();
   await expect(panel(page)).toContainText("Voice needs a connection.");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Type instead" }).click();
@@ -301,10 +282,89 @@ test("the AI is out of reach: what I said is in the bar", async ({ page }) => {
   await expect(bar(page)).toHaveValue("Post the parcel tomorrow after four");
 });
 
-test("the microphone closes when nobody speaks", async ({ page }) => {
-  await tapTheMicrophone(page);
-  await expect(panel(page)).toContainText("I didn't hear anything.", {
-    timeout: 10_000,
-  });
+/** Where the thumb is. */
+async function thumb(page: Page) {
+  const box = (await microphone(page).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("held: it stays under the thumb, waits as long as I do, and slides away to the left", async ({
+  page,
+}, info) => {
+  const expectQuiet = quietConsole(page);
+  await queueAnswers(page, { reply: "Never." });
+  await say(page, "Post the parcel");
+  const { x, y } = await thumb(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(panel(page)).toContainText("Post the parcel");
+  await expect(panel(page)).toContainText("Let go to send");
+  const held = await thumb(page);
+  expect(Math.abs(held.x - x)).toBeLessThan(6);
+  expect(Math.abs(held.y - y)).toBeLessThan(6);
   await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath("held.jpg"), type: "jpeg" });
+  // Silence, and nothing happens. The old one sent after 0.4 seconds.
+  await pass(page, 2_500);
+  await expect(panel(page)).toContainText("Let go to send");
+
+  await page.mouse.move(x - 100, y, { steps: 5 });
+  await expect(panel(page)).toContainText("Let go to throw it away");
+  await page.screenshot({ path: info.outputPath("away.jpg"), type: "jpeg" });
+  await page.mouse.up();
+  await expect(panel(page)).toBeHidden();
+  await expect(bar(page)).toHaveValue("");
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("blip.mock.ai.command")),
+  ).toContain("Never.");
+  expectQuiet();
+});
+
+test("a tap, or a slide up: it goes on without the finger, and only Send sends", async ({
+  page,
+}, info) => {
+  await queueAnswers(page, { reply: "One." }, { reply: "Two." });
+  await say(page, "Post the parcel");
+  await microphone(page).click();
+  await expect(panel(page)).toContainText("Post the parcel");
+  await expect(panel(page)).toContainText("Tap the arrow to send");
+  await pass(page, 1_000);
+  await expect(panel(page)).toContainText("Tap the arrow to send");
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath("free.jpg"), type: "jpeg" });
+  await panel(page).getByRole("button", { name: "Send" }).click();
+  await expect(panel(page)).toContainText("One.");
+
+  // The microphone of the panel. "Send" comes to the same place, and the end of this
+  // tap must not be one on it.
+  await say(page, "Water the garden");
+  await microphone(page).click();
+  await expect(panel(page)).toContainText("Water the garden");
+  await expect(panel(page)).toContainText("Tap the arrow to send");
+  await panel(page).getByRole("button", { name: "Throw away" }).click();
+  await expect(panel(page)).toContainText("One.");
+
+  await say(page, "Water the garden");
+  const { x, y } = await thumb(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(panel(page)).toContainText("Water the garden");
+  await page.mouse.move(x, y - 90, { steps: 5 });
+  await page.mouse.up();
+  await expect(panel(page)).toContainText("Tap the arrow to send");
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toContainText("Two.");
+});
+
+test("let go without a word: it says so, and goes by itself", async ({
+  page,
+}) => {
+  await microphone(page).hover();
+  await page.mouse.down();
+  await expect(panel(page)).toContainText("Listening");
+  await pass(page, 400);
+  await page.mouse.up();
+  await expect(panel(page)).toContainText("I didn't hear anything.");
+  await expectAccessible(page);
+  await expect(panel(page)).toBeHidden({ timeout: 10_000 });
 });

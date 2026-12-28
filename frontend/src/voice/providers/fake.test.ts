@@ -5,51 +5,47 @@ import { beforeEach, expect, it, vi } from "vitest";
 const session = {} as VoiceSession;
 let heard: string[];
 const handlers = {
-  onPartial: (text: string) => heard.push(`... ${text}`),
-  onFinal: (text: string) => heard.push(text),
+  onOpen: () => heard.push("on"),
+  onPartial: (text: string) => heard.push(text),
   onError: () => heard.push("error"),
 };
 const pass = (ms: number) => vi.advanceTimersByTime(ms);
+const say = (...sentences: string[]) =>
+  sessionStorage.setItem("blip.mock.voice", JSON.stringify(sentences));
 
 beforeEach(() => {
   vi.useFakeTimers();
   heard = [];
-  sessionStorage.setItem(
-    "blip.mock.voice",
-    JSON.stringify(["Plant seeds", "Go"]),
-  );
+  say("Plant seeds", "Go");
 });
 
-it("says each sentence word by word, 80 ms apart, and finishes it after a pause", async () => {
+it("says one sentence each time, word by word, 80 ms apart", async () => {
   const speech = new FakeSpeechToText();
   await speech.start(session, handlers);
+  expect(heard).toEqual(["on"]);
   pass(79);
-  expect(heard).toEqual([]);
+  expect(heard).toEqual(["on"]);
   pass(1);
-  expect(heard).toEqual(["... Plant"]);
-  pass(80);
-  expect(heard).toEqual(["... Plant", "... Plant seeds"]);
-  pass(400);
-  expect(heard).toHaveLength(2);
-  pass(80);
-  expect(heard.slice(2)).toEqual(["Plant seeds"]);
-  pass(1_000);
-  expect(heard.slice(3)).toEqual(["... Plant seeds Go", "Go"]);
-  speech.cancel();
+  expect(heard).toEqual(["on", "Plant"]);
+  pass(5_000);
+  expect(heard).toEqual(["on", "Plant", "Plant seeds"]);
+  expect(await speech.finish()).toBe("Plant seeds");
   expect(vi.getTimerCount()).toBe(0);
-});
 
-it("says a sentence that is added later, and each only once", async () => {
-  const speech = new FakeSpeechToText();
   await speech.start(session, handlers);
   pass(5_000);
-  heard = [];
-  sessionStorage.setItem("blip.mock.voice", JSON.stringify(["Undo"]));
-  pass(1_000);
-  expect(heard).toEqual(["... Plant seeds Go Undo", "Undo"]);
+  expect(await speech.finish()).toBe("Go");
+});
+
+it("says a sentence that is added while it listens", async () => {
+  say();
+  const speech = new FakeSpeechToText();
   await speech.start(session, handlers);
   pass(1_000);
-  expect(heard).toHaveLength(2);
+  expect(heard).toEqual(["on"]);
+  say("Undo");
+  pass(1_000);
+  expect(heard).toEqual(["on", "Undo"]);
   speech.cancel();
 });
 
@@ -65,29 +61,22 @@ it("is loud while it talks, and quiet after", async () => {
   speech.cancel();
 });
 
-it("finishes what was said when it stops", async () => {
+it("gives the words said so far when it is cut off, and the same again", async () => {
   const speech = new FakeSpeechToText();
   await speech.start(session, handlers);
   pass(80);
-  await speech.stop();
-  await speech.stop();
+  expect(await speech.finish()).toBe("Plant");
+  expect(await speech.finish()).toBe("Plant");
   pass(1_000);
-  expect(heard).toEqual(["... Plant", "Plant"]);
+  expect(heard).toEqual(["on", "Plant"]);
 });
 
-it("says nothing more after a cancel", async () => {
+it("has nothing after a cancel", async () => {
   const speech = new FakeSpeechToText();
   await speech.start(session, handlers);
   pass(80);
   speech.cancel();
-  await speech.stop();
+  expect(await speech.finish()).toBe("");
   pass(1_000);
-  expect(heard).toEqual(["... Plant"]);
-});
-
-it("is silent when there is nothing to say", async () => {
-  sessionStorage.clear();
-  await new FakeSpeechToText().start(session, handlers);
-  pass(1_000);
-  expect(heard).toEqual([]);
+  expect(heard).toEqual(["on", "Plant"]);
 });

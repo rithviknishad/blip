@@ -23,16 +23,21 @@ const yes = { ...say("Yes, delete"), tone: "danger" } as const;
 
 function show(state: VoiceState) {
   const on = {
-    onSendNow: vi.fn(),
-    onStop: vi.fn(),
+    onSend: vi.fn(),
+    onCancel: vi.fn(),
     onAnswer: vi.fn(),
     onRetry: vi.fn(),
     onTypeInstead: vi.fn(),
     onInterrupt: vi.fn(),
     onClose: vi.fn(),
   };
-  const view = render(<VoiceOverlay state={state} {...on} />);
-  return { ...view, on };
+  const mic = {
+    onPointerDown: vi.fn(),
+    onClick: vi.fn(),
+    onContextMenu: vi.fn(),
+  };
+  const view = render(<VoiceOverlay state={state} mic={mic} {...on} />);
+  return { ...view, on, mic };
 }
 const panel = () => screen.getByRole("region", { name: "Talk to Blip" });
 const button = (name: string) => screen.getByRole("button", { name });
@@ -41,40 +46,78 @@ const buttons = () =>
     .getAllByRole("button")
     .map((item) => item.getAttribute("aria-label") ?? item.textContent);
 const tap = (name: string) => fireEvent.click(button(name));
+const listening = (patch: object = {}): VoiceState => ({
+  type: "listening",
+  words: "Post the parcel",
+  level: 0.7,
+  grip: "hold",
+  on: true,
+  full: false,
+  ...patch,
+});
+const MIC = "Talk to Blip";
 
 describe("each state", () => {
   it("closed shows nothing", () => {
     expect(show({ type: "closed" }).container).toBeEmptyDOMElement();
   });
 
-  it("listening shows my words, the level and the two buttons", () => {
-    const { container, on } = show({
-      type: "listening",
-      words: "Post the parcel",
-      level: 0.7,
-    });
+  it("held: my words, how it ends, and the microphone under my finger", () => {
+    const { container } = show(listening());
     const words = screen.getByText("Post the parcel").parentElement;
     expect(words).toHaveAttribute("aria-live", "off");
+    expect(panel()).toHaveTextContent("Post the parcelLet go to send");
+    // Nothing else to tap: the finger is on it.
+    expect(buttons()).toEqual([MIC]);
+    expect(button(MIC)).toHaveClass("held");
+    expect(button(MIC).style.getPropertyValue("--level")).toBe("0.7");
+    expect(container.querySelector(".up")).toBeInTheDocument();
+  });
+
+  it("slid away: letting go throws it away", () => {
+    const { container } = show(listening({ grip: "drop" }));
+    expect(panel()).toHaveTextContent("Let go to throw it away");
+    expect(container.querySelector(".away")).toHaveClass("now");
+    expect(container.querySelector(".up")).toBeNull();
+  });
+
+  it("hands-free: a bin and Send, also before the first word", () => {
+    const { container, on } = show(listening({ grip: "free", words: "" }));
+    expect(panel()).toHaveTextContent("ListeningTap the arrow to send");
     const wave = container.querySelector<HTMLElement>(".wave");
     expect(wave?.children).toHaveLength(7);
     expect(wave?.style.getPropertyValue("--level")).toBe("0.7");
-    expect(buttons()).toEqual(["Stop", "That's it"]);
-    tap("That's it");
-    expect(on.onSendNow).toHaveBeenCalledOnce();
-    tap("Stop");
-    expect(on.onStop).toHaveBeenCalledOnce();
+    expect(buttons()).toEqual(["Throw away", "Send"]);
+    tap("Send");
+    expect(on.onSend).toHaveBeenCalledOnce();
+    tap("Throw away");
+    expect(on.onCancel).toHaveBeenCalledOnce();
   });
 
-  it.each(["", " "])("listening to %j has nothing to send yet", (words) => {
-    show({ type: "listening", words, level: 0 });
-    expect(panel()).toHaveTextContent("Listening");
-    expect(buttons()).toEqual(["Stop"]);
+  it("says when the microphone is not on yet", () => {
+    show(listening({ on: false, words: "" }));
+    expect(panel()).toHaveTextContent("One moment");
+    expect(button(MIC)).not.toHaveAttribute("data-on");
+  });
+
+  it("full: it waits for me", () => {
+    show(listening({ grip: "free", full: true }));
+    expect(panel()).toHaveTextContent(
+      "Post the parcelThat's as long as I can listen. Send it, or throw it away.",
+    );
+    expect(buttons()).toEqual(["Throw away", "Send"]);
+  });
+
+  it("the microphone is there to press again, whatever Blip does", () => {
+    const { mic } = show({ type: "speaking", line: LINE });
+    fireEvent.pointerDown(button(MIC));
+    expect(mic.onPointerDown).toHaveBeenCalledOnce();
   });
 
   it("thinking keeps my words, and can be closed", () => {
     const { on } = show({ type: "thinking", words: "Post the parcel" });
     expect(panel()).toHaveTextContent("Post the parcelThinking");
-    expect(buttons()).toEqual(["Close"]);
+    expect(buttons()).toEqual(["Close", MIC]);
     tap("Close");
     expect(on.onClose).toHaveBeenCalledOnce();
   });
@@ -85,7 +128,7 @@ describe("each state", () => {
       "aria-live",
       "polite",
     );
-    expect(buttons()).toEqual(["Close"]);
+    expect(buttons()).toEqual(["Close", MIC]);
   });
 
   it("question gives the answer that was tapped", () => {
@@ -114,48 +157,55 @@ describe("each state", () => {
 
   it("question without answers waits for my voice", () => {
     show({ type: "question", line: "Where?", answers: [] });
-    expect(buttons()).toEqual(["Close"]);
+    expect(buttons()).toEqual(["Close", MIC]);
   });
 
   it("speaking is interrupted by a tap", () => {
     const { on } = show({ type: "speaking", line: LINE });
     expect(panel()).toHaveTextContent(LINE);
-    // One button, which covers the whole panel.
-    expect(buttons()).toEqual(["Blip is talking. Tap to interrupt."]);
-    expect(screen.getByRole("button")).toHaveClass("tap-anywhere");
-    tap("Blip is talking. Tap to interrupt.");
+    // One button, which covers the whole panel but the microphone.
+    expect(buttons()).toEqual(["Blip is talking. Tap to stop.", MIC]);
+    expect(button("Blip is talking. Tap to stop.")).toHaveClass("tap-anywhere");
+    tap("Blip is talking. Tap to stop.");
     expect(on.onInterrupt).toHaveBeenCalledOnce();
   });
 
   it.each<[string, VoiceState, string, string[]]>([
     [
       "silent",
-      { type: "silent" },
+      { type: "silent", early: false },
       "I didn't hear anything.",
-      ["Close", "Try again", "Type instead"],
+      ["Close", MIC],
+    ],
+    [
+      "silent, let go too soon",
+      { type: "silent", early: true },
+      "Hold the microphone while you talk. Or tap it once, and tap again to send.",
+      ["Close", MIC],
     ],
     [
       "error",
       { type: "error", code: "provider" },
       "Voice dropped out. Try again, or type it.",
-      ["Close", "Try again", "Type instead"],
+      ["Close", MIC, "Try again", "Type instead"],
     ],
     [
       "no permission",
       { type: "error", code: "permission_denied" },
       "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.",
-      ["Close", "Type instead"],
+      ["Close", MIC, "Type instead"],
     ],
     [
       "offline",
       { type: "offline" },
       "Voice needs a connection. Typing works when you're back online.",
-      ["Close", "Type instead"],
+      ["Close", MIC, "Type instead"],
     ],
-  ])("%s says so and offers to type", (_, state, words, names) => {
+  ])("%s says so", (_, state, words, names) => {
     const { on } = show(state);
     expect(screen.getByText(words)).toBeInTheDocument();
     expect(buttons()).toEqual(names);
+    if (!names.includes("Type instead")) return;
     tap("Type instead");
     expect(on.onTypeInstead).toHaveBeenCalledOnce();
     if (!names.includes("Try again")) return;
@@ -170,9 +220,9 @@ const MALAYALAM = ["നാളെ", "നാളെ നാലിന്", "Post the 
 it("words in another script are never in the document", () => {
   vi.useFakeTimers();
   const cues: Cue[] = [
-    { type: "open" } as const,
+    { type: "open", grip: "hold" } as const,
     ...MALAYALAM.map((words) => ({ type: "partial", words }) as const),
-    { type: "final", words: MALAYALAM[0]! } as const,
+    { type: "sent", words: MALAYALAM[0]! } as const,
   ].map((event, index) => ({ at: index * 100, event }));
   const seen: string[] = [];
   render(<FakeVoice cues={cues} onState={({ type }) => seen.push(type)} />);
@@ -207,31 +257,32 @@ describe("the focus and the keys", () => {
     );
   }
   async function open(...events: VoiceEvent[]) {
-    render(<Bar events={[{ type: "open" }, ...events]} />);
+    render(<Bar events={[{ type: "open", grip: "hold" }, ...events]} />);
     button("Talk").focus();
     tap("Talk");
     await waitFor(() => expect(panel()).toHaveFocus());
   }
 
   it("goes into the panel, and back to the microphone", async () => {
-    await open({ type: "partial", words: "Post the parcel" });
-    tap("Stop");
+    await open({ type: "sent", words: "Post the parcel" });
+    tap("Close");
     await waitFor(() => expect(button("Talk")).toHaveFocus());
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("goes to the microphone also when a browser did not focus it", async () => {
-    render(<Bar events={[{ type: "open" }]} />);
+    render(<Bar events={[{ type: "sent", words: "Post the parcel" }]} />);
     tap("Talk");
     await waitFor(() => expect(panel()).toHaveFocus());
-    tap("Stop");
+    tap("Close");
     await waitFor(() => expect(button("Talk")).toHaveFocus());
   });
 
-  it("stays in the panel when a tapped button goes away", async () => {
-    await open({ type: "partial", words: "Post the parcel" });
-    button("That's it").focus();
-    tap("That's it");
+  it("goes to Send without the finger, and stays in the panel after it", async () => {
+    render(<Bar events={[{ type: "open", grip: "free" }]} />);
+    tap("Talk");
+    await waitFor(() => expect(button("Send")).toHaveFocus());
+    tap("Send");
     await waitFor(() => expect(panel()).toHaveFocus());
     expect(panel()).toHaveTextContent("Thinking");
   });
@@ -298,7 +349,7 @@ it("tells the map on a phone what it covers, until it closes", async () => {
   } as DOMRect);
   const insets = () => getDefaultStore().get(mapInsetsAtom).bottom;
   const { unmount } = render(
-    <FakeVoice cues={[{ at: 0, event: { type: "open" } }]} />,
+    <FakeVoice cues={[{ at: 0, event: { type: "open", grip: "hold" } }]} />,
     { container: bottom },
   );
   await waitFor(() => panel());

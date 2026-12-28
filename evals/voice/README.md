@@ -28,7 +28,7 @@ Options of `run.py`, for `ARGS`:
 | `--workers n` | Recordings at a time (default 4) |
 | `--repeat n` | Plays each recording n times (default 1) |
 | `--limit 0.50` | Stops before the next recording once the estimated cost passes this many dollars. What was not run counts as wrong |
-| `--option NAME=VALUE` | Tries another value of the session's `options`, such as `end_of_turn_silence_ms=700`. Can be given more than once |
+| `--option NAME=VALUE` | Tries another value of the session's `options`, such as `filter_background_audio=true`. Can be given more than once |
 | `--words a,b` | Gives the listening service more words to expect, before those of the app |
 | `--street-db 10` | Puts the street further below the voice than the 3 dB of the recordings |
 | `--heard FILE` | Plays nothing: asks the text model again with the words in this results file. Cheap, and the only fair way to compare two prompts |
@@ -92,7 +92,7 @@ To add a phrase, add an object and run `python3 -I -m unittest discover -s evals
 
 - **wrong words** counts the words that were changed, left out or added, for each word that was said. "2:00 PM" for "two p.m." is not wrong, and neither is "ഫെറി" for "ferry". Another spelling of a Malayalam word is, so the real share is lower. See `words.py`. It explains results and is not part of the pass mark.
 - **text after** is the wait from the last word to the text, and **command after** from the last word to the command. The last word is found by loudness, to about 0.1 s. The sound of the reply is not in it.
-- **cut by a pause** counts the sentences that came back in pieces. They are joined here. An app that acts on the first piece would do the wrong thing, so look at this number too.
+- **cut by a pause** counts the sentences that came back in pieces. They are joined here, as the app does. Since ADR 0030 the app says where a sentence ends, so it should be 0: the service makes pieces only of more than 36 seconds.
 - **cost** is worked out from the prices, for the time that the session was open and the words of the text model.
 
 ## The recordings

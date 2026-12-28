@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import sampleWorld from "../../../docs/contracts/sample-world.json" with { type: "json" };
 import {
   expectAccessible,
+  holdAndSay,
   markers,
   quietConsole,
   setSampleTime,
@@ -178,13 +179,7 @@ test("spoken: one sentence, and the same marks on the map", async ({
 }, info) => {
   await start(page, info);
   await queue(page, "command", freeTime());
-  await page.evaluate(() =>
-    sessionStorage.setItem(
-      "blip.mock.voice",
-      JSON.stringify(["I have an hour free"]),
-    ),
-  );
-  await page.getByRole("button", { name: "Talk to Blip" }).click();
+  await holdAndSay(page, "I have an hour free");
   await expect(
     page.getByRole("region", { name: "Talk to Blip" }),
   ).toContainText("3 side missions nearby.");

@@ -70,10 +70,7 @@ class FakeContext extends EventTarget {
 
 const tap = () => window.dispatchEvent(new MouseEvent("click"));
 const talk = (isTalking: boolean) =>
-  store.set(
-    voiceAtom,
-    isTalking ? { type: "listening", words: "", level: 0 } : CLOSED,
-  );
+  store.set(voiceAtom, isTalking ? { type: "thinking", words: "" } : CLOSED);
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 /** Longer than any sound. */
 const OVER = 2_000;

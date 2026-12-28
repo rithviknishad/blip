@@ -33,3 +33,4 @@ One file per decision, using the template in `BUILD.md`. "Accepted" here means t
 | [0027](0027-agents-over-mcp.md) | Agents talk to Blip over MCP, with keys of their own | Accepted |
 | [0028](0028-alerts-by-time.md) | Alerts at a time with web push, planned by the app | Accepted |
 | [0029](0029-chapters.md) | Chapters hold missions together, one is in focus, and lists only remind | Accepted |
+| [0030](0030-push-to-talk.md) | Push to talk: the user says when a sentence begins and ends | Accepted |

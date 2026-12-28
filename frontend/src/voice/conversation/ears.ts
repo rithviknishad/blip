@@ -4,7 +4,7 @@ import type { SpeechToText, SpeechToTextHandlers } from "@/voice/types";
 
 let usual: SpeechToText | null = null;
 
-/** Loads the usual adapter. Without a connection, the next tap loads it. */
+/** Loads the usual adapter. Without a connection, the next press loads it. */
 export async function prepareEars() {
   try {
     usual ??= await loadSpeechToText(USUAL_PROVIDER);
@@ -14,15 +14,22 @@ export async function prepareEars() {
 }
 
 /**
- * Opens the microphone, straight from a tap. iOS refuses it when anything was
+ * Opens the microphone, straight from a press. iOS refuses it when anything was
  * awaited before, so the usual adapter starts while the session is on its way.
  */
 export function listen(
   coming: Promise<VoiceSession>,
   handlers: SpeechToTextHandlers,
-): { opened: Promise<void>; close: () => void } {
+): {
+  /** Fails when the microphone or the session can't be had. */
+  opened: Promise<void>;
+  /** That was all. Gives what was said. */
+  finish: () => Promise<string>;
+  close: () => void;
+} {
   let ears = usual;
-  let closed = false;
+  /** I have let go. No microphone may open after that. */
+  let over = false;
 
   const open = async () => {
     if (ears) {
@@ -36,17 +43,23 @@ export function listen(
       try {
         return await ears.start(session, handlers);
       } catch (error) {
-        if (!other || closed) throw error;
+        if (!other) throw error;
+        if (over) return;
       }
     }
     const session = await coming;
+    if (over) return;
     ears = await loadSpeechToText(session.provider);
-    if (!closed) await ears.start(session, handlers);
+    if (!over) await ears.start(session, handlers);
   };
   return {
     opened: open(),
+    finish: async () => {
+      over = true;
+      return (await ears?.finish()) ?? "";
+    },
     close: () => {
-      closed = true;
+      over = true;
       ears?.cancel();
     },
   };

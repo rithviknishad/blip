@@ -1,13 +1,20 @@
 {
   "talk": "Talk to Blip",
   "listening": "Listening",
+  "one_moment": "One moment",
+  "let_go": "Let go to send",
+  "let_go_drop": "Let go to throw it away",
+  "tap_send": "Tap the arrow to send",
+  "full": "That's as long as I can listen. Send it, or throw it away.",
+  "send": "Send",
+  "throw_away": "Throw away",
   "heard_nothing": "I didn't hear anything.",
+  "hold_longer": "Hold the microphone while you talk. Or tap it once, and tap again to send.",
   "heard_other": "I hear you. I'll put it in English.",
-  "stop": "Stop",
-  "send_now": "That's it",
+  "yes_or_no": "Say yes or no, or tap.",
   "mic_denied": "Blip can't use the microphone. Turn it on for this app in your device settings, or type instead.",
   "type_instead": "Type instead",
   "offline": "Voice needs a connection. Typing works when you're back online.",
   "failed": "Voice dropped out. Try again, or type it.",
-  "speaking": "Blip is talking. Tap to interrupt."
+  "speaking": "Blip is talking. Tap to stop."
 }

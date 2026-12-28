@@ -203,7 +203,7 @@ describe("locked ground", () => {
     await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
     act(() => void toast.dismiss("one"));
     await pill();
-    act(() => store.set(voiceAtom, { type: "silent" }));
+    act(() => store.set(voiceAtom, { type: "silent", early: false }));
     expect(screen.queryByRole("button")).toBeNull();
     act(() => store.set(voiceAtom, CLOSED));
     await pill();

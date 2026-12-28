@@ -12,8 +12,19 @@ import type { VoiceAnswer, VoiceState } from "@/components/Voice/state";
 import "@/components/Voice/voice.css";
 import { useIsDocked } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import type { TalkButton } from "@/voice/conversation/pushToTalk";
 import { useSetAtom } from "jotai";
-import { ArrowUpIcon, MicOffIcon, WifiOffIcon, XIcon } from "lucide-react";
+import {
+  ArrowUpIcon,
+  ChevronLeftIcon,
+  ChevronUpIcon,
+  LockIcon,
+  MicIcon,
+  MicOffIcon,
+  Trash2Icon,
+  WifiOffIcon,
+  XIcon,
+} from "lucide-react";
 import {
   useEffect,
   useId,
@@ -32,9 +43,12 @@ type OpenState = Exclude<VoiceState, { type: "closed" }>;
 
 interface VoiceOverlayProps {
   state: VoiceState;
-  /** "That's it": what was heard is all of it. */
-  onSendNow: () => void;
-  onStop: () => void;
+  /** What makes a button the microphone. */
+  mic: TalkButton;
+  /** That was all of it. */
+  onSend: () => void;
+  /** None of it is sent. */
+  onCancel: () => void;
   onAnswer: (answer: VoiceAnswer) => void;
   onRetry: () => void;
   onTypeInstead: () => void;
@@ -50,8 +64,9 @@ export function VoiceOverlay({ state, ...handlers }: VoiceOverlayProps) {
 
 function Panel({
   state,
-  onSendNow,
-  onStop,
+  mic,
+  onSend,
+  onCancel,
   onAnswer,
   onRetry,
   onTypeInstead,
@@ -61,8 +76,11 @@ function Panel({
   const { t } = useTranslation(["voice", "director", "map", "common"]);
   const panel = useRef<HTMLElement>(null);
   const lineId = useId();
-  const focusFieldNext = useFocus(panel, state.type);
-  useEscape(panel, onClose);
+  const listening = state.type === "listening" ? state : null;
+  const isFree = listening?.grip === "free";
+  const isHeld = listening !== null && !isFree;
+  const focusFieldNext = useFocus(panel, state.type, isFree);
+  useEscape(panel, listening ? onCancel : onClose);
   useMapInsets(panel);
 
   const mine = state.type === "listening" || state.type === "thinking";
@@ -80,25 +98,12 @@ function Panel({
       {t("type_instead")}
     </Button>
   );
-  const retry = (
-    <Button variant="primary" onClick={onRetry}>
-      {t("map:retry")}
-    </Button>
-  );
 
   let actions: ReactNode = null;
   switch (state.type) {
     case "question":
       if (state.answers.length === 0) break;
       actions = <Answers answers={state.answers} onAnswer={onAnswer} />;
-      break;
-    case "silent":
-      actions = (
-        <>
-          {retry}
-          {typeInstead()}
-        </>
-      );
       break;
     case "error":
       // Trying again cannot help: the device has to allow it first.
@@ -107,7 +112,9 @@ function Panel({
           typeInstead(true)
         ) : (
           <>
-            {retry}
+            <Button variant="primary" onClick={onRetry}>
+              {t("map:retry")}
+            </Button>
             {typeInstead()}
           </>
         );
@@ -124,29 +131,37 @@ function Panel({
       aria-describedby={lineId}
       className="voice glass"
     >
-      {/* While I talk it is one row, as high as the bar it stands in for. */}
-      <div
-        className={cn(
-          "flex",
-          state.type === "listening" ? "items-end" : "items-start",
-        )}
-      >
-        {state.type === "listening" ? (
+      {listening?.grip === "hold" && !listening.full && (
+        <span aria-hidden className="up glass">
+          <LockIcon />
+          <ChevronUpIcon />
+        </span>
+      )}
+      <div className={cn("flex", mine ? "items-end" : "items-start")}>
+        {isFree ? (
           <Button
             variant="icon"
             className="size-12"
-            aria-label={t("stop")}
-            onClick={onStop}
+            aria-label={t("throw_away")}
+            onClick={onCancel}
           >
-            <XIcon aria-hidden />
+            <Trash2Icon aria-hidden />
           </Button>
+        ) : listening ? (
+          <span
+            aria-hidden
+            className={cn("away", listening.grip === "drop" && "now")}
+          >
+            {listening.grip === "hold" && <ChevronLeftIcon />}
+            <Trash2Icon />
+          </span>
         ) : (
           <Mark type={state.type} />
         )}
         <div
           className={cn(
-            "flex min-h-12 min-w-0 flex-1 flex-col justify-center py-2",
-            state.type === "listening" ? "pl-1" : "pl-3",
+            "flex min-h-12 min-w-0 flex-1 flex-col justify-center py-1",
+            listening ? "pl-1" : "pl-3",
           )}
         >
           <p
@@ -157,10 +172,24 @@ function Panel({
               "text-lg leading-snug font-[550] wrap-anywhere",
               mine && "heard",
               mine && !said && "text-ink-soft",
+              listening?.grip === "drop" && "opacity-50",
             )}
           >
             <span>{line}</span>
           </p>
+          {listening && (
+            <p className="text-sm text-ink-soft">
+              {t(
+                listening.full
+                  ? "full"
+                  : listening.grip === "free"
+                    ? "tap_send"
+                    : listening.grip === "drop"
+                      ? "let_go_drop"
+                      : "let_go",
+              )}
+            </p>
+          )}
           {state.type === "thinking" && (
             <p className="flex items-center gap-1 text-sm text-ink-soft">
               {t("director:thinking")}
@@ -181,22 +210,10 @@ function Panel({
             </button>
           )}
         </div>
-        {state.type === "listening" || state.type === "speaking" ? (
-          <>
-            <Wave level={state.type === "listening" ? state.level : null} />
-            {/* It comes with the first word. */}
-            {state.type === "listening" && said && (
-              <button
-                type="button"
-                className="send"
-                aria-label={t("send_now")}
-                onClick={onSendNow}
-              >
-                <ArrowUpIcon aria-hidden strokeWidth={2.25} />
-              </button>
-            )}
-          </>
-        ) : (
+        {(isFree || state.type === "speaking") && (
+          <Wave level={listening ? listening.level : null} />
+        )}
+        {!listening && state.type !== "speaking" && (
           <Button
             variant="icon"
             className="size-12"
@@ -205,6 +222,34 @@ function Panel({
           >
             <XIcon aria-hidden />
           </Button>
+        )}
+        {isFree ? (
+          // Its own button, or the click at the end of a tap on the microphone
+          // would be one on "Send".
+          <button
+            key="send"
+            type="button"
+            className="send"
+            aria-label={t("send")}
+            onClick={onSend}
+          >
+            <ArrowUpIcon aria-hidden strokeWidth={2.25} />
+          </button>
+        ) : (
+          // Where it is in the bar, so the thumb stays in its place. The same
+          // button from the press to the end, because the finger is on it.
+          <button
+            key="mic"
+            type="button"
+            className={cn("mic", isHeld && "held")}
+            aria-label={t("talk")}
+            data-key="t"
+            data-on={listening?.on || undefined}
+            style={{ "--level": listening?.level ?? 0 } as CSSProperties}
+            {...mic}
+          >
+            <MicIcon aria-hidden />
+          </button>
         )}
       </div>
       {actions && <div className="actions">{actions}</div>}
@@ -218,14 +263,17 @@ function useLine(state: OpenState): string {
   switch (state.type) {
     case "listening":
     case "thinking":
-      if (!state.words.trim()) return t("listening");
+      if (!state.words.trim())
+        return t(
+          state.type === "listening" && state.on ? "listening" : "one_moment",
+        );
       return isLatin(state.words) ? state.words : t("heard_other");
     case "answer":
     case "question":
     case "speaking":
       return state.line;
     case "silent":
-      return t("heard_nothing");
+      return t(state.early ? "hold_longer" : "heard_nothing");
     case "error":
       return t(state.code === "permission_denied" ? "mic_denied" : "failed");
     case "offline":
@@ -302,11 +350,16 @@ function Answers({
 /* What the panel does to the rest of the screen ------------------------- */
 
 /**
- * The panel takes the focus while it is open. Then it goes back to the
+ * The panel takes the focus while it is open, and "Send" when it comes. Then it
+ * goes back to the
  * microphone, or to the field when I want to type. The bar is hidden behind the
  * panel, so this has to wait until the panel is gone.
  */
-function useFocus(panel: RefObject<HTMLElement | null>, type: string) {
+function useFocus(
+  panel: RefObject<HTMLElement | null>,
+  type: string,
+  isFree: boolean,
+) {
   const typeNext = useRef(false);
 
   // A button that was tapped goes away with its state, and the focus with it.
@@ -327,6 +380,14 @@ function useFocus(panel: RefObject<HTMLElement | null>, type: string) {
       (next ?? opener)?.focus({ preventScroll: true });
     };
   }, [panel]);
+
+  // Without the finger, the next thing to do is to send. One key does it.
+  useEffect(() => {
+    if (isFree)
+      panel.current
+        ?.querySelector<HTMLElement>(".send")
+        ?.focus({ preventScroll: true });
+  }, [panel, isFree]);
 
   return () => {
     typeNext.current = true;

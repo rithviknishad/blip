@@ -1,12 +1,15 @@
 /**
- * One conversation with Blip: from the tap on the microphone, over every
- * request and answer, to the end. The microphone stays open all the time, so I
- * can talk while Blip thinks or speaks. Packet 2G.
+ * One conversation with Blip: over every request and answer, to the end. Packet
+ * 2G, and ADR 0030.
+ *
+ * The microphone is on only while I hold it, or from a tap to the next. I say
+ * when I begin and when I have finished, so no noise can do either. Nothing is
+ * sent that I did not send, and the words on the way are only shown.
  *
  * Nothing here waits for what it does not need:
- * - The microphone, the session and the sound open in the same tap.
- * - The director is asked as soon as the words stop changing. Its answer is
- *   used only if the finished sentence has the same words.
+ * - The microphone, the session and the sound open in the same press.
+ * - The director is asked as soon as I let go. Its answer is used only if the
+ *   final text has the same words.
  * - The voice is asked for while the changes are being saved.
  * - What changed is on the map before Blip says so.
  */
@@ -25,12 +28,16 @@ import {
 } from "@/components/Director/useDirector";
 import { isLatin } from "@/components/Voice/heard";
 import {
+  CLOSED,
   voiceReducer,
+  type Grip,
   type VoiceAnswer,
   type VoiceEvent,
+  type VoiceState,
 } from "@/components/Voice/state";
 import { commandErrorText } from "@/lib/commandErrors";
 import { toastWithUndo } from "@/lib/undoToast";
+import { canVibrate, vibrationOnAtom } from "@/sound/settings";
 import type { AiStatus } from "@/types/ai/ai";
 import type { PlaceRead } from "@/types/place/place";
 import voiceApi from "@/types/voice/voiceApi";
@@ -39,7 +46,7 @@ import query from "@/Utils/request/query";
 import { queryClient } from "@/Utils/request/queryClient";
 import { subscribeSession } from "@/Utils/request/session";
 import { HTTPError } from "@/Utils/request/types";
-import { createSpeechGate, keepAwake } from "@/voice/audio";
+import { keepAwake } from "@/voice/audio";
 import { listen } from "@/voice/conversation/ears";
 import {
   prepareSpeech,
@@ -53,23 +60,14 @@ import type { World } from "@/world/types";
 import i18n from "i18next";
 import { getDefaultStore } from "jotai";
 
-/** Without a word: at the start, and after an answer. */
-const FIRST_WORD_MS = 6_000;
-const NEXT_WORD_MS = 8_000;
-/** Words that nobody finished. The service is silent about noise. */
-const UNFINISHED_MS = 1_500;
-/** The words have not changed for this long: maybe that was all. */
-const STILL_MS = 200;
-/** Each early request costs as much as a real one. */
-const MOST_EARLY = 2;
+/** An answer goes by itself. A question stays. */
+const ANSWER_MS = 8_000;
 const THINKING_MS = 15_000;
-/** The last words of Blip may come back through the microphone this late. */
-const ECHO_MS = 1_500;
+/** The session ends by itself, and the last text needs a moment before that. */
+const SPARE_S = 5;
+/** "Now", where the phone can shake. */
+const BUZZ_MS = 15;
 const MOST_EARLIER = 3;
-/** How loud talking is at least, and how far above the noise around me. */
-const LOUD = 0.12;
-const ABOVE_NOISE = 2;
-const LOUD_ENOUGH = 0.6;
 const LONGEST_REQUEST = 2_000;
 
 /** What a conversation needs of the screen. `useConversation` keeps it fresh. */
@@ -99,6 +97,21 @@ interface Asking {
   answer: (yes: boolean) => void;
 }
 
+/** One time of talking, from the press until Blip has my words. */
+interface Recording {
+  /** The microphone is on. */
+  on: boolean;
+  /** I have finished, and the final text is on its way. */
+  sent: boolean;
+  /** The words so far: to show, and never to act on. */
+  words: string;
+  /** What Blip had asked for when I began. My words can be a yes to that alone. */
+  asked: Asking | null;
+  limit: ReturnType<typeof setTimeout> | undefined;
+  finish: () => Promise<string>;
+  close: () => void;
+}
+
 const store = getDefaultStore();
 let screen: Screen | null = null;
 let current: Talk | null = null;
@@ -107,10 +120,6 @@ let session = 0;
 
 const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
 const split = (words: string) => words.split(/\s+/).filter(Boolean);
-
-/** Whether `part` is in `whole`, word by word. */
-const holds = (whole: string, part: string) =>
-  ` ${plain(whole)} `.includes(` ${plain(part)} `);
 
 /** Words of an answer that say nothing about which one it is. */
 const SMALL = new Set(
@@ -154,120 +163,174 @@ function deleteQuestion({ commands }: ConfirmRequest, world: World) {
 }
 
 class Talk {
-  private readonly stopped = new AbortController();
-  private gate = createSpeechGate();
-  /** How loud it is around me while nobody talks. */
-  private noise = 0;
-  private closeEars: () => void = () => undefined;
-  private letSleep: (() => void) | null = null;
   private ended = false;
-  /** The microphone is closed, and what Blip is doing may still end. */
-  private deaf = false;
-
-  /** Every finished sentence. The service repeats them in front of new words. */
-  private finished = "";
-  /** How many words of the sentence of now were sent before it was finished. */
-  private sent = 0;
-  /** The words of the sentence of now. */
-  private now = "";
-  /** Finished words that wait: for the rest of the sentence, or for a request. */
+  private recording: Recording | null = null;
+  /** What Blip does and says while I talk. The panel shows it when I am done. */
+  private under: VoiceState = CLOSED;
+  /** Words that wait: for the rest of what I say, or for a request. */
   private held = "";
-  private heardMe = false;
 
   private request: Request | null = null;
+  /** Asked with the words on the screen, before the final text is there. */
   private early: Request | null = null;
-  private earlyTries = 0;
   /** What was asked and answered before, while a question is open. */
   private earlier: EarlierTurn[] = [];
   private answers: VoiceAnswer[] = [];
-  private hasAsked = false;
   /** Waits for a yes. */
   private asking: Asking | null = null;
-
   private speech: Speech | null = null;
-  /** Blip's last line, and until when it may be heard again. */
-  private lastLine = "";
-  private echoUntil = 0;
-  /** Someone is really talking: it is not the echo. */
-  private loud = false;
 
-  private silence: ReturnType<typeof setTimeout> | undefined;
-  private still: ReturnType<typeof setTimeout> | undefined;
-  private limit: ReturnType<typeof setTimeout> | undefined;
+  private awake: Promise<() => void> | null = null;
+  private leaving: ReturnType<typeof setTimeout> | undefined;
   /** What was heard and led to nothing. "Try again" sends it once more. */
   lost = "";
 
-  /** Straight from a tap: nothing may be awaited before the microphone. */
-  start(again = "") {
-    unlockMouth();
-    this.send({ type: "open" });
+  constructor() {
     // I may answer aloud what Blip asked in writing.
     const typed = store.get(directorAtom);
-    if (typed.phase === "question") {
-      this.earlier = typed.earlier;
-      this.answers = typed.answers;
-      this.hasAsked = true;
-    }
+    if (typed.phase !== "question") return;
+    this.earlier = typed.earlier;
+    this.answers = typed.answers;
+  }
 
-    const coming = query(voiceApi.session)({ signal: this.stopped.signal });
-    coming.then(
-      ({ max_seconds }) => {
-        if (!this.ended)
-          this.limit = setTimeout(() => this.timeIsUp(), max_seconds * 1_000);
-      },
-      (error) => this.lose(error instanceof HTTPError ? "provider" : "network"),
-    );
-    const ears = listen(coming, {
-      onPartial: (text) => this.hear(this.sinceFinished(text), false),
-      onFinal: (text) => {
-        this.finished = join(this.finished, text);
-        this.hear(text, true);
-      },
-      onLevel: (level) => this.feel(level),
-      onError: ({ code }) => this.lose(code),
-    });
-    this.closeEars = ears.close;
-    ears.opened.then(
-      () => this.waitForWords(),
-      (error: { code?: VoiceErrorCode }) => this.lose(error.code ?? "provider"),
-    );
-    void keepAwake().then((letSleep) => {
-      if (this.ended) letSleep();
-      else this.letSleep = letSleep;
-    });
-    if (again) this.take(again);
+  get isOver() {
+    return this.ended;
   }
 
   /* What I say ---------------------------------------------------------- */
 
-  private sinceFinished(text: string) {
-    return text.startsWith(this.finished)
-      ? text.slice(this.finished.length)
-      : text;
-  }
-
-  private hear(text: string, isFinished: boolean) {
-    if (this.ended) return;
-    const words = split(text).slice(this.sent).join(" ");
-    if (isFinished) this.sent = 0;
-    if (!words || this.isEcho(words)) return;
-    this.heardMe = true;
+  /** Straight from the press: nothing may be awaited before the microphone. */
+  press(grip: Grip) {
+    if (this.ended || this.recording) return;
+    clearTimeout(this.leaving);
     this.hush();
-    // I went on, so the request was not all of it. Nothing has changed yet.
+    // Nothing has changed yet, so what I say now belongs to the same request.
     if (this.request && !this.request.answered) {
       this.held = join(this.request.words, this.held);
       this.request.drop();
       this.request = null;
     }
-    if (isFinished) {
-      this.now = "";
-      return this.take(this.withHeld(words));
-    }
-    this.now = words;
-    const all = join(this.held, words);
-    this.send({ type: "partial", words: all });
-    this.waitForWords();
-    this.thinkEarly(all);
+    this.awake ??= keepAwake();
+    this.under = store.get(voiceAtom);
+
+    const stopped = new AbortController();
+    const mine: Recording = {
+      on: false,
+      sent: false,
+      words: "",
+      asked: this.asking,
+      limit: undefined,
+      finish: async () => "",
+      close: () => undefined,
+    };
+    this.recording = mine;
+    this.show({ type: "open", grip });
+
+    const coming = query(voiceApi.session)({ signal: stopped.signal });
+    coming.then(
+      ({ max_seconds }) => {
+        if (this.recording === mine && !mine.sent)
+          mine.limit = setTimeout(
+            () => this.fill(mine),
+            (max_seconds - SPARE_S) * 1_000,
+          );
+      },
+      (error) =>
+        this.lose(mine, error instanceof HTTPError ? "provider" : "network"),
+    );
+    const ears = listen(coming, {
+      onOpen: () => {
+        if (this.recording !== mine) return;
+        mine.on = true;
+        this.show({ type: "on" });
+        if (store.get(vibrationOnAtom) && canVibrate())
+          navigator.vibrate(BUZZ_MS);
+      },
+      onPartial: (words) => {
+        if (this.recording !== mine) return;
+        mine.words = words;
+        this.show({ type: "partial", words: join(this.held, words) });
+      },
+      onLevel: (level) => {
+        if (this.recording === mine) this.show({ type: "level", level });
+      },
+      onError: ({ code }) => this.lose(mine, code),
+    });
+    ears.opened.catch((error: { code?: VoiceErrorCode }) =>
+      this.lose(mine, error.code ?? "provider"),
+    );
+    mine.finish = ears.finish;
+    mine.close = () => {
+      clearTimeout(mine.limit);
+      stopped.abort();
+      ears.close();
+    };
+  }
+
+  hold(grip: Grip) {
+    if (this.recording && !this.recording.sent)
+      this.show({ type: "grip", grip });
+  }
+
+  /** I have let go, or tapped "Send": that was all. */
+  async send() {
+    const mine = this.recording;
+    if (!mine || mine.sent) return;
+    if (!mine.on) return this.nothing(true);
+    mine.sent = true;
+    clearTimeout(mine.limit);
+    // Here and not in the press: for iOS, only letting go is a tap.
+    unlockMouth();
+    const soFar = join(this.held, mine.words);
+    this.show({ type: "sent", words: soFar });
+    const text = mine.finish();
+    if (mine.words) this.thinkEarly(soFar);
+
+    const words = (await text).trim();
+    if (this.recording !== mine) return; // Closed, or it failed.
+    if (!words) return this.nothing(false);
+    this.endRecording();
+    this.take(this.withHeld(words), mine.asked);
+  }
+
+  /** I slid away, or tapped the bin: none of it is sent. */
+  cancel() {
+    if (this.recording) this.dropRecording(null);
+  }
+
+  /** The longest time is over. What I said stays until I send it. */
+  private fill(mine: Recording) {
+    if (this.recording !== mine || mine.sent) return;
+    this.show({ type: "full" });
+    void mine.finish().then((words) => {
+      if (this.recording !== mine) return;
+      mine.words = words;
+      this.show({ type: "partial", words: join(this.held, words) });
+    });
+  }
+
+  private nothing(early: boolean) {
+    this.dropRecording({ type: "nothing", early });
+  }
+
+  /** Goes back to what was there. When that is nothing, `event` says why. */
+  private dropRecording(event: VoiceEvent | null) {
+    this.endRecording();
+    this.early?.drop();
+    this.early = null;
+    // The request that I wanted to add to goes on without it.
+    if (this.held && !this.request) return this.take(this.withHeld(""));
+    const { type } = this.under;
+    const isOpen =
+      type === "question" || type === "answer" || type === "thinking";
+    if (isOpen || !event) store.set(voiceAtom, isOpen ? this.under : CLOSED);
+    else this.show(event);
+    this.rest();
+  }
+
+  private endRecording() {
+    this.recording?.close();
+    this.recording = null;
   }
 
   private withHeld(words: string) {
@@ -276,63 +339,15 @@ class Talk {
     return all;
   }
 
-  /** The words so far are the whole sentence. */
-  sendNow() {
-    if (this.ended || !this.now) return;
-    this.sent += split(this.now).length;
-    const words = this.withHeld(this.now);
-    this.now = "";
-    this.take(words);
-  }
-
-  /** Blip's own voice, back through the microphone. */
-  private isEcho(words: string) {
-    const maybe = this.speech !== null || performance.now() < this.echoUntil;
-    return maybe && !this.loud && holds(this.lastLine, words);
-  }
-
-  private feel(level: number) {
-    if (this.ended) return;
-    this.send({ type: "level", level });
-    // Blip thinks and I wait: a car or the street is all there is to hear.
-    if (this.request && !this.now && !this.speech)
-      this.noise += (Math.min(level, 0.5) - this.noise) / 8;
-    if (this.loud || (!this.speech && performance.now() >= this.echoUntil))
-      return;
-    if (!this.gate.push(level)) return;
-    this.loud = true;
-    if (this.speech) this.interrupt();
-  }
-
-  /** Starts the clock for when nothing more is said. */
-  private waitForWords() {
-    clearTimeout(this.silence);
-    if (this.ended) return;
-    const after = (ms: number, then: () => void) => {
-      this.silence = setTimeout(then, ms);
-    };
-    if (this.now) after(UNFINISHED_MS, () => this.sendNow());
-    else if (this.request || this.speech) return;
-    else if (!this.heardMe)
-      after(FIRST_WORD_MS, () => {
-        this.stop();
-        this.send({ type: "final", words: "" });
-      });
-    // A question waits as long as I need to think.
-    else if (!this.hasAsked) after(NEXT_WORD_MS, () => this.close());
-  }
-
   /* Finished words ------------------------------------------------------ */
 
-  /** A whole sentence: a yes or a no, an answer, or a request. */
-  private take(words: string) {
-    clearTimeout(this.still);
-    clearTimeout(this.silence);
-    this.heardMe = true;
-    this.show(words);
+  /** All that I said: a yes or a no, an answer, or a request. */
+  private take(words: string, asked: Asking | null = null) {
+    this.tell({ type: "sent", words });
     if (this.asking) {
-      const yes = yesOrNo(words);
-      // Other words are a no, and then a request of their own.
+      // Other words are a no, and then a request of their own. So is a yes to a
+      // question that I had not seen.
+      const yes = asked === this.asking ? yesOrNo(words) : null;
       if (yes === null) this.held = words;
       return this.asking.answer(yes === true);
     }
@@ -350,7 +365,7 @@ class Talk {
     if (this.ended) return;
     this.hush();
     if (this.asking) return this.asking.answer(answer.tone === "danger");
-    this.show(answer.label);
+    this.tell({ type: "sent", words: answer.label });
     this.use(answer);
   }
 
@@ -390,20 +405,11 @@ class Talk {
 
   /* Asking the director ------------------------------------------------- */
 
-  /** Asks before the sentence is finished. Nothing changes until it is. */
+  /** Asks with the words on the screen. Nothing changes until they are final. */
   private thinkEarly(words: string) {
-    clearTimeout(this.still);
-    if (this.early && plain(this.early.words) !== plain(words)) {
-      this.early.drop();
-      this.early = null;
-    }
     // A yes or an answer needs no director.
-    if (this.asking || this.request || this.early) return;
-    if (this.earlyTries >= MOST_EARLY || answerFor(words, this.answers)) return;
-    this.still = setTimeout(() => {
-      this.earlyTries += 1;
-      this.early = this.think(words);
-    }, STILL_MS);
+    if (this.asking || this.request || answerFor(words, this.answers)) return;
+    this.early = this.think(words);
   }
 
   private ask(words: string, newPlace?: PlaceRead) {
@@ -412,12 +418,10 @@ class Talk {
     screen?.makeRoom();
     const { early } = this;
     this.early = null;
-    this.earlyTries = 0;
     const isSame = early && plain(early.words) === plain(words);
     if (!isSame) early?.drop();
     this.request = isSame ? early : this.think(words, newPlace);
     this.answers = [];
-    this.hasAsked = false;
     this.request.commit();
     void this.follow(this.request);
   }
@@ -495,7 +499,8 @@ class Talk {
   /** What the director made of it: first on the map, then in words. */
   private settle(outcome: Outcome, request: Request) {
     const { words, world, navigate, speech } = request;
-    const goesOn = this.now !== "" || this.held !== "";
+    // I talk again, or have done so. Then Blip doesn't talk over me.
+    const goesOn = this.recording !== null || this.held !== "";
     if (goesOn) speech?.drop();
     let text: string;
     switch (outcome.type) {
@@ -506,6 +511,7 @@ class Talk {
         resetDirector(); // Nor does the line under the objective.
         this.forgetWords();
         if (!goesOn) this.answer(outcome, speech);
+        else if (this.recording) this.tell({ type: "outcome", outcome });
         break;
       case "question":
         // The question is about half of what I said.
@@ -516,7 +522,6 @@ class Talk {
             -MOST_EARLIER,
           );
           this.answers = answers;
-          this.hasAsked = true;
           this.answer(outcome, speech);
         }
         break;
@@ -526,16 +531,22 @@ class Talk {
         return;
       case "failed":
         if (outcome.reason === "offline" || outcome.reason === "unavailable") {
-          this.lost = join(words, this.held, this.now);
-          this.fail(outcome.reason === "offline" ? "network" : "provider");
+          // It is asked again, together with what I am saying now.
+          if (this.recording) this.held = join(words, this.held);
+          else {
+            this.lost = join(words, this.held);
+            this.fail(outcome.reason === "offline" ? "network" : "provider");
+          }
           return;
         }
         this.earlier = [];
         this.keepWords(words);
         speech?.drop();
         text = failureText(outcome, world.local_now);
-        if (goesOn) toastWithUndo(text, outcome.undo, "failed");
-        else {
+        if (goesOn) {
+          toastWithUndo(text, outcome.undo, "failed");
+          if (this.recording) this.tell({ type: "close" });
+        } else {
           this.sayInstead(text);
           // A part of it was done. The notice offers to take that back.
           if (outcome.undo)
@@ -545,34 +556,31 @@ class Talk {
       case "declined":
         this.earlier = [];
         speech?.drop();
-        if (!goesOn) this.send({ type: "outcome", outcome });
+        // Words that are next in line keep the panel open.
+        if (this.recording || !this.held)
+          this.tell({ type: "outcome", outcome });
     }
-    if (this.held && !this.now) this.nextInLine();
-    else this.waitForWords();
+    if (this.recording) return;
+    if (this.held) this.nextInLine();
+    else this.rest();
   }
 
   /** What I said while the last request was running. */
   private nextInLine() {
     // The world on the screen follows a change a moment later.
     setTimeout(() => {
-      if (this.ended || this.request || this.now || !this.held) return;
+      if (this.ended || this.request || this.recording || !this.held) return;
       this.take(this.withHeld(""));
     }, 50);
   }
 
   /* What Blip says ------------------------------------------------------ */
 
-  /** My words, with Blip thinking about them. */
-  private show(words: string) {
-    this.send({ type: "partial", words });
-    this.send({ type: "final", words });
-  }
-
   private answer(
     outcome: Extract<VoiceEvent, { type: "outcome" }>["outcome"],
     speech: Speech | null,
   ) {
-    this.send({ type: "outcome", outcome, aloud: speech !== null });
+    this.tell({ type: "outcome", outcome, aloud: speech !== null });
     void this.say(speech);
   }
 
@@ -585,22 +593,15 @@ class Talk {
   }
 
   private async say(speech: Speech | null) {
-    if (!speech) return this.waitForWords();
+    if (!speech) return this.rest();
+    if (this.recording) return speech.drop();
     this.speech = speech;
-    this.lastLine = speech.line;
-    this.loud = false;
-    const threshold = Math.min(
-      LOUD_ENOUGH,
-      Math.max(LOUD, this.noise * ABOVE_NOISE),
-    );
-    this.gate = createSpeechGate({ threshold });
-    clearTimeout(this.silence);
+    clearTimeout(this.leaving);
     await speech.play();
-    if (this.speech !== speech) return; // I talked, or it is over.
+    if (this.speech !== speech) return; // I stopped it, or it is over.
     this.speech = null;
-    this.echoUntil = performance.now() + ECHO_MS;
-    this.send({ type: "spoken" });
-    this.waitForWords();
+    this.tell({ type: "spoken" });
+    this.rest();
   }
 
   private hush() {
@@ -608,18 +609,19 @@ class Talk {
     if (!speech) return;
     this.speech = null;
     speech.drop();
-    this.send({ type: "interrupted" });
+    this.tell({ type: "spoken" });
   }
 
+  /** A tap while Blip talks. The line stays, to be read. */
   interrupt() {
     this.hush();
-    this.waitForWords();
+    this.rest();
   }
 
   /**
    * Blip asks for a yes. A delete is asked in the panel. A plan has its own
    * card, and several changes the app's dialog, which names each of them. Then
-   * the panel only listens: nothing is said twice.
+   * the panel only says that I can answer aloud: nothing is asked twice.
    */
   private async confirm(
     asked: ConfirmRequest,
@@ -637,7 +639,7 @@ class Talk {
         say(i18n.t("director:confirm_yes"), "danger"),
         say(i18n.t("director:confirm_no")),
       ];
-      this.send({
+      this.tell({
         type: "outcome",
         outcome: { type: "question", question: line, answers },
       });
@@ -655,7 +657,11 @@ class Talk {
         : i18n.t(mixed ? "director:confirm_changes" : "director:confirm_many", {
             count: commands.length,
           });
-      this.send({ type: "outcome", outcome: { type: "declined" } });
+      const question = i18n.t("voice:yes_or_no");
+      this.tell({
+        type: "outcome",
+        outcome: { type: "question", question, answers: [] },
+      });
     }
     void this.say(prepareSpeech(line));
 
@@ -663,7 +669,7 @@ class Talk {
     this.asking = null;
     if (this.ended) return false;
     this.hush();
-    if (!this.now && !this.held) this.show(words);
+    if (!this.held) this.tell({ type: "sent", words });
     return yes;
   }
 
@@ -673,7 +679,7 @@ class Talk {
   private unsaid() {
     const { request } = this;
     const asked = request && !request.answered ? request.words : "";
-    return join(asked, this.held, this.now);
+    return join(asked, this.held, this.recording?.words ?? "");
   }
 
   private keepWords(words: string) {
@@ -687,35 +693,17 @@ class Talk {
     store.set(barTextAtom, "");
   }
 
-  /** Whether Blip is busy with my last words, which need no microphone. */
-  private get mayEnd() {
-    const busy = this.request !== null || this.speech !== null;
-    return busy && !this.asking && !this.hasAsked && !this.now;
-  }
-
-  /** The ears are gone. */
-  private lose(code: VoiceErrorCode) {
-    if (this.ended || this.deaf) return;
-    if (this.mayEnd) return this.goDeaf();
+  /** The ears are gone while I talk. */
+  private lose(mine: Recording, code: VoiceErrorCode) {
+    if (this.recording !== mine) return;
     this.lost = this.unsaid();
     this.fail(code);
-  }
-
-  private timeIsUp() {
-    if (this.ended || this.deaf) return;
-    if (this.mayEnd) this.goDeaf();
-    else this.leave();
-  }
-
-  private goDeaf() {
-    this.deaf = true;
-    this.closeEars();
   }
 
   private fail(code: VoiceErrorCode) {
     this.stop();
     this.keepWords(this.lost);
-    this.send({ type: "failed", code });
+    this.tell({ type: "failed", code });
   }
 
   /** Closes it, and leaves what I said in the bar. */
@@ -728,28 +716,58 @@ class Talk {
   close() {
     this.stop();
     this.lost = "";
-    this.send({ type: "close" });
+    this.tell({ type: "close" });
+  }
+
+  /** Nobody talks and nothing runs. An answer goes, and a question waits. */
+  private rest() {
+    clearTimeout(this.leaving);
+    if (this.ended || this.recording || this.speech) return;
+    if (this.request && !this.asking) return;
+    this.letSleep();
+    const { type } = store.get(voiceAtom);
+    if (type === "closed") this.stop();
+    else if (type === "answer" || type === "silent")
+      this.leaving = setTimeout(() => this.close(), ANSWER_MS);
+  }
+
+  private letSleep() {
+    void this.awake?.then((letSleep) => letSleep());
+    this.awake = null;
   }
 
   /** Everything closes, and a question is answered with no. */
   stop() {
     if (this.ended) return;
     this.ended = true;
-    for (const timer of [this.silence, this.still, this.limit])
-      clearTimeout(timer);
-    this.closeEars();
-    this.stopped.abort();
+    clearTimeout(this.leaving);
+    this.endRecording();
     this.speech?.drop();
     this.speech = null;
     this.early?.drop();
     if (this.request && !this.request.answered) this.request.drop();
     this.asking?.answer(false);
-    this.letSleep?.();
+    this.letSleep();
   }
 
-  private send(event: VoiceEvent) {
+  /** What I do is seen at once. */
+  private show(event: VoiceEvent) {
     if (current === this)
       store.set(voiceAtom, (state) => voiceReducer(state, event));
+  }
+
+  /** What Blip does waits under the panel while I talk. */
+  private tell(event: VoiceEvent) {
+    if (this.recording) this.under = voiceReducer(this.under, event);
+    else this.show(event);
+  }
+
+  /** What led to nothing, once more. */
+  again(words: string) {
+    this.lost = words;
+    unlockMouth();
+    this.awake = keepAwake();
+    this.take(words);
   }
 }
 
@@ -761,25 +779,32 @@ export function setScreen(next: Screen | null) {
   screen = next;
 }
 
-/** The microphone was tapped. False when voice is off: then I type. */
-export function startTalking(): boolean {
+/** The microphone was pressed. False when voice is off: then I type. */
+export function startTalking(grip: Grip = "free"): boolean {
   const status = queryClient.getQueryData<AiStatus>(
     queries.aiStatus().queryKey,
   );
   if (!screen || status?.stt !== "ready") return false;
-  const again = current?.lost ?? "";
-  current?.stop();
-  current = new Talk();
-  current.lost = again;
-  current.start(again);
-  screen.makeRoom(); // After the microphone, which needs the tap.
+  if (!current || current.isOver) current = new Talk();
+  current.press(grip);
+  screen.makeRoom(); // After the microphone, which needs the press.
   return true;
 }
 
 export const talk = {
-  sendNow: () => current?.sendNow(),
+  hold: (grip: Grip) => current?.hold(grip),
+  send: () => void current?.send(),
+  /** What I say now is thrown away. The conversation goes on. */
+  cancel: () => current?.cancel(),
   choose: (answer: VoiceAnswer) => current?.choose(answer),
   interrupt: () => current?.interrupt(),
+  /** "Try again": the words that led to nothing, or else the microphone. */
+  retry: () => {
+    const words = current?.lost;
+    if (!words || !screen) return void startTalking();
+    current = new Talk();
+    current.again(words);
+  },
   /** The page is hidden. What I said goes into the bar. */
   leave: () => current?.leave(),
   close: () => current?.close(),

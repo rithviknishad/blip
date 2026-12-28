@@ -3,6 +3,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   expectAccessible,
   markers,
+  microphone,
+  pass,
+  say,
   setSampleTime,
   settledMap,
   signIn,
@@ -207,4 +210,68 @@ test("d marks the open mission done, and its slot is marked done", async ({
   );
   // A finished slot is dark, and its words can still be read.
   await expectAccessible(page);
+});
+
+/** Here, because only Chrome takes the touches of a test. */
+test.describe("voice, with a real finger", () => {
+  test.use({ hasTouch: true });
+
+  test("hold, slide and tap are what they say, and no click comes after", async ({
+    page,
+  }, info) => {
+    await setSampleTime(page);
+    await standInSampleWorld(page);
+    await signIn(page, info);
+    const answer = { commands: [], question: null, options: [] };
+    await page.evaluate(
+      (list) => sessionStorage.setItem("blip.mock.ai.command", list),
+      JSON.stringify(
+        ["One.", "Two."].map((reply) => ({
+          status: 200,
+          body: { ...answer, reply, mission_id: null },
+        })),
+      ),
+    );
+    const panel = page.getByRole("region", { name: "Talk to Blip" });
+    const chrome = await page.context().newCDPSession(page);
+    /** Without a place, the finger goes. */
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      ...touchPoints: { x: number; y: number }[]
+    ) => chrome.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const thumb = async () => {
+      const box = (await microphone(page).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+
+    await say(page, "Post the parcel");
+    let at = await thumb();
+    await touch("touchStart", at);
+    await expect(panel).toContainText("Post the parcel");
+    await pass(page, 400);
+    await touch("touchMove", { ...at, x: at.x - 40 });
+    await touch("touchEnd");
+    await expect(panel).toContainText("One.");
+
+    // A tap in the panel, where "Send" then comes to the same place.
+    await say(page, "Water the garden");
+    at = await thumb();
+    await touch("touchStart", at);
+    await touch("touchEnd");
+    await expect(panel).toContainText("Water the garden");
+    await pass(page, 500);
+    await expect(panel).toContainText("Tap the arrow to send");
+    await panel.getByRole("button", { name: "Send" }).tap();
+    await expect(panel).toContainText("Two.");
+
+    await say(page, "Never mind");
+    at = await thumb();
+    await touch("touchStart", at);
+    await expect(panel).toContainText("Never mind");
+    for (let left = 20; left <= 120; left += 20)
+      await touch("touchMove", { ...at, x: at.x - left });
+    await expect(panel).toContainText("Let go to throw it away");
+    await touch("touchEnd");
+    await expect(panel).toContainText("Two.");
+  });
 });

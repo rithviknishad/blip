@@ -19,7 +19,6 @@ import { HTTPError, NetworkError } from "@/Utils/request/types";
 import { Conversation } from "@/voice/conversation/Conversation";
 import { prepareEars } from "@/voice/conversation/ears";
 import { voiceAtom } from "@/voice/conversation/voiceAtom";
-import { FakeSpeechToText } from "@/voice/providers/fake";
 import {
   VoiceError,
   type SpeechToText,
@@ -27,29 +26,47 @@ import {
 } from "@/voice/types";
 import type { World } from "@/world/types";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** My mouth: what the service hears of it, word by word. */
-class Mouth implements SpeechToText {
+/** The ears of Blip, as the test plays them. */
+class Ears implements SpeechToText {
   handlers: SpeechToTextHandlers | null = null;
   session: unknown = null;
   opened = 0;
   refuse: VoiceError | null = null;
-  finished = "";
+  /** The microphone takes time, until the test turns it on. */
+  slow = false;
+  /** The final text, when it is not what was on the screen. */
+  final: string | null = null;
+  /** The final text is on its way, until the test sends it. */
+  arrive: (() => void) | null = null;
+  late = false;
+  private words = "";
 
   async start(session: unknown, handlers: SpeechToTextHandlers) {
     this.opened += 1;
     this.session = session;
-    this.finished = "";
+    this.words = "";
+    this.final = null;
     if (this.refuse) throw this.refuse;
     this.handlers = handlers;
+    if (!this.slow) handlers.onOpen();
   }
-  async stop() {}
+  hear(words: string) {
+    this.words = words;
+    this.handlers!.onPartial(words);
+  }
+  async finish() {
+    this.handlers = null;
+    if (this.late) await new Promise<void>((go) => (this.arrive = go));
+    return this.final ?? this.words;
+  }
   cancel() {
     this.handlers = null;
   }
+  /** The microphone is mine. */
   get open() {
     return this.handlers !== null;
   }
@@ -65,7 +82,6 @@ const app = vi.hoisted(() => ({
   speak: vi.fn(),
   sounds: [] as (() => void)[],
   letSleep: vi.fn(),
-  real: false,
 }));
 
 vi.mock("@/world/useWorld", () => ({ useWorld: () => app.world }));
@@ -119,7 +135,7 @@ const ask = vi.mocked(askDirector);
 const toast = vi.mocked(toastWithUndo);
 /** The lines that were played, and those that were asked for. */
 const said: string[] = [];
-let ear: Mouth;
+let ear: Ears;
 
 const done = (reply = "", batch: Partial<BatchResult> | null = null): Outcome =>
   ({ type: "done", reply, mission_id: null, batch }) as Outcome;
@@ -169,35 +185,52 @@ const flush = () =>
 const pass = (ms: number) =>
   act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
-/** I am in the middle of a sentence. */
-const begin = (words: string) =>
-  act(async () => ear.handlers!.onPartial(`${ear.finished} ${words}`.trim()));
-/** I have finished a sentence. */
-const finish = async (words: string) => {
-  await act(async () => {
-    ear.finished = `${ear.finished} ${words}`.trim();
-    ear.handlers!.onFinal(words);
-  });
+/** The microphone: the last one on the screen, because the panel lies over the bar. */
+const mic = () =>
+  screen.getAllByRole("button", { name: "Talk to Blip", hidden: true }).at(-1)!;
+const finger = (type: "Down" | "Move" | "Up" | "Cancel", x = 0, y = 0) => {
+  const at = {
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 300 + x,
+    clientY: 700 + y,
+  };
+  if (type === "Down") fireEvent.pointerDown(mic(), { ...at, button: 0 });
+  else fireEvent[`pointer${type}`](window, at);
+};
+const press = async () => {
+  finger("Down");
   await flush();
 };
+/** Longer than a tap. */
+const HOLD = 400;
+const letGo = async () => {
+  finger("Up");
+  await flush();
+};
+/** The words so far, on the screen while I talk. */
+const hear = (words: string) => act(async () => ear.hear(words));
+/** One press: I hold it, talk and let go. */
 const talkTo = async (words: string) => {
-  await begin(words);
-  await finish(words);
+  await press();
+  await pass(HOLD);
+  await hear(words);
+  await letGo();
 };
 const endSound = async () => {
   await act(async () => app.sounds.splice(0).forEach((end) => end()));
   await flush();
 };
-const loud = (chunks: number, level = 0.6) =>
-  act(async () => {
-    for (let i = 0; i < chunks; i++) ear.handlers!.onLevel!(level);
-  });
-
 const view = () => store.get(voiceAtom);
 const button = (name: string) => screen.getByRole("button", { name });
+/** The one of the panel. The bar under it has one too. */
+const send = () =>
+  within(screen.getByRole("region")).getByRole("button", { name: "Send" });
 const tapMic = async () => {
-  fireEvent.click(button("Talk to Blip"));
+  finger("Down");
   await flush();
+  await pass(100);
+  await letGo();
 };
 const texts = () => ask.mock.calls.map(([{ text }]) => text);
 
@@ -222,11 +255,10 @@ function open() {
   return { redraw: () => rerender(tree()), unmount };
 }
 
-/** The screen, the adapter loaded, and one tap. */
+/** The screen, with the adapter loaded. */
 async function start() {
   const page = open();
   await flush();
-  await tapMic();
   return page;
 }
 
@@ -246,8 +278,14 @@ beforeEach(async () => {
   });
   forgetDirector();
   // One adapter for all tests, because it is loaded once.
-  ear ??= new Mouth();
-  Object.assign(ear, { handlers: null, opened: 0, refuse: null });
+  ear ??= new Ears();
+  Object.assign(ear, {
+    handlers: null,
+    opened: 0,
+    refuse: null,
+    slow: false,
+    late: false,
+  });
   app.ears = ear;
   await prepareEars();
   app.world = worldOf({
@@ -262,7 +300,7 @@ beforeEach(async () => {
   app.session.mockReset().mockImplementation(async () => ({
     provider: app.provider,
     token: "t",
-    max_seconds: 180,
+    max_seconds: 90,
     options: {},
   }));
   app.speak
@@ -282,19 +320,193 @@ afterEach(() => {
   store.get(confirmAtom)?.answer(false);
 });
 
-describe("one tap", () => {
-  it("opens the microphone in the tap itself, before the session is there", async () => {
+describe("I say when I begin and when I have finished", () => {
+  it("hold, talk, let go: the microphone is on exactly that long", async () => {
+    answers(done("Parcel after 4 PM."), 1_000);
+    await start();
+    expect(ear.open).toBe(false);
+    await press();
+    expect(ear.open).toBe(true);
+    expect(view()).toMatchObject({ type: "listening", grip: "hold", on: true });
+    await pass(HOLD);
+    await hear("Post the parcel");
+    expect(view()).toMatchObject({ words: "Post the parcel" });
+    expect(ask).not.toHaveBeenCalled();
+    await letGo();
+    expect(ear.open).toBe(false);
+    expect(view()).toEqual({ type: "thinking", words: "Post the parcel" });
+    await pass(1_000);
+    expect(texts()).toEqual(["Post the parcel"]);
+    expect(said).toEqual(["Parcel after 4 PM."]);
+    // And it does not open again by itself.
+    await endSound();
+    await pass(60_000);
+    expect(ear.opened).toBe(1);
+  });
+
+  it("no pause and no noise sends anything, however long it takes", async () => {
+    await start();
+    await press();
+    await hear("Post the parcel");
+    await pass(30_000);
+    await act(async () => {
+      for (let i = 0; i < 50; i++) ear.handlers!.onLevel!(i % 2);
+    });
+    await hear("Post the parcel uh a bus goes by");
+    await pass(30_000);
+    expect(view()).toMatchObject({ type: "listening", grip: "hold" });
+    expect(ask).not.toHaveBeenCalled();
+    await letGo();
+    expect(texts()).toEqual(["Post the parcel uh a bus goes by"]);
+  });
+
+  it("slide left and let go: it is thrown away", async () => {
+    await start();
+    await press();
+    await pass(HOLD);
+    await hear("Post the parcel");
+    finger("Move", -70);
+    expect(view()).toMatchObject({ grip: "hold" });
+    finger("Move", -90);
+    expect(view()).toMatchObject({ grip: "drop" });
+    await letGo();
+    expect(view().type).toBe("closed");
+    expect(ear.open).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+    // Thrown away is not lost: it does not come back in the bar either.
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  it("slide left and back: it is sent after all", async () => {
+    await start();
+    await press();
+    await pass(HOLD);
+    await hear("Post the parcel");
+    finger("Move", -120);
+    finger("Move", -10);
+    await letGo();
+    expect(texts()).toEqual(["Post the parcel"]);
+  });
+
+  it("slide up: it goes on without the finger, until I tap Send", async () => {
+    await start();
+    await press();
+    await pass(HOLD);
+    finger("Move", -10, -80);
+    expect(view()).toMatchObject({ grip: "free" });
+    await letGo();
+    await hear("Post the parcel");
+    await pass(20_000);
+    expect(ear.open).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+    fireEvent.click(send());
+    await flush();
+    expect(ear.open).toBe(false);
+    expect(texts()).toEqual(["Post the parcel"]);
+  });
+
+  it("a tap: the same from the start, and the bin throws it away", async () => {
+    await start();
+    await tapMic();
+    expect(view()).toMatchObject({ type: "listening", grip: "free" });
+    expect(ear.open).toBe(true);
+    await hear("Post the parcel");
+    fireEvent.click(button("Throw away"));
+    expect(view().type).toBe("closed");
+    expect(ear.open).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("a key or a screen reader: one click begins, and Send has the focus", async () => {
+    await start();
+    fireEvent.click(mic());
+    await flush();
+    expect(view()).toMatchObject({ type: "listening", grip: "free" });
+    expect(send()).toHaveFocus();
+  });
+
+  it("the click at the end of a press is not another one", async () => {
+    await start();
+    const pressed = mic();
+    await talkTo("Post the parcel");
+    fireEvent.click(pressed, { detail: 1 });
+    await flush();
+    expect(ear.opened).toBe(1);
+  });
+
+  it("another finger, or another button of the mouse, does nothing", async () => {
+    await start();
+    fireEvent.pointerDown(mic(), { button: 2, isPrimary: true });
+    fireEvent.pointerDown(mic(), { button: 0, isPrimary: false });
+    expect(ear.opened).toBe(0);
+    await press();
+    await pass(HOLD);
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    expect(view()).toMatchObject({ type: "listening", grip: "hold" });
+  });
+
+  it("the system takes the finger: it goes on, and I decide", async () => {
+    await start();
+    await press();
+    await pass(HOLD);
+    await hear("Post the parcel");
+    finger("Cancel");
+    expect(view()).toMatchObject({ grip: "free", words: "Post the parcel" });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("let go before the microphone is on: it says how it works", async () => {
+    ear.slow = true;
+    await start();
+    await press();
+    expect(view()).toMatchObject({ type: "listening", on: false });
+    expect(screen.getByText("One moment")).toBeInTheDocument();
+    await pass(HOLD);
+    await letGo();
+    expect(view()).toEqual({ type: "silent", early: true });
+    expect(ear.open).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("let go without a word: nothing is asked", async () => {
+    await start();
+    await press();
+    await pass(HOLD);
+    await letGo();
+    expect(view()).toEqual({ type: "silent", early: false });
+    expect(ask).not.toHaveBeenCalled();
+    await pass(8_000);
+    expect(view().type).toBe("closed");
+  });
+
+  it("the longest time is over: it hears no more, and waits for me", async () => {
+    await start();
+    await press();
+    await hear("Post the parcel");
+    await pass(84_900);
+    expect(view()).toMatchObject({ full: false });
+    await pass(200);
+    expect(ear.open).toBe(false);
+    expect(view()).toMatchObject({ full: true, words: "Post the parcel" });
+    await pass(60_000);
+    expect(ask).not.toHaveBeenCalled();
+    await letGo();
+    expect(texts()).toEqual(["Post the parcel"]);
+  });
+});
+
+describe("the press", () => {
+  it("opens the microphone itself, before the session is there", async () => {
     let arrive: (value: unknown) => void = () => undefined;
     app.session.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
-    open();
-    await flush();
-    fireEvent.click(button("Talk to Blip"));
+    await start();
+    finger("Down");
     // Nothing was awaited.
     expect(ear.opened).toBe(1);
     expect(app.session).toHaveBeenCalledTimes(1);
     expect(view().type).toBe("listening");
     await act(async () =>
-      arrive({ provider: "fake", max_seconds: 180, token: "t", options: {} }),
+      arrive({ provider: "fake", max_seconds: 90, token: "t", options: {} }),
     );
     await expect(ear.session).resolves.toMatchObject({ provider: "fake" });
     expect(ear.opened).toBe(1);
@@ -302,8 +514,9 @@ describe("one tap", () => {
 
   it("only gives me the field when there are no ears", async () => {
     status({ stt: "off" });
-    open();
-    await tapMic();
+    await start();
+    finger("Down");
+    fireEvent.click(mic(), { detail: 1 });
     expect(ear.opened).toBe(0);
     expect(view().type).toBe("closed");
     expect(screen.getByRole("textbox")).toHaveFocus();
@@ -317,6 +530,7 @@ describe("one tap", () => {
     } as unknown as MediaQueryList);
     app.path = "/missions/1";
     await start();
+    await press();
     vi.mocked(window.matchMedia).mockRestore();
     expect(app.navigate).toHaveBeenCalledWith({ to: "/" });
   });
@@ -331,6 +545,7 @@ describe("one tap", () => {
         });
       });
     await start();
+    await press();
     expect(refusing).toHaveBeenCalledTimes(2);
     expect(ear.open).toBe(true);
     expect(view().type).toBe("listening");
@@ -351,18 +566,12 @@ describe("a request", () => {
       1_000,
     );
     await start();
-    await begin("Post the");
-    expect(view()).toMatchObject({ type: "listening", words: "Post the" });
-    await finish("Post the parcel");
-    expect(view()).toEqual({ type: "thinking", words: "Post the parcel" });
+    await talkTo("Post the parcel");
     expect(ask.mock.calls[0]![0]).toMatchObject({
       text: "Post the parcel",
       source: "voice",
       earlier: [],
     });
-    // The microphone stays open all the time.
-    expect(ear.open).toBe(true);
-
     await pass(1_000);
     expect(store.get(showOnMapAtom)).toEqual([mission(3).id]);
     expect(toast).toHaveBeenCalledWith("On the map.", expect.any(Function));
@@ -370,21 +579,18 @@ describe("a request", () => {
     expect(said).toEqual(["Parcel after 4 PM."]);
     // The panel says it. The line under the objective does not.
     expect(store.get(directorAtom).line).toBeNull();
-
     await endSound();
     expect(view()).toEqual({ type: "answer", line: "Parcel after 4 PM." });
-    expect(ear.open).toBe(true);
   });
 
-  it("shows only the words since the last request", async () => {
+  it("each press is one request", async () => {
     answers(done("One."));
     await start();
     await talkTo("Post the parcel");
-    await begin("Water the");
-    expect(view()).toMatchObject({ words: "Water the" });
     answers(done("Two."));
-    await finish("Water the garden");
+    await talkTo("Water the garden");
     expect(texts()).toEqual(["Post the parcel", "Water the garden"]);
+    expect(app.session).toHaveBeenCalledTimes(2);
   });
 
   it("works without a voice", async () => {
@@ -404,32 +610,20 @@ describe("a request", () => {
     expect(view()).toEqual({ type: "answer", line: "Parcel after 4 PM." });
   });
 
-  it("'That's it' sends the words at once, and the finished sentence not again", async () => {
-    await start();
-    await begin("Post the parcel");
-    answers(done("Done."), 500);
-    fireEvent.click(button("That's it"));
-    expect(view()).toEqual({ type: "thinking", words: "Post the parcel" });
-    await finish("Post the parcel.");
-    await pass(500);
-    expect(texts()).toEqual(["Post the parcel"]);
-    expect(view()).toMatchObject({ line: "Done." });
-  });
-
-  it("sends words that the service never finishes", async () => {
-    await start();
-    await begin("Post the parcel");
-    await pass(1_500);
-    expect(texts()).toEqual(["Post the parcel"]);
-  });
-
   it("shows the list, and closes", async () => {
     answers({ type: "list", kind: "chore" });
     await start();
     await talkTo("Show me my chores");
     expect(app.navigate).toHaveBeenCalledWith({ to: "/missions" });
     expect(view().type).toBe("closed");
-    expect(ear.open).toBe(false);
+  });
+
+  it("closes when there is nothing to say", async () => {
+    answers(done());
+    await start();
+    await talkTo("Thanks");
+    expect(view().type).toBe("closed");
+    expect(app.letSleep).toHaveBeenCalledTimes(1);
   });
 
   it("offers to take back several changes with a short word", async () => {
@@ -446,52 +640,62 @@ describe("a request", () => {
 });
 
 describe("saving time", () => {
-  it("asks as soon as the words stop changing, and uses that answer", async () => {
-    answers(done("Parcel after 4 PM."), 1_000);
+  /** I have let go, and the final text is still on its way. */
+  async function letGoEarly(words: string) {
+    ear.late = true;
     await start();
-    await begin("Post the parcel");
-    await pass(200);
+    await press();
+    await pass(HOLD);
+    await hear(words);
+    await letGo();
+  }
+  const arrive = async (final: string) => {
+    ear.final = final;
+    await act(async () => ear.arrive!());
+    await flush();
+  };
+
+  it("asks when I let go, and uses that answer when the final text has the same words", async () => {
+    answers(done("Parcel after 4 PM."), 1_000);
+    await letGoEarly("Post the parcel");
     expect(texts()).toEqual(["Post the parcel"]);
-    expect(view().type).toBe("listening");
-    await pass(300);
-    // The service writes the finished sentence with its signs.
-    await finish("Post the parcel.");
-    expect(view().type).toBe("thinking");
-    // 1 second after the words stopped, and not after the sentence was finished.
-    await pass(700);
+    expect(view()).toEqual({ type: "thinking", words: "Post the parcel" });
+    await pass(600);
+    await arrive("Post the parcel.");
+    await pass(400);
     expect(texts()).toHaveLength(1);
     expect(view()).toMatchObject({ line: "Parcel after 4 PM." });
   });
 
-  it("changes nothing before the sentence is finished", async () => {
+  it("changes nothing before the final text is there", async () => {
     answers(done("Parcel after 4 PM.", { results: [], undo: vi.fn() }));
-    await start();
-    await begin("Post the parcel");
-    await pass(1_000);
+    await letGoEarly("Post the parcel");
+    await pass(3_000);
     expect(texts()).toHaveLength(1);
     expect(run).not.toHaveBeenCalled();
-    expect(view()).toMatchObject({ type: "listening" });
-    await finish("Post the parcel");
+    await arrive("Post the parcel");
     expect(run).toHaveBeenCalledExactlyOnceWith("Parcel after 4 PM.");
     expect(toast).toHaveBeenCalledTimes(1);
   });
 
-  it("drops an early answer when the sentence goes on, and asks early twice at most", async () => {
+  it("drops that answer when the final text has other words", async () => {
     answers(done("Wrong."));
-    answers(done("Wrong too."));
+    await letGoEarly("Delete the");
     answers(done("Right."));
-    await start();
-    await begin("Delete");
-    await pass(300);
-    await begin("Delete the");
-    await pass(300);
-    await begin("Delete the note");
-    await pass(300);
-    expect(texts()).toEqual(["Delete", "Delete the"]);
-    await finish("Delete the note");
-    expect(texts()).toEqual(["Delete", "Delete the", "Delete the note"]);
+    await arrive("Delete the note");
+    expect(texts()).toEqual(["Delete the", "Delete the note"]);
     expect(said).toEqual(["Right."]);
     expect(run).toHaveBeenCalledExactlyOnceWith("Right.");
+  });
+
+  it("a guess that turns out to be noise does nothing at all", async () => {
+    answers(done("Wrong.", { results: [], undo: vi.fn() }));
+    await letGoEarly("Yeah");
+    await arrive("");
+    await pass(100);
+    expect(run).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(view()).toEqual({ type: "silent", early: false });
   });
 
   it("asks for the voice while the change is being saved, and says it after", async () => {
@@ -517,90 +721,117 @@ describe("saving time", () => {
   });
 });
 
-describe("I go on talking", () => {
-  it("while Blip thinks: both parts are one request", async () => {
-    answers(done("Half."), 1_000);
-    await start();
-    await talkTo("Post the parcel");
-    await begin("after");
-    expect(view()).toMatchObject({
-      type: "listening",
-      words: "Post the parcel after",
-    });
-    answers(done("Parcel after 4 PM."));
-    await finish("after four");
-    expect(texts()).toEqual(["Post the parcel", "Post the parcel after four"]);
-    await pass(2_000);
-    expect(said).toEqual(["Parcel after 4 PM."]);
-  });
-
-  it("while the changes are saved: it is the next request", async () => {
+describe("I press again", () => {
+  /** The commands of the first request run, until the test ends them. */
+  function saving(outcome: Outcome) {
     let saved: () => void = () => undefined;
     ask.mockImplementationOnce(async ({ mayRun }) => {
       await mayRun!("One.");
       await new Promise<void>((resolve) => (saved = resolve));
-      return done("One.", { results: [], undo: vi.fn() });
+      return outcome;
     });
+    return () => act(async () => saved());
+  }
+
+  it("while Blip thinks: both parts are one request", async () => {
+    answers(done("Half."), 2_000);
+    await start();
+    await talkTo("Post the parcel");
+    await press();
+    await pass(HOLD);
+    await hear("after four");
+    expect(view()).toMatchObject({ words: "Post the parcel after four" });
+    answers(done("Parcel after 4 PM."));
+    await letGo();
+    expect(texts()).toEqual(["Post the parcel", "Post the parcel after four"]);
+    await pass(3_000);
+    expect(said).toEqual(["Parcel after 4 PM."]);
+  });
+
+  it("while Blip thinks, and throw that away: the first part goes on", async () => {
+    answers(done("Never heard."), 2_000);
+    await start();
+    await talkTo("Post the parcel");
+    await press();
+    await pass(HOLD);
+    await hear("no wait");
+    finger("Move", -100);
+    answers(done("Parcel."));
+    await letGo();
+    expect(texts()).toEqual(["Post the parcel", "Post the parcel"]);
+    expect(said).toEqual(["Parcel."]);
+  });
+
+  it("while the changes are saved: it is the next request", async () => {
+    const saved = saving(done("One.", { results: [], undo: vi.fn() }));
     answers(done("Two."));
     await start();
     await talkTo("Post the parcel");
     await talkTo("Water the garden");
     expect(texts()).toHaveLength(1);
-    await act(async () => saved());
+    await saved();
     await pass(100);
     expect(toast).toHaveBeenCalledTimes(1);
     expect(texts()).toEqual(["Post the parcel", "Water the garden"]);
     expect(said).toEqual(["Two."]);
   });
 
-  it("while Blip talks: the voice stops at the first loud sound", async () => {
+  it("Blip never talks while I do, and its answer is there when I throw mine away", async () => {
+    const saved = saving(done("One.", { results: [], undo: vi.fn() }));
+    await start();
+    await talkTo("Post the parcel");
+    await press();
+    await pass(HOLD);
+    await hear("And");
+    await saved();
+    expect(view()).toMatchObject({ type: "listening", words: "And" });
+    expect(said).toEqual([]);
+    expect(toast).toHaveBeenCalledTimes(1);
+    finger("Move", -100);
+    await letGo();
+    expect(view()).toEqual({ type: "answer", line: "One." });
+  });
+
+  it("while a request fails: I can finish, and nothing hangs", async () => {
+    const saved = saving(failed("commands"));
+    await start();
+    await talkTo("Post the parcel");
+    await press();
+    await pass(HOLD);
+    await saved();
+    expect(view()).toMatchObject({ type: "listening" });
+    expect(toast).toHaveBeenCalledWith(
+      expect.stringMatching(/go through/),
+      null,
+      "failed",
+    );
+    finger("Move", -100);
+    await letGo();
+    expect(view().type).toBe("closed");
+  });
+
+  it("while Blip talks: it stops at once, and hears me", async () => {
     answers(done("A long story."));
     await start();
     await talkTo("Tell me");
     expect(view().type).toBe("speaking");
-    await loud(2);
-    await loud(1, 0);
-    expect(view().type).toBe("speaking"); // a cough
-    await loud(3);
+    await press();
     expect(view()).toMatchObject({ type: "listening", words: "" });
+    await pass(HOLD);
+    await hear("When is the ferry");
     answers(done("At 6:40."));
-    await talkTo("When is the ferry");
+    await letGo();
     expect(texts()).toEqual(["Tell me", "When is the ferry"]);
   });
 
-  it("the noise around me does not stop Blip", async () => {
-    answers(done("A long story."), 2_000);
-    await start();
-    await talkTo("Tell me");
-    await loud(20, 0.2);
-    await pass(2_000);
-    await loud(10, 0.25);
-    expect(view().type).toBe("speaking");
-    await loud(3, 0.7);
-    expect(view().type).toBe("listening");
-  });
-
-  it("Blip does not listen to itself", async () => {
-    answers(done("The ferry leaves at 6:40."));
-    await start();
-    await talkTo("Tell me");
-    await begin("the ferry");
-    await finish("The ferry leaves.");
-    expect(view().type).toBe("speaking");
-    await endSound();
-    await finish("at 6:40");
-    expect(view().type).toBe("answer");
-    expect(texts()).toHaveLength(1);
-  });
-
-  it("a tap stops the voice too", async () => {
+  it("a tap on the panel only stops the voice, and the line stays", async () => {
     answers(done("A long story."));
     await start();
     await talkTo("Tell me");
-    fireEvent.click(button("Blip is talking. Tap to interrupt."));
+    fireEvent.click(button("Blip is talking. Tap to stop."));
     await flush();
-    expect(view()).toMatchObject({ type: "listening" });
-    expect(ear.open).toBe(true);
+    expect(view()).toEqual({ type: "answer", line: "A long story." });
+    expect(ear.opened).toBe(1);
   });
 });
 
@@ -615,9 +846,10 @@ describe("a question", () => {
     });
     expect(said).toEqual(["Where does it go?"]);
     await endSound();
-    // It waits as long as I need.
-    await pass(30_000);
+    // It waits as long as I need, with the microphone off.
+    await pass(300_000);
     expect(view().type).toBe("question");
+    expect(ear.open).toBe(false);
     answers(done("Ladder to the garden."));
     await talkTo("Somewhere near the harbour");
     expect(ask.mock.calls[1]![0]).toMatchObject({
@@ -628,6 +860,23 @@ describe("a question", () => {
     answers(done("Yes."));
     await talkTo("Post the parcel");
     expect(ask.mock.calls[2]![0].earlier).toEqual([]);
+  });
+
+  it("is still there when I throw my words away, or say nothing", async () => {
+    answers(question("Garden", "Gallery"));
+    await start();
+    await talkTo("Return the ladder");
+    const asked = view();
+    await press();
+    await pass(HOLD);
+    finger("Move", -100);
+    await letGo();
+    expect(view()).toEqual(asked);
+    await press();
+    await pass(HOLD);
+    await letGo();
+    expect(view()).toEqual(asked);
+    expect(texts()).toHaveLength(1);
   });
 
   it("a tap answers it, and stops the voice", async () => {
@@ -712,14 +961,16 @@ describe("a question", () => {
       };
     });
     open();
-    await act(async () => fireEvent.click(button("Talk to Blip")));
-    const settle = (words: string) =>
-      act(async () => {
-        ear.handlers!.onFinal(words);
+    const say = async (words: string) => {
+      await act(async () => fireEvent.click(mic()));
+      await act(async () => ear.hear(words));
+      await act(async () => {
+        fireEvent.click(send());
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
-    await settle("See the show");
-    await settle("The gallery please");
+    };
+    await say("See the show");
+    await say("The gallery please");
     await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
     const second = ask.mock.calls[1]![0];
     expect(second.text).toBe(result!.name);
@@ -778,13 +1029,13 @@ describe("a yes", () => {
     expect(view()).toMatchObject({ line: "Gone." });
   });
 
-  it("a no leaves everything, and Blip listens again", async () => {
+  it("a no leaves everything, and the panel closes", async () => {
     answers(done("Gone."), 0, remove);
     await start();
     await talkTo("Delete the first one");
     fireEvent.click(button("No"));
     await flush();
-    expect(view()).toMatchObject({ type: "listening", words: "" });
+    expect(view().type).toBe("closed");
     expect(said).not.toContain("Gone.");
     expect(texts()).toHaveLength(1);
   });
@@ -803,12 +1054,76 @@ describe("a yes", () => {
     expect(said).toEqual(['Delete "Mission 1"?', "At 6:40."]);
   });
 
+  it("said before Blip had asked is none", async () => {
+    let think: () => void = () => undefined;
+    let answer: boolean | undefined;
+    ask.mockImplementationOnce(async ({ mayRun, confirm }) => {
+      await mayRun!("Gone.");
+      await new Promise<void>((resolve) => (think = resolve));
+      answer = await confirm!({ commands: remove, source: "voice" });
+      return { type: "declined" };
+    });
+    await start();
+    await talkTo("Delete the first one");
+    await press();
+    await pass(HOLD);
+    await act(async () => think());
+    // The question is under the panel, and I have not seen it.
+    await hear("Yes");
+    await letGo();
+    expect(answer).toBe(false);
+    await pass(100);
+    expect(texts()).toEqual(["Delete the first one", "Yes"]);
+  });
+
+  it("is for the question that I had seen, and not for the next one", async () => {
+    const given: boolean[] = [];
+    ask.mockImplementationOnce(async ({ mayRun, confirm }) => {
+      await mayRun!("Gone.");
+      for (const commands of [[move(1), move(2)], remove])
+        given.push(await confirm!({ commands, source: "voice" }));
+      return { type: "declined" };
+    });
+    await start();
+    await talkTo("Move everything and delete the first one");
+    await press();
+    await pass(HOLD);
+    // I tap the card while I talk, and the next question comes.
+    await act(async () => store.get(planAtom)!.answer(true));
+    await flush();
+    await hear("Yes");
+    await letGo();
+    expect(given).toEqual([true, false]);
+  });
+
+  it("a yes that is only a guess of the service is none", async () => {
+    answers(done("Gone."), 0, remove);
+    await start();
+    await talkTo("Delete the first one");
+    ear.late = true;
+    await press();
+    await pass(HOLD);
+    await hear("Yes");
+    await letGo();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(said).not.toContain("Gone.");
+    ear.final = "";
+    await act(async () => ear.arrive!());
+    await flush();
+    // Still open.
+    expect(view()).toMatchObject({ line: 'Delete "Mission 1"?' });
+  });
+
   it("to a plan is given on its card, and the panel does not ask as well", async () => {
     answers(done("Both moved."), 0, [move(1), move(2)]);
     await start();
     await talkTo("Move everything");
     expect(store.get(planAtom)).not.toBeNull();
-    expect(view()).toMatchObject({ type: "listening", words: "" });
+    expect(view()).toEqual({
+      type: "question",
+      line: "Say yes or no, or tap.",
+      answers: [],
+    });
     expect(said).toEqual(["Change 2 missions?"]);
     await endSound();
     // It waits.
@@ -900,12 +1215,17 @@ describe("no delete runs without a yes", () => {
       ]),
     );
     open();
-    await act(async () => fireEvent.click(button("Talk to Blip")));
-    await act(async () => ear.handlers!.onFinal("Delete the parcel"));
+    const say = async (words: string) => {
+      // As a keyboard does it: once to begin, and once to send.
+      await act(async () => fireEvent.click(mic()));
+      await act(async () => ear.hear(words));
+      await act(async () => fireEvent.click(send()));
+    };
+    await say("Delete the parcel");
     await vi.waitFor(() => expect(view().type).toBe("question"));
-    await act(async () => ear.handlers!.onFinal(reply));
+    await say(reply);
     await vi.waitFor(() =>
-      expect(["listening", "speaking", "answer", "question"]).toContain(
+      expect(["closed", "speaking", "answer", "question"]).toContain(
         view().type,
       ),
     );
@@ -931,37 +1251,35 @@ describe("no delete runs without a yes", () => {
 });
 
 describe("the end", () => {
-  it("6 seconds without a word at the start", async () => {
-    await start();
-    await pass(5_900);
-    expect(view().type).toBe("listening");
-    await pass(200);
-    expect(view().type).toBe("silent");
-    expect(ear.open).toBe(false);
-    await act(async () => fireEvent.click(button("Try again")));
-    expect(view().type).toBe("listening");
-    expect(ear.open).toBe(true);
-    expect(ask).not.toHaveBeenCalled();
-  });
-
-  it("8 seconds without a word after an answer, counted from its last word", async () => {
+  it("an answer goes by itself, 8 seconds after its last word", async () => {
     answers(done("Parcel after 4 PM."));
     await start();
     await talkTo("Post the parcel");
     await pass(20_000);
     expect(view().type).toBe("speaking");
     await endSound();
+    expect(app.letSleep).toHaveBeenCalledTimes(1);
     await pass(7_900);
     expect(view().type).toBe("answer");
     await pass(200);
     expect(view().type).toBe("closed");
-    expect(ear.open).toBe(false);
-    expect(app.letSleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("but not while I talk", async () => {
+    answers(done("Parcel after 4 PM."));
+    await start();
+    await talkTo("Post the parcel");
+    await endSound();
+    await pass(7_000);
+    await press();
+    await pass(20_000);
+    expect(view().type).toBe("listening");
   });
 
   it("the page is hidden: the microphone closes, and my words are in the bar", async () => {
     await start();
-    await begin("Post the parcel");
+    await press();
+    await hear("Post the parcel");
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     await act(async () =>
       document.dispatchEvent(new Event("visibilitychange")),
@@ -970,13 +1288,15 @@ describe("the end", () => {
     expect(ear.open).toBe(false);
     expect(view().type).toBe("closed");
     expect(screen.getByRole("textbox")).toHaveValue("Post the parcel");
+    // The finger that is still there has nothing to send.
+    await letGo();
     expect(ask).not.toHaveBeenCalled();
   });
 
-  it.each(["Stop", "Escape", "leaving the map"])("%s", async (how) => {
+  it.each(["Escape", "leaving the map"])("%s", async (how) => {
     const { unmount } = await start();
-    if (how === "Stop") fireEvent.click(button("Stop"));
-    else if (how === "Escape") fireEvent.keyDown(document.body, { key: how });
+    await press();
+    if (how === "Escape") fireEvent.keyDown(document.body, { key: how });
     else unmount();
     expect(ear.open).toBe(false);
     expect(view().type).toBe("closed");
@@ -985,40 +1305,11 @@ describe("the end", () => {
   it("before the session is there: it is not waited for", async () => {
     app.session.mockReturnValue(new Promise(() => undefined));
     await start();
-    fireEvent.click(button("Stop"));
+    await tapMic();
+    fireEvent.click(button("Throw away"));
     const [{ signal }] = app.session.mock.calls[0] as [{ signal: AbortSignal }];
     expect(signal.aborted).toBe(true);
     expect(ear.open).toBe(false);
-  });
-
-  it("the time limit, when nothing is going on", async () => {
-    answers(question("Garden"));
-    await start();
-    await talkTo("Return the ladder");
-    await endSound();
-    await pass(180_000);
-    expect(ear.open).toBe(false);
-    expect(view().type).toBe("closed");
-  });
-
-  it("the time limit while Blip thinks: I still get the answer", async () => {
-    status({ tts: "off" });
-    await start();
-    // Three minutes, with something to say every 7 seconds.
-    for (let second = 0; second < 178; second += 7) {
-      answers(done("Fine."));
-      await finish(`Request at ${second}`);
-      await pass(second < 175 ? 7_000 : 3_000);
-    }
-    answers(done("Parcel after 4 PM."), 4_000);
-    await talkTo("Post the parcel");
-    await pass(2_000);
-    expect(ear.open).toBe(false);
-    expect(view().type).toBe("thinking");
-    await pass(2_000);
-    expect(view()).toEqual({ type: "answer", line: "Parcel after 4 PM." });
-    await pass(8_100);
-    expect(view().type).toBe("closed");
   });
 
   it("signed out: nothing is left, and a late answer is dropped", async () => {
@@ -1030,7 +1321,6 @@ describe("the end", () => {
     await start();
     await talkTo("Post the parcel");
     act(() => endSession());
-    expect(ear.open).toBe(false);
     expect(view().type).toBe("closed");
     await act(async () => answer(done("Late.", { results: [], undo: null })));
     expect(toast).not.toHaveBeenCalled();
@@ -1062,6 +1352,11 @@ describe("a failure", () => {
   ])("of the microphone: %s", async (error, code) => {
     ear.refuse = error;
     await start();
+    await press();
+    expect(view()).toEqual({ type: "error", code });
+    // The finger that is still there has nothing to send.
+    await pass(HOLD);
+    await letGo();
     expect(view()).toEqual({ type: "error", code });
   });
 
@@ -1071,25 +1366,18 @@ describe("a failure", () => {
   ])("of the session: %s", async (error, state) => {
     app.session.mockRejectedValue(error);
     await start();
+    await press();
     expect(view()).toEqual(state);
     expect(ear.open).toBe(false);
   });
 
   it("of the connection, in the middle of a sentence", async () => {
     await start();
-    await begin("Post the parcel");
+    await press();
+    await hear("Post the parcel");
     await act(async () => ear.handlers!.onError(new VoiceError("network")));
     expect(view()).toEqual({ type: "offline" });
     expect(bar()).toHaveValue("Post the parcel");
-  });
-
-  it("of the connection, while Blip thinks: I still get the answer", async () => {
-    answers(done("Parcel after 4 PM."), 1_000);
-    await start();
-    await talkTo("Post the parcel");
-    await act(async () => ear.handlers!.onError(new VoiceError("network")));
-    await pass(1_000);
-    expect(view()).toMatchObject({ line: "Parcel after 4 PM." });
   });
 
   it("of the director: the words are in the bar, and 'Try again' sends them", async () => {
@@ -1098,7 +1386,6 @@ describe("a failure", () => {
     await talkTo("Post the parcel");
     expect(view()).toEqual({ type: "error", code: "provider" });
     expect(bar()).toHaveValue("Post the parcel");
-    expect(ear.open).toBe(false);
 
     answers(done("Parcel after 4 PM."));
     fireEvent.click(button("Try again"));
@@ -1106,16 +1393,27 @@ describe("a failure", () => {
     expect(texts()).toEqual(["Post the parcel", "Post the parcel"]);
     expect(view()).toMatchObject({ line: "Parcel after 4 PM." });
     expect(bar()).toHaveValue("");
+    // They were heard already, so the microphone stays off.
+    expect(ear.opened).toBe(1);
+  });
+
+  it("of the voice, before a word: 'Try again' is a tap on the microphone", async () => {
+    app.session.mockRejectedValueOnce(new HTTPError(503, []));
+    await start();
+    await press();
+    fireEvent.click(button("Try again"));
+    await flush();
+    expect(view()).toMatchObject({ type: "listening", grip: "free" });
     expect(ear.open).toBe(true);
   });
 
-  it("closed after a failure: the next tap does not send the old words", async () => {
+  it("closed after a failure: the next press does not send the old words", async () => {
     answers(failed("unavailable"));
     await start();
     await talkTo("Post the parcel");
     fireEvent.click(button("Type instead"));
     expect(bar()).toHaveValue("Post the parcel");
-    await tapMic();
+    await press();
     expect(texts()).toHaveLength(1);
     expect(view()).toMatchObject({ type: "listening", words: "" });
   });
@@ -1163,25 +1461,6 @@ describe("a failure", () => {
     expect(bar()).toHaveValue("Post the parcel");
   });
 
-  it("while I go on talking, Blip does not talk over me", async () => {
-    let refuse: (value: Outcome) => void = () => undefined;
-    ask.mockImplementationOnce(async ({ mayRun }) => {
-      await mayRun!("");
-      return new Promise((resolve) => (refuse = resolve));
-    });
-    await start();
-    await talkTo("Post the parcel");
-    await begin("And water the");
-    await act(async () => refuse(failed("commands")));
-    expect(said).toEqual([]);
-    expect(toast).toHaveBeenCalledWith(
-      expect.stringMatching(/go through/),
-      null,
-      "failed",
-    );
-    expect(view()).toMatchObject({ type: "listening", words: "And water the" });
-  });
-
   it("half done: the notice offers to take that back", async () => {
     const undo = vi.fn();
     answers({ type: "failed", reason: "commands", error: null, undo });
@@ -1189,29 +1468,6 @@ describe("a failure", () => {
     await talkTo("Post the parcel and pick up another");
     expect(toast).toHaveBeenCalledWith(expect.any(String), undo, "failed");
   });
-});
-
-it("a whole conversation with the fake that says its words by itself", async () => {
-  // The hand of this test would be in the way.
-  const speech = new FakeSpeechToText();
-  const byHand = vi
-    .spyOn(ear, "start")
-    .mockImplementation((session, handlers) =>
-      speech.start(session as never, handlers),
-    );
-  sessionStorage.setItem(
-    "blip.mock.voice",
-    JSON.stringify(["Return the ladder", "The garden", "Thanks a lot"]),
-  );
-  answers(question("The garden", "The gallery"));
-  answers(done("Ladder to the garden."));
-  answers(done("Any time."));
-  await start();
-  await pass(4_000);
-  expect(texts()).toEqual(["Return the ladder", "The garden", "Thanks a lot"]);
-  expect(view()).toMatchObject({ line: "Any time." });
-  speech.cancel();
-  byHand.mockRestore();
 });
 
 it("the routes have the addresses that these tests answer", () => {

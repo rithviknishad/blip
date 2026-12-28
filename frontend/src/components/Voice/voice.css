@@ -63,7 +63,83 @@
     white-space: normal;
   }
 
-  /* "That's it". White, as every main button is, and where the microphone was. */
+  /* The microphone, in the bar and here. A long touch is mine, not the browser's. */
+  .mic {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Above "tap anywhere". */
+  .voice .mic {
+    position: relative;
+    z-index: 1;
+    margin-left: 4px;
+  }
+  /* My finger is on it, so it grows out from under the finger with my voice. */
+  .voice .mic.held {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
+  .voice .mic.held[data-on] {
+    opacity: 1;
+    box-shadow: 0 0 0 calc(3px + 15px * var(--level))
+      color-mix(in srgb, var(--route) 38%, transparent);
+    transition:
+      transform var(--t-fast),
+      box-shadow 90ms linear;
+  }
+
+  /* Slide left: the bin. Slide up: it goes on without the finger. */
+  .voice .away {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 48px;
+    color: var(--ink-soft);
+  }
+  .voice .away svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.75;
+  }
+  .voice .away.now {
+    color: var(--danger);
+  }
+  .voice .away.now svg {
+    width: 24px;
+    height: 24px;
+  }
+  .voice .up {
+    position: absolute;
+    right: 4px;
+    bottom: calc(100% + 10px);
+    display: grid;
+    place-items: center;
+    gap: 2px;
+    width: 48px;
+    padding: 10px 0 6px;
+    border-radius: var(--radius-lg);
+    color: var(--ink-soft);
+    pointer-events: none;
+    animation: rise var(--t-mid) var(--ease-out);
+  }
+  /* On a phone it stands where the map buttons are. A thumb that holds the
+     microphone can't use them. */
+  @media (max-width: 1023px) {
+    :root:has(.voice .up) .side {
+      visibility: hidden;
+    }
+  }
+  .voice .up svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.9;
+  }
+
+  /* "Send". White, as every main button is, and where the microphone was. */
   .voice .send {
     flex: none;
     display: grid;

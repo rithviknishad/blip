@@ -64,7 +64,7 @@ class ElevenLabsTest(BlipAPITestBase):
             headers={"xi-api-key": KEY},
             timeout=10,
             allow_redirects=False,
-            params={"max_session_duration_seconds": 180},
+            params={"max_session_duration_seconds": 90},
         )
 
     def test_a_listening_session(self):
@@ -80,13 +80,11 @@ class ElevenLabsTest(BlipAPITestBase):
             {
                 "provider": "elevenlabs",
                 "token": "once",
-                "max_seconds": 180,
+                "max_seconds": 90,
                 "options": {
                     "model_id": "scribe_v3_live",
                     "audio_format": "pcm_16000",
-                    "commit_strategy": "turn_prediction",
-                    "end_of_turn_silence_ms": 400,
-                    "vad_silence_threshold_secs": 1.2,
+                    "commit_strategy": "manual",
                     "multilang_mode": True,
                     "language_code": "en",
                     "secondary_languages": ["ml"],
@@ -100,8 +98,8 @@ class ElevenLabsTest(BlipAPITestBase):
         self.listen()
         usage = AIUsage.objects.get(owner=self.user)
         self.assertEqual((usage.kind, usage.model), ("stt", "scribe_v3_live"))
-        self.assertEqual(usage.input_units, 180)
-        self.assertEqual(usage.estimated_cost, Decimal("0.0135"))  # 3 minutes
+        self.assertEqual(usage.input_units, 90)
+        self.assertEqual(usage.estimated_cost, Decimal("0.00675"))  # 1.5 minutes
 
     @override_settings(BLIP_SPEECH_LANGUAGES=["ml", "en", "ta"])
     def test_the_languages_come_from_the_settings(self):
