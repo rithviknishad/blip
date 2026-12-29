@@ -26,11 +26,11 @@ x-django: &django
 services:
   web:
     <<: *common
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-web:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-web:${BLIP_VERSION:-0.5.0}
     build:
       context: ..
       dockerfile: deploy/web/Dockerfile
-      args: { VERSION: "${BLIP_VERSION:-0.4.0}" }
+      args: { VERSION: "${BLIP_VERSION:-0.5.0}" }
     environment:
       BLIP_WEB_URL: ${BLIP_WEB_URL:-}
       BLIP_API_URL: ${BLIP_API_URL:-}
@@ -50,7 +50,7 @@ services:
 
   api:
     <<: *common
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.5.0}
     build: ../backend
     command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi"]
     environment:
@@ -73,11 +73,11 @@ services:
   # The door for agents, at /mcp of web. See ../mcp/README.md.
   mcp:
     <<: *common
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-mcp:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-mcp:${BLIP_VERSION:-0.5.0}
     build:
       context: ..
       dockerfile: mcp/Dockerfile
-      args: { VERSION: "${BLIP_VERSION:-0.4.0}" }
+      args: { VERSION: "${BLIP_VERSION:-0.5.0}" }
     environment:
       BLIP_API_URL: http://api:8000
       BLIP_API_HOST: blip-api
@@ -87,7 +87,7 @@ services:
   # as the owner of the folder `map`, which is you, and is root only until it knows who.
   maps:
     <<: *common
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.5.0}
     build: ../backend
     user: root
     cap_add: [SETUID, SETGID]
@@ -111,7 +111,7 @@ services:
   # Tells your phone what is next, at its minute. Nothing does while it is stopped.
   alerts:
     <<: *common
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-api:${BLIP_VERSION:-0.5.0}
     build: ../backend
     command: [python, manage.py, send_alerts]
     environment: *django
@@ -152,7 +152,7 @@ services:
     <<: *common
     profiles: [backup]
     restart: "no"
-    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-backup:${BLIP_VERSION:-0.4.0}
+    image: ${BLIP_IMAGES:-ghcr.io/rithviknishad}/blip-backup:${BLIP_VERSION:-0.5.0}
     build: backup
     command: [/usr/local/bin/backup.sh]
     environment:
