@@ -762,6 +762,7 @@ export function createHandlers(db: MockDb): HttpHandler[] {
         options: [],
         mission_id: null,
         free_minutes: null,
+        nearby: null,
       };
       return { body: reply };
     }),

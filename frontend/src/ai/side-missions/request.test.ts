@@ -23,6 +23,8 @@ const near = (name: string, metres: number) => ({
   longitude: here.longitude,
   category: "outdoors" as const,
   osm_id: `tile/${name}`,
+  kind: "park",
+  detail: "",
 });
 
 const answer = (body: object) =>

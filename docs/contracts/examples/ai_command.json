@@ -26,5 +26,6 @@
   "question": null,
   "options": [],
   "mission_id": null,
-  "free_minutes": null
+  "free_minutes": null,
+  "nearby": null
 }

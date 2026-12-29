@@ -14,6 +14,7 @@
  * - What changed is on the map before Blip says so.
  */
 import { askDirector, type Outcome } from "@/ai/director";
+import { clearFound, openFound, openFoundAtom } from "@/ai/nearby/state";
 import { confirmPlan, planAtom } from "@/ai/replan/confirmPlan";
 import { countChanged } from "@/ai/replan/effects";
 import type { EarlierTurn } from "@/ai/types";
@@ -129,6 +130,11 @@ const SMALL = new Set(
 /** The one answer that these words mean, or null. "The gallery" is enough. */
 function answerFor(words: string, answers: readonly VoiceAnswer[]) {
   const said = split(plain(words)).filter((word) => !SMALL.has(word));
+  const whole = plain(words);
+  const numbered = answers.find(({ also }) =>
+    also?.some((other) => [whole, said.join(" ")].includes(other)),
+  );
+  if (numbered) return numbered;
   if (said.length === 0) return null;
   const fits = answers.filter(({ label }) => {
     const words = split(plain(label));
@@ -371,6 +377,10 @@ class Talk {
 
   private use({ tap }: VoiceAnswer) {
     if (tap.type === "say") return this.ask(tap.text);
+    if (tap.type === "open_found") {
+      openFound(tap.place);
+      return this.close();
+    }
     if (tap.type === "save_place") return void this.savePlace(tap.result);
     // The words come back into the bar, and the place form opens.
     this.keepWords(this.earlier[0]?.text ?? "");
@@ -415,6 +425,7 @@ class Talk {
   private ask(words: string, newPlace?: PlaceRead) {
     // Voice takes over from what was typed, and from the card of the last answer.
     if (store.get(directorAtom).phase !== "idle") resetDirector();
+    clearFound();
     screen?.makeRoom();
     const { early } = this;
     this.early = null;
@@ -525,6 +536,16 @@ class Talk {
           this.answer(outcome, speech);
         }
         break;
+      case "places": {
+        this.earlier = [];
+        this.answers = outcome.answers;
+        this.forgetWords();
+        const { line: question, answers } = outcome;
+        const found = { type: "question", question, answers } as const;
+        if (!goesOn) this.answer(found, speech);
+        else if (this.recording) this.tell({ type: "outcome", outcome: found });
+        break;
+      }
       case "list":
         apply(outcome, world, navigate, words);
         this.leave();
@@ -748,6 +769,8 @@ class Talk {
     if (this.request && !this.request.answered) this.request.drop();
     this.asking?.answer(false);
     this.letSleep();
+    // The places go with their answers, unless one of them was picked.
+    if (!store.get(openFoundAtom)) clearFound();
   }
 
   /** What I do is seen at once. */

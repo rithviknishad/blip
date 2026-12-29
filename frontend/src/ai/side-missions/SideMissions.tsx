@@ -1,3 +1,4 @@
+import { foundAtom } from "@/ai/nearby/state";
 import {
   frameAtom,
   memoryAtom,
@@ -36,6 +37,8 @@ export function SideMissions() {
   const slot = useAtomValue(cardSlotAtom);
   const [openId, setOpenId] = useAtom(openOfferAtom);
   const [frame, setFrame] = useAtom(frameAtom);
+  // The places of a search stand alone on the map.
+  const isSearch = useAtomValue(foundAtom).length > 0;
   const navigate = useNavigate();
   const onMap = useRouterState({
     select: ({ location }) => location.pathname === "/",
@@ -76,7 +79,7 @@ export function SideMissions() {
     setOpenId(offerId(offer));
   };
 
-  if (!world.ready || isPicking || offers.length === 0) return null;
+  if (!world.ready || isPicking || isSearch || offers.length === 0) return null;
   return (
     <>
       {map &&

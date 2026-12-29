@@ -1,3 +1,4 @@
+import { Nearby } from "@/ai/nearby/Nearby";
 import { plainNext } from "@/ai/plainNext";
 import { planAtom } from "@/ai/replan/confirmPlan";
 import { openOfferAtom } from "@/ai/side-missions/memory";
@@ -71,6 +72,7 @@ export function WorldLayer() {
         }
       />
       <SideMissions />
+      <Nearby />
       <NavLayer target={target} hasCard={!!(selectedId ?? offer ?? plan)} />
       <Arrivals />
       <Visited />

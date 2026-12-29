@@ -54,6 +54,8 @@ const park = {
   longitude: here.longitude,
   category: "outdoors" as const,
   osm_id: "tile/1",
+  kind: "park",
+  detail: "",
 };
 const offer: Offer = {
   title: "Walk through Tamarind Park",

@@ -10,7 +10,7 @@ import {
   offersFor,
   showOffers,
 } from "@/ai/side-missions/offers";
-import { tilePlaces } from "@/ai/side-missions/tilePlaces";
+import { tilePlaces, type TilePlace } from "@/ai/side-missions/tilePlaces";
 import { place, sampleWorldAt } from "@/ai/testWorld";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapCentreAtom } from "@/atoms/map";
@@ -41,13 +41,15 @@ const spot = (
   name: string,
   metres: number,
   category: PlaceSearchResult["category"] = "outdoors",
-): PlaceSearchResult => ({
+): TilePlace => ({
   name,
   address: "",
   latitude: here.latitude + metres / 111_195,
   longitude: here.longitude,
   category,
   osm_id: `tile/${name}`,
+  kind: "park",
+  detail: "",
 });
 const five = [100, 200, 300, 400, 500].map((m) => spot(`Park ${m}`, m));
 
@@ -383,7 +385,7 @@ describe("without the AI", () => {
 });
 
 describe("an offer", () => {
-  const find = async (...found: PlaceSearchResult[]) => {
+  const find = async (...found: TilePlace[]) => {
     vi.mocked(tilePlaces).mockResolvedValue(found);
     answerWith(takeAll);
     const world = today();

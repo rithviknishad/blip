@@ -11,6 +11,7 @@ A map that makes real life feel like a game. Real tasks appear as missions where
 - **Chapters.** A trip, a move, a month of exams: a title when it begins, its missions first, a packing list, and a summary when it is over.
 - **A world to unlock.** The whole Earth is there under a mist. Unlock a city and its streets light up, also offline.
 - **The way there.** A line along real streets, worked out on your phone.
+- **What is nearby.** "Find food nearby", "the closest pharmacy", "biryani". The closest are on the map with their distance, found on your own device.
 - **Side missions.** With an hour free, Blip shows a few nice places nearby. Nothing is added without a tap.
 - **Alerts** at the right time, with quiet hours.
 - **Agents.** Claude Code and others can plan your day with you, over [MCP](mcp/README.md).

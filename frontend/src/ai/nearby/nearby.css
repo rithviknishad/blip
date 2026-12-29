@@ -1,0 +1,35 @@
+/* A place that was found. No mission and no "?": quiet, and with the number of its answer. */
+@layer components {
+  .found-pin {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--ink-on-bright);
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--ink-on-bright);
+    font-size: var(--text-md);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-hud);
+    transition: transform var(--t-fast) var(--ease-out);
+  }
+  .found-pin.in-card {
+    flex: none;
+    margin: 3px;
+    box-shadow: none;
+  }
+  /* The finger needs more than the eye. */
+  .found-spot {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    animation: rise var(--t-mid) var(--ease-out);
+  }
+  .found-spot.sel .found-pin {
+    transform: scale(1.3);
+  }
+}

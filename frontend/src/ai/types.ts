@@ -113,4 +113,15 @@ export interface DirectorReply {
   mission_id: string | null;
   /** They have time to spare: the minutes they said, or 0 when they said none. */
   free_minutes: number | null;
+  /** They look for a kind of place around them. The app finds it on the map. */
+  nearby: NearbyAsk | null;
+}
+
+export interface NearbyAsk {
+  /** In plural, as in "5 pharmacies on the map". */
+  what: string;
+  /** Values of OpenStreetMap, such as `restaurant`. */
+  kinds: string[];
+  /** What the name or the cuisine has to say, any of them. Often none. */
+  words: string[];
 }

@@ -72,6 +72,23 @@ class GradeSuggestTest(unittest.TestCase):
         self.assertFalse(grade_suggest.grade_ask({"free_minutes": 60, "question": "What?"}, case)[0])
         self.assertTrue(grade_suggest.grade_ask({"free_minutes": None, "commands": [1]}, {"free_minutes": None})[0])
 
+    def test_a_kind_of_place_needs_its_values_and_its_word(self):
+        right = {"kinds": ["restaurant", "cafe"], "words": ["biryani", "biriyani"]}
+        case = {"free_minutes": None, "nearby": {"kinds": ["restaurant"], "word": "biryani"}}
+        plain = {"free_minutes": None, "nearby": {"kinds": ["restaurant"]}}
+        self.assertTrue(grade_suggest.grade_ask({"nearby": right}, case)[0])
+        self.assertTrue(grade_suggest.grade_ask({"nearby": {**right, "words": []}}, plain)[0])
+        for nearby, wanted in (
+            (None, case),
+            ({**right, "kinds": ["cafe"]}, case),
+            ({**right, "words": []}, case),
+            (right, plain),
+            (right, {"free_minutes": None}),
+        ):
+            with self.subTest(nearby=nearby, wanted=wanted):
+                self.assertFalse(grade_suggest.grade_ask({"nearby": nearby}, wanted)[0])
+        self.assertFalse(grade_suggest.grade_ask({"nearby": right, "commands": [1]}, case)[0])
+
     def test_the_file_is_well_formed(self):
         known = [c["id"] for c in REQUESTS + SNAPSHOTS]
         self.assertEqual(grade_suggest.check_cases(SUGGEST, known), [])

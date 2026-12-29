@@ -244,7 +244,7 @@ def run_job(job, ctx):
     return {
         "id": case["id"],
         "kind": kind,
-        "group": case.get("group") or {"brief": "briefs", "ask": "free-time", "offer": "side-missions"}[kind],
+        "group": case.get("group") or ("nearby" if "nearby" in case else None) or {"brief": "briefs", "ask": "free-time", "offer": "side-missions"}[kind],
         "run": run,
         "right": ok,
         "reason": reason,
@@ -296,7 +296,7 @@ def report(results, total_jobs, spent, stopped, args):
     print()
     print(f"{'group':<18}{'right':>7}{'total':>7}{'median s':>10}{'slowest s':>11}{'tokens in':>11}{'tokens out':>12}{'cost $':>10}")
     rows = {g: groups[g] for g in grade.GROUPS if g in groups}
-    rows |= {g: groups[g] for g in ("briefs", "free-time", "side-missions") if g in groups}
+    rows |= {g: groups[g] for g in ("briefs", "free-time", "nearby", "side-missions") if g in groups}
     for group, items in rows.items():
         seconds = [r["seconds"] for r in items]
         print(

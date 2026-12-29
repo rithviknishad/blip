@@ -1,0 +1,22 @@
+{
+  "found_one": "{{name}} is the closest, {{distance}} away.",
+  "found_other": "{{count}} {{what}} on the map. The closest is {{name}}, {{distance}} away.",
+  "found_unnamed_one": "There is one {{distance}} away.",
+  "found_unnamed_other": "{{count}} {{what}} on the map. The closest is {{distance}} away.",
+  "others": "The map names no {{what}} near you. The closest of the others is {{name}}, {{distance}} away.",
+  "here": "There are {{what}} here, such as {{name}}.",
+  "here_others": "The map names no {{what}} here. There is {{name}}, though.",
+  "none": "I found no {{what}} within {{distance}}.",
+  "locked": "I don't know this area yet. Unlock it, and I can look.",
+  "mine": "One of your places",
+  "list": "Places nearby",
+  "away": "{{about}}, {{distance}} away",
+  "open_until": "Open until {{time}}.",
+  "no_hours": "The map doesn't know its hours. Google Maps may.",
+  "beside": "Right next to it: {{names}}.",
+  "directions": "Directions",
+  "add": "Add",
+  "google": "Google Maps",
+  "go_to": "Go to {{name}}",
+  "number": "{{number}}. {{name}}"
+}

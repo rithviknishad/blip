@@ -37,7 +37,7 @@ The output prints one `FAIL` line for each wrong answer, then one line for each 
 - `cases/snapshots.json`: 22 days for the brief. Each has `id`, `now`, `events`, `extra_missions`, `extra_places` and `next`: the missions that are a good choice.
 
 - `cases/suggest.json`, about side missions, graded by `grade_suggest.py`:
-  - `asks`: 14 sentences and the `free_minutes` that the director has to answer with. Three are in Malayalam, and five are not about free time at all.
+  - `asks`: 14 sentences and the `free_minutes` that the director has to answer with. Three are in Malayalam, and five are not about free time at all. 33 more are about a kind of place nearby, or only look like it: they name the `kinds` that `nearby` has to hold, and a `word` such as a dish.
   - `offers`: 16 times 1 to 10 candidates. A candidate with `no` (`closed`, `too_far` or `dull`) must not be offered. The app never sends the first two, so they are traps for the server and the AI. A right answer offers something, starts each title with a verb, and makes nothing up.
 
 Everything is the invented sample world in `docs/contracts/sample-world.json`. Invented places are named like those of that world.

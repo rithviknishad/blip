@@ -35,6 +35,7 @@ The full check after each merge is in `docs/evidence/phase-3/merges.md`.
 |---|---|---|---|
 | Chapters, optional missions and checklists. The user asked for them on 2026-12-27 | In version 0.3.0 | `docs/evidence/chapters/README.md` | ADR 0029 |
 | Push to talk instead of a live conversation. The user tried voice outdoors on 2026-12-28, and it sent by itself | In version 0.4.0 | `docs/evidence/push-to-talk/README.md` | ADR 0030 |
+| A kind of place nearby, such as food or an ATM. The user asked for it on 2026-12-29 | Built, not released | `docs/evidence/nearby/README.md` | ADR 0031 |
 
 ## Phase 1
 
@@ -122,6 +123,7 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | 2026-12-27 | `docs/contracts/` (chapters, ticks, the message of an alert, five commands, `sample-chapter.json`), `docs/design/` (README, `hud.css`, messages), `commands/`, `world/types.ts`, `AppLayout.tsx`, `lib/storage.ts`, `lib/format.ts`, `ui/hud-sheet.tsx`, the prompts | Chapters, optional missions and checklists. Two buttons in the title of a sheet | ADR 0029 |
 | 2026-12-28 | `frontend/vite.config.mts`, `mcp/vitest.config.ts`, `scripts/check-e2e-real.sh` | The unit tests and the server of the real journeys begin on the days of the sample world | Three tests failed on 28 December, the day of that world, and about 60 would have failed from February on |
 | 2026-12-28 | `docs/design/` (README, messages), `frontend/public/locale/en/voice.json` | How to talk, and its words. "That's it", "Stop" and "Try again" after silence are gone | ADR 0030. The user asked |
+| 2026-12-29 | `docs/contracts/` (`nearby` in `ai/command/`), `docs/design/` (README, messages), `frontend/public/locale/`, `frontend/src/ai/types.ts` | A kind of place nearby | ADR 0031. The user asked |
 
 ## Known limits
 
@@ -130,6 +132,7 @@ Files froze on 2026-12-26, when the user approved Phase 0. Changes by the orches
 | Whether an open checklist should hold a mission back is not decided. It only reminds | ADR 0029 |
 | A spoken answer takes about 3 s, and ADR 0012 asks for 2. The text model alone takes 2 of them | `docs/evidence/phase-2/2g.md`, `2f.md` |
 | On a very loud street, one spoken request in four was misheard, most of them single words. Noise can't end or send a request any more, but it can still make a word wrong. Not measured again since ADR 0030 | `docs/evidence/phase-2/2f.md` |
+| Blip doesn't know the hours or the ratings of the places that it finds. Google Maps is one tap away | ADR 0031 |
 | Nothing was tried on a real iPhone, with a real microphone in a car, or with the user's own voice | Each evidence file, under "Not run" |
 
 ## Unverified ADRs

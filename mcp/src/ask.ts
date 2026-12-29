@@ -31,6 +31,8 @@ const Answer = z.object({
   reply: z.string(),
   question: z.string().nullable(),
   options: z.array(z.string()),
+  /** Only whether there is one. What it is, the app needs to know. */
+  nearby: z.object({}).nullish(),
 });
 type Proposal = z.output<typeof Answer>["commands"][number];
 
@@ -48,6 +50,9 @@ const REPEATED =
 const ON_THE_MAP = ["remove_area", "set_home_area"] as const;
 const ONLY_IN_THE_APP =
   "Only the app does this with a part of the map. The person finds a button to unlock one on the map, and all of them in Blip under Settings, Map areas.";
+/** The app looks around the person, on their device. An agent never learns where. */
+const ONLY_AROUND_THEM =
+  "Blip looks for this around the person, on their own device, and nobody else can see where that is. They can ask for it in the app. For a public place by its name, there is search_places.";
 type ToolCommand = Exclude<AiCommandName, (typeof ON_THE_MAP)[number]>;
 type Plan = Proposal & { name: ToolCommand };
 /** A key may ask for the map of a city, and not for the one around a saved place. */
@@ -195,6 +200,8 @@ export async function askBlip(
   const plan = answer.commands.filter(hasTool);
   const looks = plan.filter(({ name }) => LOOKS.has(name));
   const changes = plan.filter(({ name }) => !LOOKS.has(name));
+  if (answer.nearby && answer.commands.length === 0)
+    return { changed: false, not_here: ONLY_AROUND_THEM };
   // Its sentence says that the map is on its way, and here it is not.
   const wantsMap = plan.length < answer.commands.length;
   if (wantsMap && run)

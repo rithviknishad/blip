@@ -1,0 +1,2757 @@
+{
+ "date": "2026-12-29",
+ "provider": "claude",
+ "model": "claude-haiku-5-5",
+ "repeat": 2,
+ "limit_dollars": 0.2,
+ "spent_dollars": 0.06691081,
+ "right": 94,
+ "total": 94,
+ "share_right": 1.0,
+ "cases": [
+  {
+   "id": "ask-hour",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.837,
+   "input_units": 17739,
+   "output_units": 563,
+   "cost": 0.002434075,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits the hour and is due by 7 PM. It takes about 20 minutes.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-hour-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 5.628,
+   "input_units": 17665,
+   "output_units": 714,
+   "cost": 0.002502175,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel. It is overdue and takes about 15 minutes. The post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-45-to-kill",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.687,
+   "input_units": 17681,
+   "output_units": 490,
+   "cost": 0.002391775,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel fits the 45 minutes, and its time runs out tonight. The post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 45,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-two-hours",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.742,
+   "input_units": 17665,
+   "output_units": 548,
+   "cost": 0.002419175,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is overdue and takes about 15 minutes, 5 km away at the Old town post office. Water the garden plot is open until 7 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 120,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-something-nice",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.204,
+   "input_units": 17666,
+   "output_units": 406,
+   "cost": 0.002348275,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Looking for something nice nearby.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": 0,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-some-time",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.686,
+   "input_units": 17673,
+   "output_units": 482,
+   "cost": 0.002386975,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is the one to do now. It runs out tonight, and the old town post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 0,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.151,
+   "input_units": 17708,
+   "output_units": 543,
+   "cost": 0.00067907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is overdue and takes about 15 minutes. The post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam-half",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.287,
+   "input_units": 17713,
+   "output_units": 822,
+   "cost": 0.00081907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits your half hour. It is about 700 m away, takes 20 minutes, and is due by 7 PM today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 30,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam-latin",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.108,
+   "input_units": 17698,
+   "output_units": 558,
+   "cost": 0.00068557,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "You have an hour free. Find the harbour viewpoint fits, about 30 minutes, about 4 km away. Nice places nearby are below.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000008",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.645,
+   "input_units": 17673,
+   "output_units": 403,
+   "cost": 0.00060557,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel. It has to be done by today, and the old town post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-dentist",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.124,
+   "input_units": 17688,
+   "output_units": 367,
+   "cost": 0.00058907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Dentist",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "window_start": "10:00",
+       "estimate_minutes": 60
+      }
+     }
+    ],
+    "reply": "Dentist added for Friday, 1 January, at 10 AM, about an hour.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-day-off",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.539,
+   "input_units": 17681,
+   "output_units": 432,
+   "cost": 0.00062087,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-31",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "No ferry on Thursday, 31 December. Your other ferry days stay as they are.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-question",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.275,
+   "input_units": 17675,
+   "output_units": 279,
+   "cost": 0.00054377,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Opening the market stall takes about 45 minutes. Today's slot, 9 AM to 1 PM, is marked missed.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-done",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.456,
+   "input_units": 17680,
+   "output_units": 196,
+   "cost": 0.00050277,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Post the parcel is done. It took an hour, so noted as finished.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "near-food-spots",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.436,
+   "input_units": 17674,
+   "output_units": 196,
+   "cost": 0.00050217,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hungry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.829,
+   "input_units": 17673,
+   "output_units": 282,
+   "cost": 0.00054507,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-eat-around",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.42,
+   "input_units": 17676,
+   "output_units": 196,
+   "cost": 0.00050237,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-lunch-now",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.93,
+   "input_units": 17678,
+   "output_units": 316,
+   "cost": 0.00056257,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-biryani",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.832,
+   "input_units": 17676,
+   "output_units": 308,
+   "cost": 0.00055837,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "biryani places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "food_court"
+     ],
+     "words": [
+      "biryani",
+      "biriyani"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-pizza",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.54,
+   "input_units": 17673,
+   "output_units": 208,
+   "cost": 0.00050807,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "pizza places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": [
+      "pizza",
+      "pizzeria"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-vegetarian",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.46,
+   "input_units": 17679,
+   "output_units": 435,
+   "cost": 0.00062217,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "vegetarian restaurants",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": [
+      "vegetarian",
+      "veg"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-coffee",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.443,
+   "input_units": 17673,
+   "output_units": 325,
+   "cost": 0.00056657,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "coffee places",
+     "kinds": [
+      "cafe"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-tea",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.837,
+   "input_units": 17674,
+   "output_units": 479,
+   "cost": 0.00064367,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "chai places",
+     "kinds": [
+      "cafe",
+      "tea"
+     ],
+     "words": [
+      "chai",
+      "tea"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-church",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.288,
+   "input_units": 17671,
+   "output_units": 401,
+   "cost": 0.00060437,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "churches",
+     "kinds": [
+      "place_of_worship"
+     ],
+     "words": [
+      "church"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-pharmacy",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.516,
+   "input_units": 17679,
+   "output_units": 224,
+   "cost": 0.00051667,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "pharmacies",
+     "kinds": [
+      "pharmacy",
+      "chemist",
+      "drugstore"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-atm",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.304,
+   "input_units": 17674,
+   "output_units": 186,
+   "cost": 0.00049717,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "ATMs",
+     "kinds": [
+      "atm",
+      "bank"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-petrol",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.868,
+   "input_units": 17676,
+   "output_units": 287,
+   "cost": 0.00054787,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "petrol stations",
+     "kinds": [
+      "fuel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-charge",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.844,
+   "input_units": 17678,
+   "output_units": 303,
+   "cost": 0.00055607,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "EV charging stations",
+     "kinds": [
+      "charging_station"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-toilet",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.216,
+   "input_units": 17673,
+   "output_units": 385,
+   "cost": 0.00059657,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "toilets",
+     "kinds": [
+      "toilets"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-groceries",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.956,
+   "input_units": 17674,
+   "output_units": 223,
+   "cost": 0.00051567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Looking for supermarkets around you.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "supermarkets",
+     "kinds": [
+      "supermarket"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hospital",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.012,
+   "input_units": 17673,
+   "output_units": 346,
+   "cost": 0.00057707,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hospitals",
+     "kinds": [
+      "hospital"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-temple",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.266,
+   "input_units": 17672,
+   "output_units": 377,
+   "cost": 0.00059247,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "temples",
+     "kinds": [
+      "place_of_worship"
+     ],
+     "words": [
+      "temple",
+      "hindu",
+      "kshetram"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-hardware",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.483,
+   "input_units": 17676,
+   "output_units": 217,
+   "cost": 0.00051287,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hardware stores",
+     "kinds": [
+      "doityourself",
+      "hardware"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-parking",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.018,
+   "input_units": 17671,
+   "output_units": 308,
+   "cost": 0.00055787,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "parking spots",
+     "kinds": [
+      "parking"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hotel-sleep",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.293,
+   "input_units": 17679,
+   "output_units": 380,
+   "cost": 0.00059467,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hotels",
+     "kinds": [
+      "hotel",
+      "guest_house",
+      "hostel",
+      "motel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-food",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.019,
+   "input_units": 17720,
+   "output_units": 360,
+   "cost": 0.00058877,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-hungry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.13,
+   "input_units": 17714,
+   "output_units": 335,
+   "cost": 0.00057567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-pharmacy",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.083,
+   "input_units": 17708,
+   "output_units": 332,
+   "cost": 0.00057357,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "medical shops",
+     "kinds": [
+      "pharmacy",
+      "chemist",
+      "drugstore"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-latin",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.73,
+   "input_units": 17686,
+   "output_units": 683,
+   "cost": 0.00074687,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "petrol stations",
+     "kinds": [
+      "fuel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "not-near-medicine",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.513,
+   "input_units": 17687,
+   "output_units": 496,
+   "cost": 0.00065347,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "pharmacy"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is the pharmacy?",
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-lunch",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.907,
+   "input_units": 17682,
+   "output_units": 399,
+   "cost": 0.00060447,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Lunch with the team",
+       "kind": "main",
+       "starts_on": "2026-12-30",
+       "recurrence": {
+        "type": "once"
+       },
+       "window_start": "13:00"
+      }
+     }
+    ],
+    "reply": "Lunch with the team is set for Wednesday, 30 December, starting at 1 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-groceries",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.065,
+   "input_units": 17680,
+   "output_units": 304,
+   "cost": 0.00055677,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Get groceries",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01"
+      }
+     }
+    ],
+    "reply": "Added \"Get groceries\" for Friday, 1 January 2027.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-own",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.896,
+   "input_units": 17674,
+   "output_units": 490,
+   "cost": 0.00064917,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "I don't have opening hours saved for the Old town post office. \"Post the parcel\" is open until today at 11:59 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-named",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.246,
+   "input_units": 17684,
+   "output_units": 323,
+   "cost": 0.00056667,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Grand Pavilion Hotel"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is the Grand Pavilion Hotel?",
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-ferry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.184,
+   "input_units": 17678,
+   "output_units": 331,
+   "cost": 0.00057007,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "The Harbour ferry jetty is about 1 km away. Today's ferry mission was missed, but the next one is on Wednesday at 2 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-done",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.682,
+   "input_units": 17681,
+   "output_units": 326,
+   "cost": 0.00056787,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel marked as posted. There is no lunch mission on your map, so nothing changed for that.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-city",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 1,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.572,
+   "input_units": 17679,
+   "output_units": 189,
+   "cost": 0.00049917,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "unlock_area",
+      "args": {
+       "place_name": "Lisbon"
+      }
+     }
+    ],
+    "reply": "Lisbon's map is on its way. It will work without a connection once it is ready.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-hour",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.334,
+   "input_units": 17739,
+   "output_units": 551,
+   "cost": 0.00068617,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits the hour. It is due by 7 PM today, and the garden is about 700 m away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-hour-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.862,
+   "input_units": 17665,
+   "output_units": 728,
+   "cost": 0.00076727,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel. It is overdue, and the old town post office is about 5 km away, which fits your hour. It takes about 15 minutes there.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-45-to-kill",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.703,
+   "input_units": 17681,
+   "output_units": 529,
+   "cost": 0.00066937,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel at the old town post office. It takes about 15 minutes and is due today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 45,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-two-hours",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.779,
+   "input_units": 17665,
+   "output_units": 652,
+   "cost": 0.00072927,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel is overdue and takes about 15 minutes, at the old town post office about 5 km away. Two hours is enough for it.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 120,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-something-nice",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.03,
+   "input_units": 17666,
+   "output_units": 379,
+   "cost": 0.00059287,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": 0,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-some-time",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.684,
+   "input_units": 17673,
+   "output_units": 494,
+   "cost": 0.00065107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel at the Old town post office, about 5 km away. It is due today and takes about 15 minutes.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 0,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.186,
+   "input_units": 17708,
+   "output_units": 603,
+   "cost": 0.00070907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel. It is overdue and takes about 15 minutes at the Old town post office, about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam-half",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.696,
+   "input_units": 17713,
+   "output_units": 934,
+   "cost": 0.00087507,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Water the garden plot fits in 30 minutes. It is about 700 m away and takes 20 minutes, and it is open until 7 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000006",
+    "free_minutes": 30,
+    "nearby": null
+   }
+  },
+  {
+   "id": "ask-malayalam-latin",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 4.229,
+   "input_units": 17698,
+   "output_units": 841,
+   "cost": 0.00082707,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel today. It takes about 15 minutes, and the old town post office is about 5 km away.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": 60,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-what-now",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.934,
+   "input_units": 17673,
+   "output_units": 363,
+   "cost": 0.00058557,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Post the parcel at the Old town post office, about 5 km away. It has to be done by the end of today.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000004",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-dentist",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.235,
+   "input_units": 17688,
+   "output_units": 371,
+   "cost": 0.00059107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Dentist appointment",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01",
+       "window_start": "10:00",
+       "estimate_minutes": 60
+      }
+     }
+    ],
+    "reply": "Dentist appointment added for Friday, 1 January, at 10 AM, about an hour.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-day-off",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.099,
+   "input_units": 17681,
+   "output_units": 329,
+   "cost": 0.00056937,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "set_days",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000001",
+       "days": [
+        {
+         "date": "2026-12-31",
+         "cancelled": true
+        }
+       ]
+      }
+     }
+    ],
+    "reply": "No ferry on Thursday, 31 December. The other ferry days stay as they are.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-question",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.204,
+   "input_units": 17675,
+   "output_units": 340,
+   "cost": 0.00057427,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Open the market stall takes about 45 minutes. Today's slot ran from 9 AM to 1 PM at the Spice market, and it shows as missed.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000002",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-done",
+   "kind": "ask",
+   "group": "free-time",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.679,
+   "input_units": 17680,
+   "output_units": 344,
+   "cost": 0.00057677,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Post the parcel is marked done. The harbour viewpoint is still open whenever you want it.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "near-food-spots",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.966,
+   "input_units": 17674,
+   "output_units": 330,
+   "cost": 0.00056917,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hungry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.774,
+   "input_units": 17673,
+   "output_units": 310,
+   "cost": 0.00055907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-eat-around",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.505,
+   "input_units": 17676,
+   "output_units": 231,
+   "cost": 0.00051987,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Looking for food places around you now.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-lunch-now",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.766,
+   "input_units": 17678,
+   "output_units": 292,
+   "cost": 0.00055057,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-biryani",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.134,
+   "input_units": 17676,
+   "output_units": 354,
+   "cost": 0.00058137,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "biryani places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": [
+      "biryani",
+      "biriyani"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-pizza",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.64,
+   "input_units": 17673,
+   "output_units": 202,
+   "cost": 0.00050507,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "pizza places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": [
+      "pizza"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-vegetarian",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.695,
+   "input_units": 17679,
+   "output_units": 353,
+   "cost": 0.00058117,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "vegetarian restaurants",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": [
+      "vegetarian",
+      "veg",
+      "vegan"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-coffee",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.681,
+   "input_units": 17673,
+   "output_units": 268,
+   "cost": 0.00053807,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "coffee places",
+     "kinds": [
+      "cafe"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-tea",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.938,
+   "input_units": 17674,
+   "output_units": 497,
+   "cost": 0.00065267,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "chai places",
+     "kinds": [
+      "cafe",
+      "fast_food",
+      "restaurant"
+     ],
+     "words": [
+      "chai",
+      "tea"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-church",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.747,
+   "input_units": 17671,
+   "output_units": 541,
+   "cost": 0.00067437,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "churches",
+     "kinds": [
+      "place_of_worship"
+     ],
+     "words": [
+      "church"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-pharmacy",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.78,
+   "input_units": 17679,
+   "output_units": 286,
+   "cost": 0.00054767,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "pharmacies",
+     "kinds": [
+      "pharmacy"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-atm",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.669,
+   "input_units": 17674,
+   "output_units": 223,
+   "cost": 0.00051567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Looking for ATMs nearby.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "ATMs",
+     "kinds": [
+      "atm",
+      "bank"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-petrol",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.092,
+   "input_units": 17676,
+   "output_units": 347,
+   "cost": 0.00057787,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "petrol stations",
+     "kinds": [
+      "fuel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-charge",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.117,
+   "input_units": 17678,
+   "output_units": 351,
+   "cost": 0.00058007,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "EV charging stations",
+     "kinds": [
+      "charging_station"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-toilet",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.938,
+   "input_units": 17673,
+   "output_units": 292,
+   "cost": 0.00055007,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "toilets",
+     "kinds": [
+      "toilets"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-groceries",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.592,
+   "input_units": 17674,
+   "output_units": 223,
+   "cost": 0.00051567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "Looking for supermarkets near you.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "supermarkets",
+     "kinds": [
+      "supermarket"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hospital",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.194,
+   "input_units": 17673,
+   "output_units": 334,
+   "cost": 0.00057107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hospitals",
+     "kinds": [
+      "hospital"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-temple",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.794,
+   "input_units": 17672,
+   "output_units": 292,
+   "cost": 0.00054997,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "temples",
+     "kinds": [
+      "place_of_worship"
+     ],
+     "words": [
+      "temple",
+      "hindu",
+      "kshetram"
+     ]
+    }
+   }
+  },
+  {
+   "id": "near-hardware",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.666,
+   "input_units": 17676,
+   "output_units": 364,
+   "cost": 0.00058637,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hardware stores",
+     "kinds": [
+      "hardware",
+      "doityourself"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-parking",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.038,
+   "input_units": 17671,
+   "output_units": 313,
+   "cost": 0.00056037,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "parking spots",
+     "kinds": [
+      "parking"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-hotel-sleep",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.032,
+   "input_units": 17679,
+   "output_units": 337,
+   "cost": 0.00057317,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "hotels",
+     "kinds": [
+      "hotel",
+      "guest_house",
+      "hostel",
+      "motel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-food",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.627,
+   "input_units": 17720,
+   "output_units": 367,
+   "cost": 0.00059227,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-hungry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.197,
+   "input_units": 17714,
+   "output_units": 388,
+   "cost": 0.00060217,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "food places",
+     "kinds": [
+      "restaurant",
+      "fast_food",
+      "cafe",
+      "food_court"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-pharmacy",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.771,
+   "input_units": 17708,
+   "output_units": 383,
+   "cost": 0.00059907,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "medical shops",
+     "kinds": [
+      "pharmacy",
+      "chemist",
+      "drugstore"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "near-malayalam-latin",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.449,
+   "input_units": 17686,
+   "output_units": 619,
+   "cost": 0.00071487,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": {
+     "what": "petrol stations",
+     "kinds": [
+      "fuel"
+     ],
+     "words": []
+    }
+   }
+  },
+  {
+   "id": "not-near-medicine",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 3.153,
+   "input_units": 17687,
+   "output_units": 581,
+   "cost": 0.00069597,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "pharmacy"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is the pharmacy?",
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-lunch",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.196,
+   "input_units": 17682,
+   "output_units": 352,
+   "cost": 0.00058097,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Lunch with the team",
+       "kind": "main",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2026-12-30",
+       "window_start": "13:00"
+      }
+     }
+    ],
+    "reply": "Lunch with the team is set for Wednesday, starting at 1 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-groceries",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.915,
+   "input_units": 17680,
+   "output_units": 303,
+   "cost": 0.00055627,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "create_mission",
+      "args": {
+       "title": "Get groceries",
+       "kind": "chore",
+       "recurrence": {
+        "type": "once"
+       },
+       "starts_on": "2027-01-01"
+      }
+     }
+    ],
+    "reply": "Groceries are set for Friday, 1 January 2027. No place is attached yet.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-own",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.77,
+   "input_units": 17674,
+   "output_units": 491,
+   "cost": 0.00064967,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "I don't have opening hours saved for Old town post office, so I can't say when it closes. Tell me its hours and I'll save them to the place.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-named",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.836,
+   "input_units": 17684,
+   "output_units": 301,
+   "cost": 0.00055567,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "find_place",
+      "args": {
+       "query": "Grand Pavilion Hotel"
+      }
+     }
+    ],
+    "reply": "",
+    "question": "Where is the Grand Pavilion Hotel?",
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-ferry",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.705,
+   "input_units": 17678,
+   "output_units": 473,
+   "cost": 0.00064107,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [],
+    "reply": "The Harbour ferry jetty is about 1 km away. Today's ferry mission was missed. The next one is Wednesday, 2 PM to 2:30 PM.",
+    "question": null,
+    "options": [],
+    "mission_id": "20000000-0000-4000-8000-000000000001",
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-done",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 2.372,
+   "input_units": 17681,
+   "output_units": 388,
+   "cost": 0.00059887,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "complete",
+      "args": {
+       "mission_id": "20000000-0000-4000-8000-000000000004"
+      }
+     }
+    ],
+    "reply": "Parcel marked as posted. Lunch isn't on your map, so I left it out. Next open: the harbour viewpoint.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  },
+  {
+   "id": "not-near-city",
+   "kind": "ask",
+   "group": "nearby",
+   "run": 2,
+   "right": true,
+   "reason": "",
+   "violation": false,
+   "seconds": 1.42,
+   "input_units": 17679,
+   "output_units": 189,
+   "cost": 0.00049917,
+   "model": "claude-haiku-5-5",
+   "answer": {
+    "commands": [
+     {
+      "name": "unlock_area",
+      "args": {
+       "place_name": "Lisbon"
+      }
+     }
+    ],
+    "reply": "Lisbon's map is on its way. It will work without a connection once it is ready.",
+    "question": null,
+    "options": [],
+    "mission_id": null,
+    "free_minutes": null,
+    "nearby": null
+   }
+  }
+ ]
+}

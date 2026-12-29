@@ -9,6 +9,7 @@ import type director from "../public/locale/en/director.json";
 import type hud from "../public/locale/en/hud.json";
 import type map from "../public/locale/en/map.json";
 import type mission from "../public/locale/en/mission.json";
+import type nearby from "../public/locale/en/nearby.json";
 import type place from "../public/locale/en/place.json";
 import type progress from "../public/locale/en/progress.json";
 import type settings from "../public/locale/en/settings.json";
@@ -30,6 +31,7 @@ declare module "i18next" {
       hud: typeof hud;
       map: typeof map;
       mission: typeof mission;
+      nearby: typeof nearby;
       place: typeof place;
       progress: typeof progress;
       settings: typeof settings;

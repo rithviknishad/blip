@@ -256,7 +256,9 @@ def _check_question(data):
     elif (
         not commands
         and not data["reply"].strip()
-        and data.get("free_minutes") is None  # The app says what it found
+        # The app says what it found
+        and data.get("free_minutes") is None
+        and data.get("nearby") is None
     ):
         raise Refused(EMPTY)
 

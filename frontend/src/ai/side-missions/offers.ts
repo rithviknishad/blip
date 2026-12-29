@@ -24,7 +24,7 @@ import {
 import { buildSnapshot } from "@/ai/snapshot";
 import { hiddenKindsAtom } from "@/atoms/hud";
 import { mapCentreAtom } from "@/atoms/map";
-import { dispatchBatch, type Command } from "@/commands";
+import { dispatchBatch, type BatchResult, type Command } from "@/commands";
 import { commandErrorText } from "@/lib/commandErrors";
 import { distanceText, roughDistance } from "@/lib/format";
 import { metresBetween } from "@/lib/geo";
@@ -32,6 +32,8 @@ import { toastWithUndo } from "@/lib/undoToast";
 import { mapAtom } from "@/map/mapAtom";
 import type { SuggestCandidate } from "@/types/ai/ai";
 import aiApi from "@/types/ai/aiApi";
+import type { EventSource } from "@/types/event/event";
+import type { MissionKind } from "@/types/mission/mission";
 import type { Coordinates } from "@/types/place/place";
 import { queries } from "@/Utils/request/queries";
 import query from "@/Utils/request/query";
@@ -52,7 +54,7 @@ const CLOSE_ZOOM = 11;
 const store = getDefaultStore();
 
 /** Where to look: around me, or else around what the map shows close up. */
-function pointFor(world: World): Coordinates | null {
+export function pointFor(world: World): Coordinates | null {
   if (world.position) return world.position;
   const zoom = store.get(mapAtom)?.getZoom() ?? 0;
   return zoom >= CLOSE_ZOOM ? store.get(mapCentreAtom) : null;
@@ -279,16 +281,19 @@ export function decline(offer: Offer, world: World) {
 const NEW_PLACE = "new-1";
 
 /**
- * Add: only now it becomes a mission. Undo makes it an offer again. False when it
- * failed, and then it stays an offer.
+ * A mission at a place that was found, with the place when it is new. Null when it
+ * failed, and then a notice has said so.
  */
-export async function accept(offer: Offer): Promise<boolean> {
-  const { title, place_id, found } = offer;
+export async function missionAt(
+  { title, place_id, found }: Pick<Offer, "title" | "place_id" | "found">,
+  kind: MissionKind,
+  source: EventSource,
+): Promise<BatchResult | null> {
   const { name, category, osm_id } = found;
   const commands: Command[] = [
     {
       name: "create_mission",
-      args: { title, kind: "exploration", place_id: place_id ?? NEW_PLACE },
+      args: { title, kind, place_id: place_id ?? NEW_PLACE },
     },
   ];
   if (place_id === null) {
@@ -299,7 +304,7 @@ export async function accept(offer: Offer): Promise<boolean> {
       args: { ref: NEW_PLACE, name, category, search_result_id: osm_id },
     });
   }
-  const batch = await dispatchBatch(commands, { source: "suggestion" });
+  const batch = await dispatchBatch(commands, { source });
   if (!batch.ok) {
     const failed = batch.results.find(
       (result) => !result.ok && result.error.code !== "not_run",
@@ -309,14 +314,24 @@ export async function accept(offer: Offer): Promise<boolean> {
         ? commandErrorText(failed.error)
         : i18n.t("director:failed");
     toastWithUndo(text, batch.undo, "failed");
-    return false;
+    return null;
   }
-  drop(offer);
   // Its kind may be hidden, and it would be gone from the map.
   store.set(
     hiddenKindsAtom,
-    store.get(hiddenKindsAtom).filter((kind) => kind !== "exploration"),
+    store.get(hiddenKindsAtom).filter((hidden) => hidden !== kind),
   );
+  return batch;
+}
+
+/**
+ * Add: only now it becomes a mission. Undo makes it an offer again. False when it
+ * failed, and then it stays an offer.
+ */
+export async function accept(offer: Offer): Promise<boolean> {
+  const batch = await missionAt(offer, "exploration", "suggestion");
+  if (!batch) return false;
+  drop(offer);
   const { undo } = batch;
   toastWithUndo(
     i18n.t("director:added_one"),

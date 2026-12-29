@@ -19,6 +19,8 @@ from blip.ai.tests.fixtures import (
     snapshot,
 )
 
+FOOD = {"what": "food places", "kinds": ["restaurant", "cafe"], "words": []}
+
 
 class CommandChecksTest(SimpleTestCase):
     def check(self, data, snap=None):
@@ -174,6 +176,7 @@ class CommandChecksTest(SimpleTestCase):
             self.check(answer(reply=""))
         self.check(answer(reply="Nothing to change."))
         self.check(answer(reply="") | {"free_minutes": 60})
+        self.check(answer(reply="") | {"nearby": FOOD})
 
     def test_free_time_is_a_number_of_minutes_and_may_be_left_out(self):
         self.assertIsNone(self.check(answer()).free_minutes)
@@ -184,6 +187,28 @@ class CommandChecksTest(SimpleTestCase):
         for minutes in (-1, 1441, "an hour"):
             with self.subTest(minutes), self.assertRaises(Refused):
                 self.check(answer() | {"free_minutes": minutes})
+
+    def test_a_kind_of_place_has_the_words_of_the_map_and_may_be_left_out(self):
+        self.assertIsNone(self.check(answer()).nearby)
+        self.assertIsNone(self.check(answer() | {"nearby": None}).nearby)
+        special = FOOD | {"what": "biryani places", "words": ["biryani", "biriyani"]}
+        for nearby in (FOOD, special):
+            with self.subTest(nearby["what"]):
+                found = self.check(answer() | {"nearby": nearby}).nearby
+                self.assertEqual(found.model_dump(), nearby)
+        for change in (
+            {"kinds": []},
+            {"kinds": ["amenity=restaurant"]},
+            {"kinds": ["Fast food"]},
+            {"what": ""},
+            {"what": "x" * 41},
+            {"words": ["a", "b", "c", "d", "e"]},
+            {"near": "9.97,76.28"},
+            # The app shows it, and nothing on the screen is in another script.
+            {"what": "ഹോട്ടലുകൾ"},
+        ):
+            with self.subTest(change), self.assertRaises(Refused):
+                self.check(answer() | {"nearby": FOOD | change})
 
     def test_the_mission_the_reply_is_about_must_be_in_the_snapshot(self):
         with self.assertRaises(Refused):

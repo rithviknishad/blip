@@ -89,6 +89,7 @@ Component names are the ones packets use. "Class" is in `hud.css`.
 | I say it | Push to talk (ADR 0030). Hold the mic, talk, let go: sent. Slide left: the bin, and letting go throws it away. Slide up, or a tap: hands-free, with a bin and "Send". My words are on the panel while I talk, under them how it ends, and the mic stays where the thumb is and glows with my voice. It is on only while I do this |
 | I have something to do | The bar is the largest control, with the mic in it. On an answer, new markers drop in, the map flies to show them, and one notice offers Undo |
 | Several things at once | One request, one `batch_id`, one notice, one Undo |
+| I look for something nearby | "Find food nearby", "an ATM". Up to five white pins with numbers, and an answer with the same number and its distance for each. A tap gives the card: what it is, "Directions", "Google Maps" and "Add". The "?" of side missions wait. Closing the card or the answers takes the pins away |
 | My week changes | `set_days` in one batch. The notice names the mission and how many days changed |
 | "What now?" | The reply appears in the brief, and its mission opens on the map |
 | When unsure | The question appears under the objective, with answers as chips above the bar |
@@ -120,7 +121,7 @@ Several parts can have something to say in the same moment. No part covers anoth
 | 2 | A plan that waits for a yes | Any other card. It comes back after the answer |
 | 3 | A sheet | A card, the bar and a conversation. On a wide screen only the card and the board |
 | 4 | The voice panel | The bar, the filter and the pill. On a phone also a card, until an answer opens one |
-| 5 | The card of a mission or of a "?" | The other card, the filter and the pill |
+| 5 | The card of a mission, of a "?" or of a place that was found | The other card, the filter and the pill |
 | 6 | The summary of a chapter | The card of the mission that ended it. It waits for all of the above, and for the banner. The notice stays under it, because it has the way back |
 | 7 | A notice | The pill. The map buttons step up. Above a high sheet or card also the objective |
 | 8 | Answers and ideas above the bar | The pill, and on a phone the map buttons |

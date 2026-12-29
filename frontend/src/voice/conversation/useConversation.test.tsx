@@ -1,4 +1,5 @@
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
+import { foundAtom, openFoundAtom, type Found } from "@/ai/nearby/state";
 import { planAtom } from "@/ai/replan/confirmPlan";
 import { mission, place, world as worldOf } from "@/ai/testWorld";
 import { confirmAtom } from "@/atoms/confirm";
@@ -165,9 +166,11 @@ function answers(outcome: Outcome, ms = 0, asks?: ValidCommand[]) {
     const line =
       outcome.type === "question"
         ? outcome.question
-        : outcome.type === "done"
-          ? outcome.reply
-          : "";
+        : outcome.type === "places"
+          ? outcome.line
+          : outcome.type === "done"
+            ? outcome.reply
+            : "";
     if (!(await mayRun!(line))) return { type: "cancelled" };
     run(line);
     if (asks) {
@@ -277,6 +280,8 @@ beforeEach(async () => {
     refresh: "mock-refresh.a",
   });
   forgetDirector();
+  store.set(foundAtom, []);
+  store.set(openFoundAtom, null);
   // One adapter for all tests, because it is loaded once.
   ear ??= new Ears();
   Object.assign(ear, {
@@ -997,6 +1002,78 @@ describe("a question", () => {
       "See the show",
     );
     expect(view().type).toBe("closed");
+  });
+});
+
+describe("places that were found", () => {
+  const spot = (name: string, n: number): Found => ({
+    ...{ name, address: "", latitude: 1, longitude: n, category: "food" },
+    ...{ osm_id: `tile/${n}`, place_id: null, kind: "restaurant" },
+    ...{ about: "Restaurant", unnamed: false, closes: null, beside: [] },
+  });
+  const spots = [spot("Harbour kitchen", 1), spot("Pier cafe", 2)];
+  const LINE = "2 food places on the map. The closest is Harbour kitchen.";
+  const also = [
+    ["first", "one", "number one", "1", "number 1"],
+    ["second", "two", "number two", "2", "number 2"],
+  ];
+  const found: Outcome = {
+    type: "places",
+    line: LINE,
+    answers: spots.map((place, i) => ({
+      label: `${i + 1}. ${place.name}, ${i + 1}00 m`,
+      also: also[i],
+      tap: { type: "open_found", place },
+    })),
+  };
+  async function look() {
+    answers(found);
+    await start();
+    await talkTo("Find food nearby");
+    // The director puts them on the map itself.
+    act(() => store.set(foundAtom, spots));
+  }
+
+  it("are said and shown, and stay until I pick one", async () => {
+    await look();
+    expect(view()).toMatchObject({ type: "question", line: LINE });
+    await endSound();
+    await endSound();
+    expect(said.join(" ")).toBe(LINE);
+    await pass(60_000);
+    fireEvent.click(button("2. Pier cafe, 200 m"));
+    await flush();
+    expect(view().type).toBe("closed");
+    expect(store.get(openFoundAtom)).toBe("tile/2");
+    expect(store.get(foundAtom)).toHaveLength(2);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["The second one.", "Number two", "2", "Number 2.", "The cafe"])(
+    "%s opens the second",
+    async (words) => {
+      await look();
+      await talkTo(words);
+      expect(store.get(openFoundAtom)).toBe("tile/2");
+      expect(ask).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("anything else is a new request, and not an answer", async () => {
+    await look();
+    answers(done("Milk, on the map."));
+    await talkTo("Buy some milk");
+    expect(ask.mock.calls[1]![0]).toMatchObject({
+      text: "Buy some milk",
+      earlier: [],
+    });
+    expect(store.get(foundAtom)).toEqual([]);
+  });
+
+  it("go with the panel when none was picked", async () => {
+    await look();
+    fireEvent.click(button("Close"));
+    expect(store.get(foundAtom)).toEqual([]);
   });
 });
 

@@ -1,4 +1,3 @@
-import type { Outcome } from "@/ai/director";
 import {
   CLOSED,
   voiceReducer,
@@ -29,14 +28,15 @@ const states = {
   offline: { type: "offline" },
 } as const satisfies Record<string, VoiceState>;
 type Name = keyof typeof states;
+type VoiceOutcome = Extract<VoiceEvent, { type: "outcome" }>["outcome"];
 
-const done = (reply: string): Outcome => ({
+const done = (reply: string): VoiceOutcome => ({
   type: "done",
   reply,
   mission_id: null,
   batch: null,
 });
-const outcome = (value: Outcome, aloud?: boolean): VoiceEvent => ({
+const outcome = (value: VoiceOutcome, aloud?: boolean): VoiceEvent => ({
   type: "outcome",
   outcome: value,
   aloud,

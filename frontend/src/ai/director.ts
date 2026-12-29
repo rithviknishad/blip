@@ -2,9 +2,11 @@
  * Sends one sentence to the director, and runs what it proposes. The AI only
  * proposes; every change goes through `dispatch` and `dispatchBatch`.
  */
+import { findNearby, lineOf } from "@/ai/nearby/find";
+import { showFound, type Found } from "@/ai/nearby/state";
 import { lineFor, offersFor, showOffers } from "@/ai/side-missions/offers";
 import { buildSnapshot } from "@/ai/snapshot";
-import type { CommandProposal, EarlierTurn } from "@/ai/types";
+import type { CommandProposal, EarlierTurn, NearbyAsk } from "@/ai/types";
 import {
   dispatch,
   dispatchBatch,
@@ -14,6 +16,8 @@ import {
   type Confirm,
   type UndoHandle,
 } from "@/commands";
+import { distanceText } from "@/lib/format";
+import { metresBetween } from "@/lib/geo";
 import aiApi from "@/types/ai/aiApi";
 import type { EventSource } from "@/types/event/event";
 import { MISSION_KINDS, type MissionKind } from "@/types/mission/mission";
@@ -28,11 +32,14 @@ import { z } from "zod";
 export interface Answer {
   /** Finished text, ready to show. */
   label: string;
+  /** Other ways to say it aloud, such as "the second one". */
+  also?: string[];
   /** What a tap does. `say` sends `text`, which is finished text too. */
   tap:
     | { type: "say"; text: string }
     | { type: "save_place"; result: PlaceSearchResult }
-    | { type: "drop_pin" };
+    | { type: "drop_pin" }
+    | { type: "open_found"; place: Found };
 }
 
 export type Outcome =
@@ -43,6 +50,8 @@ export type Outcome =
       batch: BatchResult | null;
     }
   | { type: "question"; question: string; answers: Answer[] }
+  /** Places to pick from. Nothing is asked: what they say next is a new request. */
+  | { type: "places"; line: string; answers: Answer[] }
   | { type: "list"; kind: MissionKind | null }
   | { type: "declined" }
   /** The caller aborted before the answer came. Nothing was changed. */
@@ -64,6 +73,13 @@ const AnswerSchema = z.object({
   options: z.array(z.string()),
   mission_id: z.string().nullable(),
   free_minutes: z.number().nullish(),
+  nearby: z
+    .object({
+      what: z.string().trim().min(1),
+      kinds: z.array(z.string()).min(1),
+      words: z.array(z.string()),
+    })
+    .nullish(),
 });
 
 const STOPPED = Symbol("stopped");
@@ -149,6 +165,40 @@ async function withOffers(
   };
 }
 
+/** How people say which one. */
+const ORDER = ["first", "second", "third", "fourth", "fifth"];
+const COUNT = ["one", "two", "three", "four", "five"];
+
+/** The closest places of a kind go on the map, each with its number and its answer. */
+async function withFound(
+  ask: NearbyAsk,
+  { world, mayRun }: Parameters<typeof askDirector>[0],
+  signal: AbortSignal,
+): Promise<Outcome> {
+  const search = await findNearby(ask, world, signal);
+  if (signal.aborted) return { type: "cancelled" };
+  const { places } = search;
+  const { position } = world;
+  const line = lineOf(search, ask.what, world);
+  if (mayRun && !(await mayRun(line))) return { type: "cancelled" };
+  if (places.length === 0)
+    return { type: "done", reply: line, mission_id: null, batch: null };
+  showFound(places, position);
+  const answers = places.map((place, index): Answer => {
+    const number = index + 1;
+    const far = position && distanceText(metresBetween(position, place));
+    return {
+      label: `${number}. ${place.name}${far ? `, ${far}` : ""}`,
+      also: [ORDER[index]!, COUNT[index]!, `${number}`].flatMap((said) => [
+        said,
+        `number ${said}`,
+      ]),
+      tap: { type: "open_found", place },
+    };
+  });
+  return { type: "places", line, answers };
+}
+
 /**
  * The map of a city comes along with the plan for it. The plan doesn't wait for it,
  * and stands also when there is no such city, or no room for one more area.
@@ -219,6 +269,8 @@ export async function askDirector(input: {
   const commands = answer.commands as CommandProposal[];
   const reply = answer.reply;
   const question = answer.question || null;
+  if (!commands.length && answer.nearby)
+    return withFound(answer.nearby, input, signal);
   if (!commands.length && !question) {
     const { free_minutes: said, mission_id } = answer;
     if (said != null)

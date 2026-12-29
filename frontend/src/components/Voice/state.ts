@@ -46,7 +46,7 @@ export type VoiceState =
   | { type: "offline" };
 
 type VoiceOutcome =
-  | Exclude<Outcome, { type: "question" }>
+  | Exclude<Outcome, { type: "question" } | { type: "places" }>
   | { type: "question"; question: string; answers: VoiceAnswer[] };
 
 export type VoiceEvent =

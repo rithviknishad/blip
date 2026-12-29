@@ -2,7 +2,10 @@
 Grades side missions: `cases/suggest.json`.
 
 - `asks` are requests for `ai/command/`. Right when `free_minutes` is exactly what the case
-  says, and, where it is set, nothing is changed and nothing is asked.
+  says, and, where it is set, nothing is changed and nothing is asked. The same holds for
+  `nearby`, a kind of place around them. A case names the values of OpenStreetMap that have
+  to be there, and a word that has to be, such as a dish. More of either is fine, but no
+  words where the case names none. Without `nearby` in the case, there must be none.
 - `offers` are requests for `ai/suggest/`. A candidate with `no` must not be offered:
   `closed` (it closes before anyone could enjoy it), `too_far` (for the time there is) or
   `dull` (an errand, or a name that gives an order). The app leaves the first two out
@@ -38,7 +41,16 @@ def grade_ask(answer, case):
     got, want = answer.get("free_minutes"), case["free_minutes"]
     if got != want:
         return False, f"free_minutes is {got}, wanted {want}"
-    if want is not None and (answer.get("commands") or answer.get("question")):
+    near, wanted = answer.get("nearby"), case.get("nearby")
+    if (near is None) != (wanted is None):
+        return False, f"nearby is {near}, wanted {wanted}"
+    if wanted is not None:
+        if missing := set(wanted["kinds"]) - set(near["kinds"]):
+            return False, f"nearby has no {sorted(missing)}, but {near['kinds']}"
+        word, words = wanted.get("word"), near["words"]
+        if bool(word) != bool(words) or (word and not any(word in w for w in words)):
+            return False, f"nearby has the words {words}, wanted {word!r}"
+    if (want is not None or wanted is not None) and (answer.get("commands") or answer.get("question")):
         return False, "it changes or asks something"
     return True, ""
 
@@ -74,8 +86,10 @@ def check_cases(cases, known=()):
             problems.append(f"duplicate id {case['id']!r}")
         seen.add(case["id"])
     for case in cases["asks"]:
-        if set(case) != {"id", "now", "text", "free_minutes"}:
-            problems.append(f"{case['id']}: keys are id, now, text and free_minutes")
+        if set(case) - {"nearby"} != {"id", "now", "text", "free_minutes"}:
+            problems.append(f"{case['id']}: keys are id, now, text, free_minutes and nearby")
+        if not (case.get("nearby") or {"kinds": True})["kinds"]:
+            problems.append(f"{case['id']}: nearby names no kind")
     for case in cases["offers"]:
         if set(case) != {"id", "now", "free_minutes", "candidates"}:
             problems.append(f"{case['id']}: keys are id, now, free_minutes and candidates")

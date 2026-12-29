@@ -4,6 +4,7 @@
  * always agree. Packet 1K.
  */
 import { askDirector, type Answer, type Outcome } from "@/ai/director";
+import { clearFound, openFound } from "@/ai/nearby/state";
 import { confirmPlan } from "@/ai/replan/confirmPlan";
 import type { EarlierTurn } from "@/ai/types";
 import {
@@ -302,7 +303,18 @@ export function apply(
   words: string,
 ): boolean {
   switch (outcome.type) {
+    case "places":
+      update({
+        phase: "question",
+        text: "",
+        earlier: [],
+        answers: outcome.answers,
+        line: outcome.line,
+      });
+      store.set(lineShownAtAtom, null);
+      return true;
     case "done": {
+      clearFound();
       if (outcome.batch) {
         const { ids, kinds } = changedMissions(outcome.batch);
         store.set(showOnMapAtom, ids);
@@ -340,6 +352,7 @@ export function apply(
       return true;
     }
     case "question": {
+      clearFound();
       const earlier = [
         ...store.get(directorAtom).earlier,
         { text: words, question: outcome.question },
@@ -355,6 +368,7 @@ export function apply(
       return true;
     }
     case "list": {
+      clearFound();
       store.set(
         hiddenKindsAtom,
         outcome.kind
@@ -466,6 +480,12 @@ export async function runTap(
     void navigate({ to: "/places/new" });
     return null;
   }
+  if (tap.type === "open_found") {
+    openFound(tap.place);
+    store.set(lineShownAtAtom, null);
+    update({ phase: "idle", text: "", earlier: [], answers: [], line: null });
+    return null;
+  }
   if (busy || !mayAsk()) return null;
   if (tap.type === "say") return runAsk(tap.text, world, navigate);
 
@@ -501,13 +521,17 @@ export async function runTap(
   return runAsk(saved.data.name, { ...world, places }, navigate, before);
 }
 
-/** Closes an open question, and forgets the exchange. Cancels a request still running. */
-export function resetDirector() {
+/**
+ * Closes an open question, and forgets the exchange. Cancels a request still running. The
+ * places that were found go too, unless one of them was picked.
+ */
+export function resetDirector({ keepFound = false } = {}) {
   busy = null;
   inflight?.abort();
   inflight = null;
   store.set(directorAtom, EMPTY);
   store.set(lineShownAtAtom, null);
+  if (!keepFound) clearFound();
 }
 
 /** A sign-in or a sign-out starts from nothing: no question, no late answer, no saved place. */
@@ -552,6 +576,7 @@ export function useDirector() {
   const world = useWorld();
   const navigate = useNavigate();
   const state = useAtomValue(directorAtom);
+  const reset = useCallback(() => resetDirector(), []);
   const ask = useCallback(
     (text: string) => runAsk(text, world, navigate),
     [world, navigate],
@@ -560,7 +585,7 @@ export function useDirector() {
     (tap: Answer["tap"]) => runTap(tap, world, navigate),
     [world, navigate],
   );
-  return { state, ask, answer, reset: resetDirector };
+  return { state, ask, answer, reset };
 }
 
 /** Whether a result uses up the words in the field. Declined, cancelled and failed keep them. */
@@ -568,6 +593,7 @@ export function usesWords(outcome: Outcome | null) {
   return (
     outcome?.type === "done" ||
     outcome?.type === "question" ||
+    outcome?.type === "places" ||
     outcome?.type === "list"
   );
 }

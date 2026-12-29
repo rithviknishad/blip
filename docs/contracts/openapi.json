@@ -3771,6 +3771,18 @@
             ],
             "default": null,
             "description": "Set when they have time to spare: the minutes they said, or 0 when they did not say how long. The app then looks for side missions."
+          },
+          "nearby": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NearbySpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when they look for a kind of place around them. The app then finds the closest on the map, and says what it found."
           }
         },
         "required": [
@@ -3779,7 +3791,8 @@
           "question",
           "options",
           "mission_id",
-          "free_minutes"
+          "free_minutes",
+          "nearby"
         ],
         "type": "object"
       },
@@ -5620,6 +5633,61 @@
         },
         "required": [
           "days"
+        ],
+        "type": "object"
+      },
+      "NearbySpec": {
+        "additionalProperties": false,
+        "description": "A kind of place that they want to find around them. The app looks for it on the map\nitself, so nobody here learns where they are.",
+        "properties": {
+          "what": {
+            "description": "In plural, as in '5 pharmacies on the map'.",
+            "examples": [
+              "food places"
+            ],
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kinds": {
+            "description": "Values of OpenStreetMap, such as `restaurant` or `pharmacy`.",
+            "examples": [
+              [
+                "restaurant",
+                "fast_food",
+                "cafe"
+              ]
+            ],
+            "items": {
+              "pattern": "^[a-z][a-z_]{1,39}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          },
+          "words": {
+            "default": [],
+            "description": "What the name or the cuisine has to say, any of them. Often none.",
+            "examples": [
+              [
+                "biryani",
+                "biriyani"
+              ]
+            ],
+            "items": {
+              "maxLength": 30,
+              "minLength": 2,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "type": "array"
+          }
+        },
+        "required": [
+          "what",
+          "kinds",
+          "words"
         ],
         "type": "object"
       },

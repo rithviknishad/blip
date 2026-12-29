@@ -15,6 +15,7 @@ export const NAMESPACES = [
   "place",
   "director",
   "suggest",
+  "nearby",
   "voice",
   "settings",
   "alerts",

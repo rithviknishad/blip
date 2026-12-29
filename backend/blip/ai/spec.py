@@ -152,6 +152,34 @@ class ProposedCommandSpec(Spec):
     args: dict = Field(description="Checked by the frontend: commands.schema.json.")
 
 
+class NearbySpec(Spec):
+    """
+    A kind of place that they want to find around them. The app looks for it on the map
+    itself, so nobody here learns where they are.
+    """
+
+    what: str = Field(
+        min_length=1,
+        max_length=40,
+        description="In plural, as in '5 pharmacies on the map'.",
+        examples=["food places"],
+    )
+    kinds: list[Annotated[str, StringConstraints(pattern=r"^[a-z][a-z_]{1,39}$")]] = (
+        Field(
+            min_length=1,
+            max_length=12,
+            description="Values of OpenStreetMap, such as `restaurant` or `pharmacy`.",
+            examples=[["restaurant", "fast_food", "cafe"]],
+        )
+    )
+    words: list[Annotated[str, StringConstraints(min_length=2, max_length=30)]] = Field(
+        default=[],
+        max_length=4,
+        description="What the name or the cuisine has to say, any of them. Often none.",
+        examples=[["biryani", "biriyani"]],
+    )
+
+
 class AICommandReadSpec(Spec):
     """
     When one more fact is needed, `question` is set, and `commands` is empty or holds one
@@ -174,6 +202,11 @@ class AICommandReadSpec(Spec):
         le=1440,
         description="Set when they have time to spare: the minutes they said, or 0 when "
         "they did not say how long. The app then looks for side missions.",
+    )
+    nearby: NearbySpec | None = Field(
+        default=None,
+        description="Set when they look for a kind of place around them. The app then "
+        "finds the closest on the map, and says what it found.",
     )
 
 

@@ -52,6 +52,19 @@ it("finds nothing where the ground is locked", async () => {
   expect(await tilePlaces(here, 1500)).toEqual([]);
 });
 
+it("finds any other kind that is asked for, with what the map knows of it", async () => {
+  unlock();
+  const food = new Set(["restaurant", "cafe", "fast_food"]);
+  const places = await tilePlaces(here, 3000, undefined, {
+    categoryOf: (kind) => (food.has(kind) ? "food" : null),
+  });
+  expect(places.length).toBeGreaterThan(0);
+  for (const { kind, category } of places) {
+    expect(food).toContain(kind);
+    expect(category).toBe("food");
+  }
+});
+
 it("reads no more than it needs", async () => {
   unlock();
   const near = await tilePlaces(here, 700);

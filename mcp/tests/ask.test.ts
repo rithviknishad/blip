@@ -232,6 +232,16 @@ it("never deletes, never takes a position, and never does half", async () => {
   }
 });
 
+it("can't look around the person, and says who can", async () => {
+  const nearby = { what: "food places", kinds: ["restaurant"], words: [] };
+  for (const run of [false, true]) {
+    reply = { commands: [], reply: "", nearby };
+    const { changed, not_here } = await agent.ok("ask_blip", { text, run });
+    expect(changed).toBe(false);
+    expect(not_here).toMatch(/nobody else can see where that is/);
+  }
+});
+
 it("leaves what a key may not change on the map to the app, and says so", async () => {
   const [fine] = commands;
   const APP = /^Only the app does this with a part of the map\./;

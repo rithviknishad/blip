@@ -31,6 +31,8 @@ const park = (metres: number) => ({
   longitude: here.longitude,
   category: "outdoors" as const,
   osm_id: `tile/${metres}`,
+  kind: "park",
+  detail: "",
 });
 
 interface Seen {
@@ -106,6 +108,19 @@ it("no request says where I am, but the new place that I add", async () => {
   const offers = await findOffers(search, { fallback: false });
   showOffers(offers, world, { by: "blip" });
   await offersFor(0, { world, ai: false });
+
+  // I look for a kind of place.
+  const nearby = { what: "parks", kinds: ["park"], words: [] };
+  server.use(
+    http.post("*/api/v1/ai/command/", () =>
+      HttpResponse.json({
+        ...{ commands: [], reply: "", question: null, options: [] },
+        ...{ mission_id: null, nearby },
+      }),
+    ),
+  );
+  const found = await askDirector({ ...input, source: "text" });
+  expect(found).toMatchObject({ type: "places", answers: [{}, {}] });
 
   // One that I don't want, one of mine, and one that is new.
   const [garden, first, second] = memory().offers;

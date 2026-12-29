@@ -3,10 +3,11 @@
  * and one for the detail of what is unlocked, on top of it. Both come through
  * our own protocol, so MapLibre never sees a file, a gap or an error of a gap.
  */
-import { GRID_ZOOM, rectOf, type Rect } from "@/map/areas";
+import { GRID_ZOOM, rectOf, xOf, yOf, type Rect } from "@/map/areas";
 import { KeptSource } from "@/map/firstTiles";
 import { contains, joined, overlaps, type Ground } from "@/map/ground";
 import { cutTile, readTile, type Box, type VectorTile } from "@/map/vectorTile";
+import type { Coordinates } from "@/types/place/place";
 import { addProtocol } from "maplibre-gl";
 import { PMTiles } from "pmtiles";
 
@@ -51,6 +52,12 @@ export function setUnlocked(next: readonly Unlocked[]): Ground {
   unlocked = next;
   ground = joined(next.map(({ rect }) => rect));
   return ground;
+}
+
+/** Whether the map has its detail there. */
+export function isUnlocked({ latitude, longitude }: Coordinates) {
+  const [x, y] = [xOf(longitude), yOf(latitude)];
+  return unlocked.some(({ rect }) => contains(rect, [x, y, x, y]));
 }
 
 /** The ground of a file that is no area, from its own header. */

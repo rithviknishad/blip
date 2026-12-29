@@ -30,7 +30,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-const SUGGESTIONS = 3;
 /** As high as any other target, without making the line higher. */
 const INLINE_LINK =
   "-my-3.5 mr-2 inline-flex min-h-12 items-center rounded-sm underline underline-offset-4 focus-ring";
@@ -107,8 +106,9 @@ export function CommandBar({ inSheet = false }: CommandBarProps) {
   const suggestions = [
     t("director:try_now"),
     t("director:try_add"),
+    t("director:try_near"),
     ...(roster ? [t("director:try_week", { title: roster.title })] : []),
-  ].slice(0, SUGGESTIONS);
+  ];
 
   // Answers stay in place while Blip thinks, disabled, so the choice is not lost.
   const question = state.phase !== "idle" && state.answers.length > 0;
